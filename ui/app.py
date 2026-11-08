@@ -2,9 +2,11 @@ import asyncio
 import json
 import logging
 import threading
+import time
 from typing import Any, Dict, List, Optional
+import cv2
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -83,6 +85,51 @@ async def get_status():
         "latest": manager.latest_payload,
         "robot_attached": _robot_instance is not None,
     }
+
+
+_fallback_camera = None
+
+
+def get_active_camera():
+    global _fallback_camera
+    if _robot_instance and hasattr(_robot_instance, "camera") and _robot_instance.camera:
+        return _robot_instance.camera
+    if _fallback_camera is None:
+        try:
+            from vision.camera_tracker import CameraTracker
+            _fallback_camera = CameraTracker()
+        except Exception:
+            pass
+    return _fallback_camera
+
+
+@app.get("/api/camera/stream")
+def camera_stream():
+    """Jonli kamera video oqimi (MJPEG)."""
+    def _gen():
+        while True:
+            cam = get_active_camera()
+            if cam:
+                frame = cam.get_display_frame()
+                if frame is not None:
+                    _, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
+                    yield (b"--frame\r\n"
+                           b"Content-Type: image/jpeg\r\n\r\n" + buffer.tobytes() + b"\r\n")
+            time.sleep(0.06)
+
+    return StreamingResponse(_gen(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+@app.get("/api/camera/snapshot")
+def camera_snapshot():
+    """Kamera hozirgi kadrini JPEG surat sifatida olish."""
+    cam = get_active_camera()
+    if cam:
+        frame = cam.get_display_frame()
+        if frame is not None:
+            _, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            return Response(content=buffer.tobytes(), media_type="image/jpeg")
+    return Response(status_code=404)
 
 
 @app.post("/api/wake")

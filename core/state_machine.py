@@ -137,14 +137,28 @@ class RobotStateMachine:
                     break
 
                 # 4-QADAM: THINK & ROUTE (O'ylash va Marshrutlash)
-                self.current_state = "THINK"
-                logger.info(f"=== [4-QADAM: THINK & ROUTE] - «{user_text}» ===")
-                self.eyes.set_emotion("think")
-                self._broadcast_ui_sync(
-                    state="O'YLASH (THINK)", screen_mode="thinking"
-                )
+                is_vision = self.router.is_vision_query(user_text)
+                if is_vision:
+                    # 1. Kamerani ekranda ochish va skanerlash rejimini ko'rsatish
+                    self.current_state = "VISION"
+                    logger.info(f"=== [4-QADAM: VISION SCANNING] - «{user_text}» ===")
+                    self.eyes.set_emotion("wakeup")
+                    self._broadcast_ui_sync(
+                        state="KAMERA SKANERLASH (VISION)",
+                        screen_mode="vision_scanning",
+                        payload={"text": "Kamera faollashtirildi. 1 soniyadan so'ng kadr olinadi..."},
+                    )
+                    # 2. 1 soniya davomida ekranda kamera ochiq turadi va keyin surat olinadi
+                    time.sleep(1.0)
+                else:
+                    self.current_state = "THINK"
+                    logger.info(f"=== [4-QADAM: THINK & ROUTE] - «{user_text}» ===")
+                    self.eyes.set_emotion("think")
+                    self._broadcast_ui_sync(
+                        state="O'YLASH (THINK)", screen_mode="thinking"
+                    )
 
-                # Qaror qabul qilish (Router)
+                # Qaror qabul qilish (Router / Vision tahlili)
                 decision = self.router.route(user_text)
 
                 # 5-QADAM: ACT & SPEAK (Bajarish va Gapirish - Sinxron)
@@ -175,11 +189,15 @@ class RobotStateMachine:
                     payload=payload,
                 )
 
-                # TTS orqali gapirish (to'liq tugaguncha kutadi)
+                # TTS orqali gapirish (to'liq tugaguncha kutadi - kamera shu vaqt davomida ochiq turadi!)
                 self.tts.speak(decision["response_text"], wait_complete=True)
 
-                # Karnay aks-sadosi so'nishi va keyingi savolni kutish uchun pauza
-                time.sleep(0.3)
+                # Agar vision bo'lsa, tomoshabinlar tahlilni ko'rishi uchun yana 1.5s ochiq turadi
+                if is_vision:
+                    time.sleep(1.5)
+                else:
+                    # Karnay aks-sadosi so'nishi va keyingi savolni kutish uchun pauza
+                    time.sleep(0.3)
 
             # Suhbat xotirasini xavfsiz tozalash va IDLE ga qaytish
             self.router.reset_conversation()
@@ -203,11 +221,23 @@ class RobotStateMachine:
 
         self.wake_detector.pause()
         try:
-            # 4-QADAM: THINK & ROUTE
-            self.current_state = "THINK"
-            logger.info(f"=== [4-QADAM: THINK & ROUTE (Direct)] - «{user_text}» ===")
-            self.eyes.set_emotion("think")
-            self._broadcast_ui_sync(state="O'YLASH (THINK)", screen_mode="thinking")
+            # 4-QADAM: THINK & ROUTE (Direct)
+            is_vision = self.router.is_vision_query(user_text)
+            if is_vision:
+                self.current_state = "VISION"
+                logger.info(f"=== [4-QADAM: VISION SCANNING (Direct)] - «{user_text}» ===")
+                self.eyes.set_emotion("wakeup")
+                self._broadcast_ui_sync(
+                    state="KAMERA SKANERLASH (VISION)",
+                    screen_mode="vision_scanning",
+                    payload={"text": "Kamera faollashtirildi. 1 soniyadan so'ng kadr olinadi..."},
+                )
+                time.sleep(1.0)
+            else:
+                self.current_state = "THINK"
+                logger.info(f"=== [4-QADAM: THINK & ROUTE (Direct)] - «{user_text}» ===")
+                self.eyes.set_emotion("think")
+                self._broadcast_ui_sync(state="O'YLASH (THINK)", screen_mode="thinking")
 
             decision = self.router.route(user_text)
 
@@ -232,7 +262,10 @@ class RobotStateMachine:
             )
 
             self.tts.speak(decision["response_text"], wait_complete=True)
-            time.sleep(0.5)
+            if is_vision:
+                time.sleep(1.5)
+            else:
+                time.sleep(0.5)
             self._finish_and_return_to_idle()
 
         except Exception as e:

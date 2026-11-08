@@ -166,6 +166,24 @@ class DialogRouter:
         logger.error("Barcha Groq modellari bo'yicha so'rovlar muvaffaqiyatsiz tugadi.")
         return None
 
+    def is_vision_query(self, query: str) -> bool:
+        """Berilgan savol kamera yoki ko'rish tahliliga tegishli ekanligini aniqlash."""
+        q = str(query).lower().strip()
+        vision_patterns = self.dialogs_data.get("intent_categories", {}).get("vision_queries", [])
+        return (
+            any(p in q for p in vision_patterns)
+            or "oldingda" in q
+            or "nima ko'r" in q
+            or "nima kor" in q
+            or "bu nima" in q
+            or "qo'limda" in q
+            or "qolimda" in q
+            or "ko'ryapsanmi" in q
+            or "koryapsanmi" in q
+            or "kamera" in q
+            or "qara" in q
+        )
+
     def route(self, user_query: str) -> Dict[str, Any]:
         """Savolni tezkor ssenariylar, datchiklar, kamera yoki AI miyasiga yo'naltiradi."""
         query = user_query.lower().strip()
@@ -227,15 +245,7 @@ class DialogRouter:
             }
 
         # 3-YO'L: Kamera va Vizual Ko'rish (Groq Vision)
-        vision_patterns = self.dialogs_data.get("intent_categories", {}).get("vision_queries", [])
-        if (
-            any(p in query for p in vision_patterns)
-            or "oldingda" in query
-            or "nima ko'r" in query
-            or "bu nima" in query
-            or "qo'limda" in query
-            or "ko'ryapsanmi" in query
-        ):
+        if self.is_vision_query(query):
             vis_data = (
                 self.camera_tracker.analyze_scene_with_groq_vision(query)
                 if hasattr(self.camera_tracker, "analyze_scene_with_groq_vision")

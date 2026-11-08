@@ -3,107 +3,295 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>XORAZMIY AI ROBOT - Chest Display</title>
+  <title>XORAZMIY AI ROBOT — Chest Display</title>
   <link rel="stylesheet" href="/static/style.css">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="screen-container">
-    <!-- Yuqori holat paneli (Status Bar) -->
+    
+    <!-- Yuqori Holat Paneli (Status Bar) -->
     <header class="status-bar">
       <div class="robot-brand">
         <div class="pulse-dot" id="system-status-dot"></div>
-        <span class="brand-title">XORAZMIY AI ROBOT</span>
+        <div class="brand-text-block">
+          <span class="brand-title">XORAZMIY AI ROBOT</span>
+          <span class="brand-sub">MUHAMMAD AL-XORAZMIY MAKTABI</span>
+        </div>
       </div>
-      <div class="system-time" id="clock-display">12:00:00</div>
-      <div class="weather-pill" id="mini-weather">
-        <span id="mini-temp">24°C</span>
-        <span class="pill-divider">|</span>
-        <span id="mini-hum">45% RH</span>
+      
+      <div class="system-telemetry">
+        <div class="system-time" id="clock-display">12:00:00</div>
+        <div class="weather-pill" id="mini-weather">
+          <span class="weather-icon">🌡️</span>
+          <span id="mini-temp">24.0°C</span>
+          <span class="pill-divider">|</span>
+          <span class="weather-icon">💧</span>
+          <span id="mini-hum">45% RH</span>
+        </div>
+        <div class="status-badge" id="online-badge">ONLINE</div>
       </div>
     </header>
 
-    <!-- Asosiy Dinamik Oyna -->
+    <!-- Asosiy Dinamik Oyna (Main Display Area) -->
     <main class="main-display">
       
-      <!-- 1. TAQDIMOT / IDLE REJIMI -->
+      <!-- 1. TAQDIMOT / IDLE REJIMI (Futuristik Slaydlar Karuseli) -->
       <section id="view-idle" class="view-panel active">
-        <div class="school-hero">
-          <div class="badge-tag">MUHAMMAD AL-XORAZMIY MAKTABI</div>
-          <h1 class="main-headline">ILMDAN — KELAJAK SARI!</h1>
-          <p class="sub-headline">Aqlli texnologiyalar, sun'iy intellekt va robototexnika maskani</p>
+        <div class="carousel-container" id="presentation-carousel">
           
-          <div class="interactive-prompt">
-            <div class="mic-glow-icon">🎙️</div>
-            <div class="prompt-text">Muloqot qilish uchun: <strong>«XORAZMIY!»</strong> deng</div>
+          <!-- Slayd 1: Bosh Sahifa va Shior -->
+          <div class="slide active" data-slide-index="0">
+            <div class="school-hero">
+              <div class="badge-tag">MUHAMMAD AL-XORAZMIY NOMIDAGI IXTISOSLASHTIRILGAN MAKTAB</div>
+              <h1 class="main-headline">ILMDAN — KELAJAK SARI!</h1>
+              <p class="sub-headline">Zamonaviy axborot texnologiyalari, matematika, sun'iy intellekt va robototexnika maskani</p>
+              
+              <div class="interactive-prompt">
+                <div class="mic-glow-icon">🎙️</div>
+                <div class="prompt-text">Muloqot qilish uchun: <strong>«XORAZMIY!»</strong> deb chaqiring</div>
+              </div>
+            </div>
           </div>
+
+          <!-- Slayd 2: Maktab Yo'nalishlari -->
+          <div class="slide" data-slide-index="1">
+            <div class="slide-content">
+              <div class="badge-tag">TA'LIM VA INNOVATSIYA</div>
+              <h2 class="slide-title">MAKTABIMIZNING ASOSIY YO'NALISHLARI</h2>
+              <div class="features-grid">
+                <div class="feature-card">
+                  <div class="feature-icon">🤖</div>
+                  <h3>Sun'iy Intellekt</h3>
+                  <p>Mashinaviy o'rganish, AI agentlar va kompyuter ko'rishi</p>
+                </div>
+                <div class="feature-card">
+                  <div class="feature-icon">💻</div>
+                  <h3>Dasturlash</h3>
+                  <p>Python, C++, Algoritmlar va Kiberxavfsizlik asoslari</p>
+                </div>
+                <div class="feature-card">
+                  <div class="feature-icon">📐</div>
+                  <h3>Ixtisoslashgan Matematika</h3>
+                  <p>Chuqurlashtirilgan mantiq va olimpiada masalalari</p>
+                </div>
+                <div class="feature-card">
+                  <div class="feature-icon">🔬</div>
+                  <h3>STEM Laboratoriyalari</h3>
+                  <p>Zamonaviy elektronika, 3D modellashtirish va robototexnika</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slayd 3: Alloma Muhammad al-Xorazmiy Merosi -->
+          <div class="slide" data-slide-index="2">
+            <div class="slide-content tribute-slide">
+              <div class="badge-tag">ALLOMA MEROSI</div>
+              <h2 class="slide-title">BUYUK ALLOMA MUHAMMAD AL-XORAZMIY</h2>
+              <div class="tribute-card">
+                <div class="tribute-avatar">📜</div>
+                <div class="tribute-text">
+                  <p class="tribute-quote">«Algebra ilmining asoschisi va 'Algoritm' tushunchasining muallifi (783 — 850)»</p>
+                  <p class="tribute-desc">Biz dunyo sivilizatsiyasi va kompyuter faniga poydevor qo'ygan buyuk ajdodimiz nomi bilan faxrlanamiz va uning ilmiy yo'lini munosib davom ettiramiz!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slayd 4: Robot Haqida va Muallif -->
+          <div class="slide" data-slide-index="3">
+            <div class="slide-content specs-slide">
+              <div class="badge-tag">LOYIHA PASPORTI</div>
+              <h2 class="slide-title">XORAZMIY AI ROBOT HAQIDA</h2>
+              <div class="specs-grid">
+                <div class="spec-item">
+                  <span class="spec-label">Loyiha Muallifi:</span>
+                  <span class="spec-val highlight">Alibek (Maktab o'quvchisi)</span>
+                </div>
+                <div class="spec-item">
+                  <span class="spec-label">Sun'iy Intellekt:</span>
+                  <span class="spec-val">Groq Llama 3.3 70B & Qwen 27B</span>
+                </div>
+                <div class="spec-item">
+                  <span class="spec-label">Nutq va Ovoz:</span>
+                  <span class="spec-val">Whisper Large v3 + SardorNeural TTS</span>
+                </div>
+                <div class="spec-item">
+                  <span class="spec-label">Kinematika:</span>
+                  <span class="spec-val">2-DOF Pan/Tilt Bosh Kinematikasi</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slayd 5: Xona Ekologik Monitoringi -->
+          <div class="slide" data-slide-index="4">
+            <div class="slide-content climate-slide">
+              <div class="badge-tag">JONLI SENSORLAR (BME280)</div>
+              <h2 class="slide-title">XONA EKOLOGIK MONITORINGI</h2>
+              <div class="climate-gauges">
+                <div class="gauge-card">
+                  <div class="gauge-icon">🌡️</div>
+                  <div class="gauge-number" id="slide-temp">24.0°C</div>
+                  <div class="gauge-name">Xona Harorati</div>
+                </div>
+                <div class="gauge-card">
+                  <div class="gauge-icon">💧</div>
+                  <div class="gauge-number" id="slide-hum">45%</div>
+                  <div class="gauge-name">Havo Namligi</div>
+                </div>
+                <div class="gauge-card">
+                  <div class="gauge-icon">🧭</div>
+                  <div class="gauge-number" id="slide-press">1013 hPa</div>
+                  <div class="gauge-name">Atmosfera Bosimi</div>
+                </div>
+                <div class="gauge-card">
+                  <div class="gauge-icon">🌿</div>
+                  <div class="gauge-number green">OPTIMAL</div>
+                  <div class="gauge-name">Iqlim Holati</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Karusel Boshqaruvi va Progress Bar -->
+        <div class="carousel-controls">
+          <button class="carousel-nav-btn prev" onclick="prevSlide()">❮</button>
+          <div class="carousel-dots" id="carousel-dots">
+            <span class="dot active" onclick="goToSlide(0)"></span>
+            <span class="dot" onclick="goToSlide(1)"></span>
+            <span class="dot" onclick="goToSlide(2)"></span>
+            <span class="dot" onclick="goToSlide(3)"></span>
+            <span class="dot" onclick="goToSlide(4)"></span>
+          </div>
+          <button class="carousel-nav-btn next" onclick="nextSlide()">❯</button>
+        </div>
+        <div class="carousel-progress-line">
+          <div class="carousel-progress-fill" id="carousel-progress-bar"></div>
         </div>
       </section>
 
       <!-- 2. TINGLASH REJIMI (Listening Waves) -->
       <section id="view-listening" class="view-panel">
         <div class="listening-card">
+          <div class="mic-pulsar">
+            <div class="mic-core-icon">🎙️</div>
+            <div class="pulse-ring r1"></div>
+            <div class="pulse-ring r2"></div>
+          </div>
           <div class="wave-container">
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
+            <div class="wave-bar bar1"></div>
+            <div class="wave-bar bar2"></div>
+            <div class="wave-bar bar3"></div>
+            <div class="wave-bar bar4"></div>
+            <div class="wave-bar bar5"></div>
+            <div class="wave-bar bar6"></div>
+            <div class="wave-bar bar7"></div>
           </div>
           <h2 class="mode-title">Sizni tinglamoqdaman...</h2>
           <p class="mode-sub">Savol yoki buyrug'ingizni ayting</p>
         </div>
       </section>
 
-      <!-- 3. O'YLASH REJIMI (AI Thinking) -->
+      <!-- 3. O'YLASH REJIMI (AI Thinking Core) -->
       <section id="view-thinking" class="view-panel">
         <div class="thinking-card">
-          <div class="ai-orb">
-            <div class="orb-inner"></div>
-            <div class="orb-ring"></div>
+          <div class="ai-core-spinner">
+            <div class="core-ring outer"></div>
+            <div class="core-ring inner"></div>
+            <div class="core-spark">⚡</div>
           </div>
-          <h2 class="mode-title">O'ylanmoqda...</h2>
-          <p class="mode-sub">Javob tahlil qilinmoqda</p>
+          <h2 class="mode-title">Miya hisoblamoqda...</h2>
+          <p class="mode-sub">Groq Llama 3.3 & Qwen orqali eng maqbul javob tahlil qilinmoqda</p>
         </div>
       </section>
 
-      <!-- 4. GAPIRISH REJIMI (Speaking / Subtitle) -->
+      <!-- 4. GAPIRISH REJIMI (Speaking / Dynamic Subtitle) -->
       <section id="view-speaking" class="view-panel">
         <div class="speaking-card">
           <div class="speech-avatar">🤖</div>
           <div class="speech-bubble">
             <div class="speech-text" id="spoken-text">Labbay, eshitaman!</div>
           </div>
+          <div class="voice-spectrum">
+            <div class="spec-bar s1"></div>
+            <div class="spec-bar s2"></div>
+            <div class="spec-bar s3"></div>
+            <div class="spec-bar s4"></div>
+            <div class="spec-bar s5"></div>
+            <div class="spec-bar s6"></div>
+            <div class="spec-bar s7"></div>
+            <div class="spec-bar s8"></div>
+          </div>
         </div>
       </section>
 
-      <!-- 5. KAMERA VA OBYEKTLARNI KO'RISH -->
+      <!-- 5. KAMERA VA OBYEKTLARNI KO'RISH (HUD Viewfinder Scanner) -->
       <section id="view-vision" class="view-panel">
-        <div class="vision-card">
-          <h3 class="vision-title">AI Camera (Sony IMX500) Tahlili</h3>
-          <div class="camera-preview-box">
-            <img id="camera-snapshot" src="" alt="Camera Stream" />
-            <div class="scan-line"></div>
+        <div class="vision-hud-card">
+          
+          <!-- Yuqori HUD Telemetriya Paneli -->
+          <div class="hud-top-bar">
+            <div class="hud-status" id="vision-hud-status">
+              <span class="blinking-rec">●</span>
+              <span id="vision-status-text">KAMERA FAOLLASHDI: 1.0s SKANERLASH REJIMI...</span>
+            </div>
+            <div class="hud-lens-info">AI SENSOR: SONY IMX500 | 480x360 30FPS</div>
           </div>
-          <div class="detected-tags" id="detected-tags-list">
-            <span class="tag">Inson</span>
+
+          <!-- Video va Skaner Frame -->
+          <div class="hud-viewfinder">
+            <img id="camera-snapshot" src="/api/camera/stream" alt="AI Camera Stream" />
+            
+            <!-- HUD Burchak Chiziqlari -->
+            <div class="hud-corner top-left"></div>
+            <div class="hud-corner top-right"></div>
+            <div class="hud-corner bottom-left"></div>
+            <div class="hud-corner bottom-right"></div>
+            
+            <!-- Markaziy Lazer va Reticle -->
+            <div class="hud-reticle"></div>
+            <div class="hud-laser-beam" id="hud-laser"></div>
           </div>
+
+          <!-- Aniqlangan Obyektlar Teglari -->
+          <div class="detected-section">
+            <span class="detected-label">Aniqlangan Obyektlar:</span>
+            <div class="detected-tags" id="detected-tags-list">
+              <span class="tag">👤 Suhbatdosh inson</span>
+              <span class="tag">📚 Ilm kitobi</span>
+            </div>
+          </div>
+
+          <!-- Pastki Subtitr va Gapirish Oyna (Kamera ochiq turganda TTS davomida ko'rsatiladi) -->
+          <div class="vision-speech-bar" id="vision-speech-bar">
+            <div class="vision-subtitle" id="vision-spoken-text">Oldimda suhbatdosh inson va ilm kitoblari ko'rinmoqda.</div>
+            <div class="mini-voice-spectrum">
+              <div class="mini-spec s1"></div>
+              <div class="mini-spec s2"></div>
+              <div class="mini-spec s3"></div>
+              <div class="mini-spec s4"></div>
+              <div class="mini-spec s5"></div>
+            </div>
+          </div>
+
         </div>
       </section>
 
-      <!-- 6. HARORAT VA NAMILIK METRIKALARI -->
+      <!-- 6. HARORAT VA NAMILIK BATAFSIL METRIKALARI -->
       <section id="view-weather" class="view-panel">
         <div class="weather-card">
           <h2 class="mode-title">Xona Iqlim Ko'rsatkichlari (BME280)</h2>
           <div class="gauges-grid">
             <div class="gauge-box">
-              <span class="gauge-val" id="full-temp">24.5°C</span>
+              <span class="gauge-val" id="full-temp">24.0°C</span>
               <span class="gauge-label">Harorat</span>
             </div>
             <div class="gauge-box">
-              <span class="gauge-val" id="full-hum">46%</span>
+              <span class="gauge-val" id="full-hum">45%</span>
               <span class="gauge-label">Havo Namligi</span>
             </div>
             <div class="gauge-box">
@@ -116,27 +304,28 @@
 
     </main>
 
-    <!-- Dasturchi Test Paneli (Tezkor buyruqlar) -->
+    <!-- Dasturchi va Ko'rgazma Test Paneli -->
     <div class="dev-dock">
       <button class="dev-btn btn-wake" onclick="triggerWake()">🎙️ «Xorazmiy!»</button>
-      <button class="dev-btn" onclick="askQuestion('Seni kim yasagan?')">❓ Kim yasagan?</button>
-      <button class="dev-btn" onclick="askQuestion('Qayerda yasalgansan?')">🏫 Qayerda?</button>
-      <button class="dev-btn" onclick="askQuestion('Nima qila olasan?')">⚡ Nima qila olasan?</button>
-      <button class="dev-btn" onclick="askQuestion('Xona harorati necha?')">🌡️ Harorat?</button>
-      <button class="dev-btn" onclick="askQuestion('Oldingda nima bor?')">📷 Oldingda nima bor?</button>
+      <button class="dev-btn btn-vision" onclick="askQuestion('Oldingda nima bor?')">📷 «Oldingda nima bor?»</button>
+      <button class="dev-btn" onclick="askQuestion('Seni kim yasagan?')">❓ «Kim yasagan?»</button>
+      <button class="dev-btn" onclick="askQuestion('Qayerda yasalgansan?')">🏫 «Qaysi maktab?»</button>
+      <button class="dev-btn" onclick="askQuestion('Xona harorati necha?')">🌡️ «Harorat necha?»</button>
       <button class="dev-btn" onclick="triggerGesture('nod')">🗣️ Bosh irg'ash</button>
       <button class="dev-btn" onclick="triggerGesture('tilt_curious')">🤔 Bosh egish</button>
-      <button class="dev-btn" onclick="setEye('happy')">😊 Quvnoq ko'z</button>
     </div>
 
-    <!-- Pastki boshqaruv axborot paneli -->
+    <!-- Pastki Boshqaruv Axborot Paneli -->
     <footer class="bottom-bar">
-      <span class="state-label">Holat: <strong id="current-state-tag">KUTISH (IDLE)</strong></span>
-      <span class="footer-credit">Muallif: Alibek | Muhammad al-Xorazmiy maktabi</span>
+      <div class="state-pill">
+        <span class="state-dot"></span>
+        <span>Holat: <strong id="current-state-tag">KUTISH (IDLE)</strong></span>
+      </div>
+      <span class="footer-credit">Muallif va dasturchi: <strong>Alibek</strong> | Muhammad al-Xorazmiy nomidagi maktab</span>
     </footer>
+
   </div>
 
   <script src="/static/script.js"></script>
 </body>
 </html>
-

@@ -324,12 +324,26 @@ class TTSManager:
                 fade_curve = np.linspace(0, 1, fade_samples)
             audio[:fade_samples] *= fade_curve
 
-        # 2. Bluetooth DSP squelch uyqusini oldini oluvchi eshitilmas dither (-75 dB)
+        # 2. Chiqish qurilmasining kanallar soniga moslashtirish (Mono vs Stereo)
+        target_channels = 2
+        if self.device_index is not None:
+            try:
+                dev_info = sd.query_devices(self.device_index)
+                target_channels = int(dev_info.get("max_output_channels", 2))
+            except Exception:
+                target_channels = 2
+
+        if target_channels == 1 and audio.ndim > 1:
+            audio = np.mean(audio, axis=1)
+        elif target_channels >= 2 and audio.ndim == 1:
+            audio = np.stack([audio, audio], axis=1)
+
+        # 3. Bluetooth DSP squelch uyqusini oldini oluvchi eshitilmas dither (-75 dB)
         np.random.seed(42)
         dither = np.random.uniform(-3, 3, size=audio.shape).astype(np.float32)
         final_audio = np.clip(audio + dither, -32768, 32767).astype(np.int16)
 
-        # 3. sounddevice orqali ijro
+        # 4. sounddevice orqali ijro
         try:
             sd.play(final_audio, samplerate=sample_rate, device=self.device_index)
             while sd.get_stream() and sd.get_stream().active and not self._stop_requested:
@@ -338,7 +352,7 @@ class TTSManager:
             if self._stop_requested:
                 sd.stop()
         except Exception as e_sd:
-            logger.warning(f"sounddevice ijrosida xato ({e_sd}), pygame zaxirasiga o'tiladi.")
+            logger.debug(f"sounddevice ijrosida xabar ({e_sd}), pygame orqali ijro qilinmoqda.")
             try:
                 import pygame
                 sound = pygame.sndarray.make_sound(final_audio)
