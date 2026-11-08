@@ -253,6 +253,7 @@ class RobotStateMachine:
         time.sleep(1.5)
 
         self.current_state = "IDLE"
+        self.wake_detector.resume()
         logger.info("=== [1-QADAM: IDLE - KUTISH REJIMI] ===")
         self._broadcast_ui_sync(
             state="KUTISH (IDLE)",

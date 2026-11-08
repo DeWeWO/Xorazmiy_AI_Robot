@@ -84,7 +84,15 @@ class Settings:
             os.getenv("SILENCE_THRESHOLD_SECONDS", "1.5")
         )
 
-        # 4. Apparat va Tarmoq sozlamalari
+        # 4. Bluetooth va Audio Qurilmalar (Windows va RPi uchun)
+        self.AUDIO_INPUT_DEVICE: str = os.getenv("AUDIO_INPUT_DEVICE", "")
+        self.AUDIO_OUTPUT_DEVICE: str = os.getenv("AUDIO_OUTPUT_DEVICE", "")
+        self.MIC_SAMPLE_RATE: int = int(os.getenv("MIC_SAMPLE_RATE", "16000"))
+        self.MIC_ENERGY_THRESHOLD: float = float(
+            os.getenv("MIC_ENERGY_THRESHOLD", "250.0")
+        )
+
+        # 5. Apparat va Tarmoq sozlamalari
         self.SCREEN_HOST: str = os.getenv("SCREEN_HOST", "0.0.0.0")
         self.SCREEN_PORT: int = int(os.getenv("SCREEN_PORT", "8080"))
 
