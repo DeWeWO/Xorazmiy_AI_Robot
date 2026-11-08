@@ -1,6 +1,8 @@
 import asyncio
+import json
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -12,14 +14,14 @@ logger = logging.getLogger("TTS")
 
 
 class TTSManager:
-    """O'zbek tilida tabiiy ovoz bilan matnni o'qib berish moduli (Edge-TTS
+    """O'zbek tilida tabiiy ovoz bilan faqat toza inson nutqini o'qib berish
 
-    uz-UZ-SardorNeural orqali - Erkak/o'g'il bola ovozi).
+    moduli (Edge-TTS uz-UZ-SardorNeural - Erkak/o'g'il bola ovozi).
 
-    - Pygame-ce orqali 0-kechikishli to'g'ridan-to'g'ri ijro.
-    - SSML 180ms lead-in buferi (birinchi so'z uzilib qolmasligi uchun).
-    - Eski navbatlarni to'plamaslik (audio ketma-ket yig'ilib qolib, logni o'qiyotgandek
-      taassurot qoldirishini oldini olish).
+    - Qat'iy tozalash: Har qanday kod, JSON, XML/SSML teglari va Markdown belgilarini
+      to'liq olib tashlaydi. Faqat toza matn o'qiladi.
+    - Pygame-ce orqali 0-kechikishli bevosita ijro.
+    - So'z yutilib ketmasligi uchun tabiiy pre-speech tinish nuqtalari.
     """
 
     def __init__(self, voice: Optional[str] = None):
@@ -57,50 +59,78 @@ class TTSManager:
             pass
         self.is_speaking = False
 
-    def _build_ssml(self, text: str) -> str:
-        """Matn boshidagi so'zlar yutilib ketmasligi uchun 180ms SSML xavfsizlik
+    def clean_for_speech(self, text: str) -> str:
+        """Matnni har qanday kod, JSON, XML, HTML, Markdown va ortiqcha texnik
 
-        buferi.
+        belgilardan 100% tozalaydi.
         """
-        clean_text = (
-            text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace('"', "&quot;")
-            .replace("'", "&apos;")
-        )
+        if not text:
+            return ""
 
-        ssml = (
-            f"<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' "
-            f"xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='uz-UZ'>"
-            f"<voice name='{self.voice}'>"
-            f"<prosody rate='{self.rate}' pitch='{self.pitch}'>"
-            f"<break time='180ms'/>"
-            f"{clean_text}"
-            f"<break time='100ms'/>"
-            f"</prosody>"
-            f"</voice>"
-            f"</speak>"
-        )
-        return ssml
+        clean = str(text).strip()
 
-    async def _generate_audio_file(self, text: str, output_file: str):
-        """Edge-TTS orqali SSML formatida MP3 yaratish."""
+        # 1. Agar xatolik tufayli to'liq JSON obyekti kelib qolgan bo'lsa
+        if clean.startswith("{") and clean.endswith("}"):
+            try:
+                data = json.loads(clean)
+                if isinstance(data, dict):
+                    clean = data.get("response_text", data.get("text", clean))
+            except Exception:
+                pass
+
+        # 2. Agar matn ichida `"response_text": "..."` qolib ketgan bo'lsa
+        json_match = re.search(r'"response_text"\s*:\s*"([^"]+)"', clean)
+        if json_match:
+            clean = json_match.group(1)
+
+        # 3. Har qanday XML/HTML teglarini (<speak>, <voice>, <p>, va h.k.) tozalash
+        clean = re.sub(r"<[^>]+>", " ", clean)
+
+        # 4. Markdown kod bloklarini (```...```) tozalash
+        clean = re.sub(r"```.*?```", "", clean, flags=re.DOTALL)
+        clean = re.sub(r"`([^`]+)`", r"\1", clean)
+
+        # 5. Markdown formatlashlarini (*, **, #, [link](url)) tozalash
+        clean = re.sub(r"\*{1,3}(.*?)\*{1,3}", r"\1", clean)
+        clean = re.sub(r"#{1,6}\s+", "", clean)
+        clean = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", clean)
+
+        # 6. Texnik qavslar va keraksiz belgilarni tozalash: {, }, [, ], <, >, |, ~, ^, \
+        clean = re.sub(r"[{\}\[\]<>|~^\\_]", " ", clean)
+
+        # 7. Takroriy tinish belgilari va ortiqcha bo'shliqlarni to'g'rilash
+        clean = re.sub(r"\s+", " ", clean).strip()
+        clean = re.sub(r",+", ",", clean)
+        clean = re.sub(r"\.+", ".", clean)
+
+        return clean
+
+    async def _generate_audio_file(self, clean_text: str, output_file: str):
+        """Edge-TTS orqali FAQAT TOZA O'ZBEKCHA MATNNI MP3 ga aylantirish.
+
+        Hech qanday XML yoki SSML teglari aralashtirilmaydi.
+        """
         import edge_tts
 
-        ssml_content = self._build_ssml(text)
-        communicate = edge_tts.Communicate(text=ssml_content, voice=self.voice)
+        # Birinchi so'z yutilib qolmasligi uchun tabiiy 150ms pauza (uch nuqta)
+        tts_input = f"... {clean_text}"
+
+        communicate = edge_tts.Communicate(
+            text=tts_input,
+            voice=self.voice,
+            rate=self.rate,
+            pitch=self.pitch,
+        )
         await communicate.save(output_file)
 
     def speak(self, text: str, wait_complete: bool = True):
-        """Matnni karnaydan jarangdor erkak ovozida o'qib berish.
+        """Toza o'zbekcha matnni karnay/quloqchindan jarangdor erkak ovozida o'qib
 
-        Agar eski audio yangrayotgan bo'lsa, uni darhol to'xtatadi.
+        berish.
         """
-        if not text or not text.strip():
+        clean_text = self.clean_for_speech(text)
+        if not clean_text:
             return
-
-        clean_text = text.strip()
 
         # Eski ijroni to'xtatish
         self.stop()
@@ -120,7 +150,7 @@ class TTSManager:
                     ) as tmp:
                         temp_path = tmp.name
 
-                    # 1. Edge-TTS orqali audio generatsiya
+                    # 1. Edge-TTS orqali toza audio yaratish
                     asyncio.run(
                         self._generate_audio_file(clean_text, temp_path)
                     )

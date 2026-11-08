@@ -52,25 +52,36 @@ def test_dialog_router_groq():
     print("✅ Dialog Router testi muvaffaqiyatli o'tdi.")
 
 
-def test_tts_male_voice_lead_in():
+def test_tts_clean_speech():
     print("\n" + "=" * 55)
-    print("3. [TEST] TTS - Erkak ovozi (uz-UZ-SardorNeural) va SSML Lead-In...")
+    print("3. [TEST] TTS - Toza Inson Nutqi (Kod, JSON, XML to'liq tozalanadi)...")
     print("=" * 55)
     tts = TTSManager()
     assert tts.voice == "uz-UZ-SardorNeural"
 
-    # SSML lead-in tekshiruvi (Boshidagi jumlalar uzilib qolmasligi uchun break)
-    test_phrase = "Assalomu alaykum! Xush kelibsiz!"
-    ssml = tts._build_ssml(test_phrase)
-    assert "<break time='180ms'/>" in ssml
-    assert "uz-UZ-SardorNeural" in ssml
-    print(" -> SSML xavfsizlik buferi (180ms lead-in break) mavjud:")
-    print(f"    {ssml[:130]}...")
+    # 1. XML teglarini tozalash
+    dirty_xml = "<speak version='1.0'><voice name='Sardor'>Assalomu alaykum!</voice></speak>"
+    clean1 = tts.clean_for_speech(dirty_xml)
+    print(f" -> XML tozalash: «{clean1}»")
+    assert "<" not in clean1 and ">" not in clean1
+    assert "Assalomu alaykum!" in clean1
+
+    # 2. JSON qolib ketgan holatni tozalash
+    dirty_json = '{"response_text": "Men Xorazmiy AI robotiman!", "gesture": "explain"}'
+    clean2 = tts.clean_for_speech(dirty_json)
+    print(f" -> JSON tozalash: «{clean2}»")
+    assert "response_text" not in clean2
+    assert "Men Xorazmiy AI robotiman!" in clean2
+
+    # 3. Markdown va belgilarni tozalash
+    dirty_md = "### **Al-Xorazmiy** (783-850) - buyuk olim!"
+    clean3 = tts.clean_for_speech(dirty_md)
+    print(f" -> Markdown tozalash: «{clean3}»")
+    assert "#" not in clean3 and "*" not in clean3
 
     print(" -> Ovoz generatsiyasi tekshirilmoqda...")
-    # Sinov ovozini chiqarish (agar audio karta mavjud bo'lsa)
     tts.speak("Assalomu alaykum!", wait_complete=False)
-    print("✅ TTS Erkak ovozi va SSML testi muvaffaqiyatli yakunlandi.")
+    print("✅ TTS Toza Nutq filtrlash testi 100% muvaffaqiyatli yakunlandi.")
 
 
 def test_groq_vision():
@@ -90,7 +101,7 @@ def test_groq_vision():
 if __name__ == "__main__":
     test_groq_settings()
     test_dialog_router_groq()
-    test_tts_male_voice_lead_in()
+    test_tts_clean_speech()
     test_groq_vision()
     print("\n" + "=" * 55)
     print("🎉 GROQ VA OVOZ TIZIMI INTEGRATSIYASI 100% TAYYOR!")
