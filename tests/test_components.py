@@ -81,9 +81,40 @@ def test_dialog_router():
     print(" -> Barcha testlar muvaffaqiyatli o'tdi!")
 
 
+def test_camera_tracking():
+    print("[TEST] 4. Kamera Face Detection va Speaker Lock-On...")
+    cam = CameraTracker()
+    servos = ServoController()
+
+    # 1. Suhbatdoshni qulflash (Lock-on Target)
+    lock_offset = cam.lock_speaker_target()
+    assert lock_offset is not None
+    assert cam.is_locked is True
+    print(f" -> Suhbatdosh yuzi qulflandi: Offset={lock_offset}")
+
+    # 2. Servolarni suhbatdoshga burish
+    angles = servos.track_face_offset(lock_offset[0], lock_offset[1], duration_ms=200)
+    assert 35.0 <= angles["neck_pan"] <= 145.0
+    assert 75.0 <= angles["neck_tilt"] <= 115.0
+    print(f" -> Bosh servolari burildi: Pan={angles['neck_pan']}°, Tilt={angles['neck_tilt']}°")
+
+    # 3. Tracking pozitsiyasini yangilash
+    updated = cam.update_tracking()
+    assert updated is not None
+    print(f" -> Tracking yangilandi: Offset={updated}")
+
+    # 4. Muloqot yakunida nishonni bo'shatish
+    cam.unlock_target()
+    assert cam.is_locked is False
+    servos.home(duration_ms=200)
+    print(" -> Nishon bo'shatildi va bosh Home (90, 90) ga qaytarildi.")
+    print(" -> Kamera tracking testi 100% muvaffaqiyatli!")
+
+
 if __name__ == "__main__":
     test_configs()
     test_hardware_modules()
     test_dialog_router()
+    test_camera_tracking()
     print("\n✅ BARCHA MODULLAR TO'LIQ ISHCHI HOLATDA!")
 

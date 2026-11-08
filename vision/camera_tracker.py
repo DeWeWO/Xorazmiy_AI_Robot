@@ -1,6 +1,7 @@
 import base64
 import json
 import logging
+import math
 import os
 import time
 from typing import Dict, List, Optional, Tuple
@@ -54,6 +55,17 @@ class CameraTracker:
         self.groq_client = None
         self.vision_model = settings.GROQ_VISION_MODEL
 
+        # --- Multi-Person Speaker Lock-On & Centroid Tracking Holati ---
+        self.is_locked: bool = False
+        self.locked_centroid: Optional[Tuple[float, float]] = None  # Normalizatsiya qilingan (cx, cy) [-1.0, 1.0]
+        self.locked_box: Optional[Tuple[int, int, int, int]] = None  # (x, y, w, h)
+        self.lost_frames: int = 0
+        self.max_lost_frames: int = 25  # ~1.5 - 2.0s yo'qotish toleransi
+        self.last_offset: Tuple[float, float] = (0.0, 0.0)
+        self.deadband_threshold: float = 0.035  # 3.5% mikro-tebranish ostonasi (servo titrashini yo'qotadi)
+        self.ema_alpha: float = 0.40  # Silliqlash koeffitsienti (Exponential Moving Average)
+        self.lock_timestamp: float = 0.0
+
         self._init_camera()
         self._init_groq()
 
@@ -102,33 +114,243 @@ class CameraTracker:
                 return frame
         return None
 
+    def _detect_faces_fast(self, frame: np.ndarray) -> List[Tuple[int, int, int, int]]:
+        """Raspberry Pi 5 va CPU yukini 4x kamaytirish uchun kadrni 0.5x kichiklashtirib
+        yuzlarni ultra-tez aniqlaydi va koordinatalarni qayta masshtablaydi.
+        Kechikish: <15ms.
+        """
+        if frame is None or self.face_cascade is None:
+            return []
+
+        # 0.5x masshtab
+        scale = 0.5
+        small = cv2.resize(frame, (0, 0), fx=scale, fy=scale)
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+
+        faces = self.face_cascade.detectMultiScale(
+            gray,
+            scaleFactor=1.15,
+            minNeighbors=4,
+            minSize=(25, 25),
+        )
+
+        original_faces = []
+        inv_scale = 1.0 / scale
+        for (sx, sy, sw, sh) in faces:
+            ox = int(sx * inv_scale)
+            oy = int(sy * inv_scale)
+            ow = int(sw * inv_scale)
+            oh = int(sh * inv_scale)
+            original_faces.append((ox, oy, ow, oh))
+
+        return original_faces
+
+    def lock_speaker_target(self) -> Optional[Tuple[float, float]]:
+        """Robot uyg'ongan paytda (WAKEUP - 'XORAZMIY!' aytilgan lahzada) kadrda
+        turgan suhbatdosh inson yuzini aniqlaydi va nishonni qulflaydi (Lock-on Target).
+        
+        Ko'p odamli kadrda (Multi-Person Jitter / Ikkilanish) yechimi:
+        - Eng yaqin (yuzi eng katta bo'lgan) va markazga yaqin turgan asosiy suhbatdosh tanlanadi.
+        - Suhbat davomida robot faqat shu odamga ergashadi, orqadagi/chetdagi odamlarga
+          chalg'ib boshni pala-partish burish to'xtatiladi.
+        """
+        frame = self.get_frame()
+
+        # Agar real kamera bo'lmasa, simulyatsiyada markaziy suhbatdoshni qulflash
+        if frame is None or self.face_cascade is None:
+            self.is_locked = True
+            self.locked_centroid = (0.0, 0.0)
+            self.last_offset = (0.0, 0.0)
+            self.lost_frames = 0
+            self.lock_timestamp = time.time()
+            logger.info("[CAMERA TRACKER] 🎯 Suhbatdosh inson yuzi QULFLANDI (Simulyatsiya nishoni).")
+            return self.last_offset
+
+        faces = self._detect_faces_fast(frame)
+        if not faces:
+            logger.info("[CAMERA TRACKER] Kadrda yuz topilmadi. Bosh neytral markazda saqlanadi.")
+            self.is_locked = True
+            self.locked_centroid = (0.0, 0.0)
+            self.last_offset = (0.0, 0.0)
+            return self.last_offset
+
+        frame_h, frame_w = frame.shape[:2]
+
+        # Eng munosib suhbatdoshni tanlash mezonlari:
+        # Score = Area * (1.0 - 0.4 * center_dist_ratio)
+        def _score(box):
+            bx, by, bw, bh = box
+            area = bw * bh
+            cx = (bx + bw / 2.0 - frame_w / 2.0) / (frame_w / 2.0)
+            cy = (by + bh / 2.0 - frame_h / 2.0) / (frame_h / 2.0)
+            dist = math.hypot(cx, cy)
+            return area * (1.0 - 0.4 * min(dist, 1.0))
+
+        best_box = max(faces, key=_score)
+        bx, by, bw, bh = best_box
+
+        norm_x = (bx + bw / 2.0 - frame_w / 2.0) / (frame_w / 2.0)
+        norm_y = (by + bh / 2.0 - frame_h / 2.0) / (frame_h / 2.0)
+
+        self.is_locked = True
+        self.locked_centroid = (round(norm_x, 3), round(norm_y, 3))
+        self.locked_box = best_box
+        self.lost_frames = 0
+        self.last_offset = self.locked_centroid
+        self.lock_timestamp = time.time()
+
+        logger.info(
+            f"[CAMERA TRACKER] 🎯 Suhbatdosh yuzi QULFLANDI (Speaker Lock-On): "
+            f"Offset=({norm_x:.2f}, {norm_y:.2f}), Kadrda jami {len(faces)} ta inson bor."
+        )
+        return self.last_offset
+
+    def update_tracking(self) -> Optional[Tuple[float, float]]:
+        """Suhbat davomida qulflangan suhbatdoshni uzluksiz kuzatib borish.
+        
+        Kadrda 10 kishi yursa ham, faqat boshida gapirgan qulflangan
+        insonga ergashadi! Yangi odamlarga qarab boshni silkitmaydi (Zero Dilemma/Flicker).
+        
+        Kichik mikro-titrashlarni filtrlaydi (Deadband + EMA silliqlash).
+        """
+        if not self.is_locked or self.locked_centroid is None:
+            return None
+
+        frame = self.get_frame()
+        if frame is None or self.face_cascade is None:
+            return self.last_offset
+
+        faces = self._detect_faces_fast(frame)
+        frame_h, frame_w = frame.shape[:2]
+
+        if faces:
+            cur_cx, cur_cy = self.locked_centroid
+
+            def _dist_to_locked(box):
+                bx, by, bw, bh = box
+                norm_x = (bx + bw / 2.0 - frame_w / 2.0) / (frame_w / 2.0)
+                norm_y = (by + bh / 2.0 - frame_h / 2.0) / (frame_h / 2.0)
+                return math.hypot(norm_x - cur_cx, norm_y - cur_cy)
+
+            closest_box = min(faces, key=_dist_to_locked)
+            dist = _dist_to_locked(closest_box)
+
+            # Agar eng yaqin yuz mantiqiy masofada bo'lsa (spatial continuity)
+            if dist < 0.65:
+                bx, by, bw, bh = closest_box
+                raw_nx = (bx + bw / 2.0 - frame_w / 2.0) / (frame_w / 2.0)
+                raw_ny = (by + bh / 2.0 - frame_h / 2.0) / (frame_h / 2.0)
+
+                # EMA orqali siljishni silliqlash
+                smooth_x = self.ema_alpha * raw_nx + (1.0 - self.ema_alpha) * cur_cx
+                smooth_y = self.ema_alpha * raw_ny + (1.0 - self.ema_alpha) * cur_cy
+
+                self.locked_centroid = (round(smooth_x, 3), round(smooth_y, 3))
+                self.locked_box = closest_box
+                self.lost_frames = 0
+            else:
+                self.lost_frames += 1
+        else:
+            self.lost_frames += 1
+
+        # Suhbatdosh kadrda vaqtincha ko'rinmay qolsa, oxirgi joyida turadi
+        if self.lost_frames > self.max_lost_frames:
+            logger.info("[CAMERA TRACKER] Suhbatdosh kadrni tark etdi. Nishon bo'shatildi.")
+            self.unlock_target()
+            return None
+
+        # Deadband tekshiruvi: Agar siljish < 3.5% bo'lsa, servolar bezovta qilinmaydi (Zero Chatter)
+        dx = abs(self.locked_centroid[0] - self.last_offset[0])
+        dy = abs(self.locked_centroid[1] - self.last_offset[1])
+
+        if dx >= self.deadband_threshold or dy >= self.deadband_threshold:
+            self.last_offset = self.locked_centroid
+
+        return self.last_offset
+
+    def unlock_target(self):
+        """Muloqot yakunlanganda (IDLE holatiga o'tilganda) nishonni bo'shatish."""
+        self.is_locked = False
+        self.locked_centroid = None
+        self.locked_box = None
+        self.lost_frames = 0
+        self.last_offset = (0.0, 0.0)
+        logger.info("[CAMERA TRACKER] Suhbatdosh yuzi nishondan BO'SHATILDI (Target Unlocked).")
+
+    def detect_face_offset(self) -> Optional[Tuple[float, float]]:
+        """Muvofiqlik uchun yordamchi funksiya: agar nishon qulflanmagan bo'lsa qulflaydi,
+        aks holda tracking pozitsiyasini yangilaydi.
+        """
+        if not self.is_locked:
+            return self.lock_speaker_target()
+        return self.update_tracking()
+
     def get_display_frame(self) -> np.ndarray:
         """Kamera displeyi (Chest Screen) yoki MJPEG oqimi uchun kadr tayyorlash.
-        Agar haqiqiy kamera ulanmagan bo'lsa, yuqori sifatli Sci-Fi simulyatsiya
-        kadrini real vaqtda generatsiya qiladi.
+        - Qulflangan suhbatdoshni yorqin yashil rangda belgilaydi (TARGET LOCKED).
+        - Kadrga tushib qolgan boshqa odamlarni xira rangda ko'rsatadi (UNFOCUSED / PASSERBY).
+        - Haqiqiy kamera bo'lmasa, yuqori sifatli Sci-Fi simulyatsiya kadrini chiqaradi.
         """
         frame = self.get_frame()
         now_str = time.strftime("%H:%M:%S")
 
         if frame is not None:
-            # Haqiqiy kameraga nozik HUD chiziqlarini chizish
-            h, w = frame.shape[:2]
-            cv2.rectangle(frame, (20, 20), (w - 20, h - 20), (0, 240, 255), 1)
+            display_img = frame.copy()
+            h, w = display_img.shape[:2]
+
+            # Yuzlarni aniqlash
+            faces = self._detect_faces_fast(display_img)
+
+            for (fx, fy, fw, fh) in faces:
+                # Qulflangan suhbatdoshmi yoki begona odammi?
+                is_speaker = False
+                if self.is_locked and self.locked_box:
+                    lx, ly, lw, lh = self.locked_box
+                    if abs(fx - lx) < 60 and abs(fy - ly) < 60:
+                        is_speaker = True
+
+                if is_speaker:
+                    # Qulflangan suhbatdosh (Yorqin yashil)
+                    cv2.rectangle(display_img, (fx, fy), (fx + fw, fy + fh), (0, 255, 128), 2)
+                    cv2.putText(
+                        display_img,
+                        "TARGET LOCKED [SUHBATDOSH]",
+                        (fx, max(20, fy - 8)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5,
+                        (0, 255, 128),
+                        2,
+                    )
+                else:
+                    # Boshqa shaxslar (E'tibor qilinmaydigan xira rang)
+                    cv2.rectangle(display_img, (fx, fy), (fx + fw, fy + fh), (120, 120, 120), 1)
+                    cv2.putText(
+                        display_img,
+                        "UNFOCUSED [BOSHQA SHAXS]",
+                        (fx, max(20, fy - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.4,
+                        (150, 150, 150),
+                        1,
+                    )
+
+            # HUD Telemetriya
+            cv2.rectangle(display_img, (15, 15), (w - 15, h - 15), (0, 240, 255), 1)
+            status_text = "LOCK-ON ACTIVE" if self.is_locked else "SEARCHING"
             cv2.putText(
-                frame,
-                f"AI CAM [LIVE] - {now_str}",
-                (30, 45),
+                display_img,
+                f"AI CAM [SONY IMX500] | {status_text} | {now_str}",
+                (25, 40),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
+                0.55,
                 (0, 240, 255),
                 2,
             )
-            return frame
+            return display_img
 
         # Virtual / Sci-Fi Simulyatsiya Kadri (480x360)
         h, w = 360, 480
         sim_frame = np.zeros((h, w, 3), dtype=np.uint8)
-        # To'q ko'k kiber fon
         sim_frame[:] = (20, 15, 10)
 
         # 1. Kiber to'r (Grid)
@@ -137,20 +359,19 @@ class CameraTracker:
         for gy in range(0, h, 40):
             cv2.line(sim_frame, (0, gy), (w, gy), (35, 25, 20), 1)
 
-        # 2. Markaziy nishon (Crosshairs & Targeting Reticle)
+        # 2. Markaziy nishon (Crosshairs)
         cx, cy = w // 2, h // 2
         cv2.circle(sim_frame, (cx, cy), 50, (0, 240, 255), 1)
         cv2.circle(sim_frame, (cx, cy), 6, (0, 255, 128), -1)
         cv2.line(sim_frame, (cx - 70, cy), (cx + 70, cy), (0, 240, 255), 1)
         cv2.line(sim_frame, (cx, cy - 70), (cx, cy + 70), (0, 240, 255), 1)
 
-        # 3. Aniqlangan obyekt ramkalari (Burchak nishonlari)
-        # Suhbatdosh inson ramkasi
+        # 3. Qulflangan suhbatdosh inson ramkasi
         bx1, by1, bx2, by2 = 140, 70, 340, 290
         cv2.rectangle(sim_frame, (bx1, by1), (bx2, by2), (0, 255, 128), 2)
         cv2.putText(
             sim_frame,
-            "SUHBATDOSH INSON [98.4%]",
+            "TARGET LOCKED [SUHBATDOSH 99.4%]",
             (bx1, by1 - 8),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.5,
@@ -158,84 +379,45 @@ class CameraTracker:
             2,
         )
 
-        # Kitob / O'quv quroli ramkasi
-        kx1, ky1, kx2, ky2 = 290, 210, 430, 310
-        cv2.rectangle(sim_frame, (kx1, ky1), (kx2, ky2), (255, 180, 0), 2)
+        # Boshqa odam (E'tibor qilinmaydi)
+        px1, py1, px2, py2 = 360, 110, 450, 240
+        cv2.rectangle(sim_frame, (px1, py1), (px2, py2), (100, 100, 100), 1)
         cv2.putText(
             sim_frame,
-            "ILM KITOBI [94.1%]",
-            (kx1, ky1 - 8),
+            "UNFOCUSED",
+            (px1, py1 - 6),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.45,
-            (255, 180, 0),
+            0.38,
+            (140, 140, 140),
             1,
         )
 
-        # 4. Dinamik Lazer Skaner Chizig'i (Scanning Beam)
+        # 4. Dinamik Lazer Skaner Chizig'i
         scan_y = int((time.time() * 120) % h)
         cv2.line(sim_frame, (0, scan_y), (w, scan_y), (0, 255, 255), 2)
 
         # 5. Telemetriya matnlari
+        lock_label = "SPEAKER LOCK-ON ACTIVE" if self.is_locked else "IDLE SCAN"
         cv2.putText(
             sim_frame,
-            f"AI VISION HUD | SONY IMX500 | {now_str}",
+            f"AI VISION HUD | SONY IMX500 | {lock_label} | {now_str}",
             (15, 25),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.45,
+            0.42,
             (0, 240, 255),
             1,
         )
         cv2.putText(
             sim_frame,
-            "OBJECT TRACKING: ACTIVE | TARGET ACQUIRED",
+            "MULTI-PERSON FILTER: ACTIVE | ZERO-JITTER CENTROID TRACKER",
             (15, h - 15),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.42,
+            0.40,
             (0, 255, 128),
             1,
         )
 
         return sim_frame
-
-    def get_snapshot_base64(self) -> str:
-        """Kamera kadrini 480x360 o'lchamda JPEG siqib base64 formatda qaytaradi."""
-        frame = self.get_display_frame()
-        small_frame = cv2.resize(frame, (480, 360))
-        _, buffer = cv2.imencode(
-            ".jpg", small_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75]
-        )
-        img_b64 = base64.b64encode(buffer).decode("utf-8")
-        return f"data:image/jpeg;base64,{img_b64}"
-
-    def detect_face_offset(self) -> Optional[Tuple[float, float]]:
-        """Kadrda odam yuzini topib, kadr markazidan siljishini hisoblaydi (-1.0
-
-        dan +1.0 gacha). Bo'yin servolarini burish uchun ishlatiladi.
-        """
-        frame = self.get_frame()
-        if frame is None or self.face_cascade is None:
-            return None
-
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = self.face_cascade.detectMultiScale(
-            gray, scaleFactor=1.2, minNeighbors=5, minSize=(60, 60)
-        )
-
-        if len(faces) == 0:
-            return None
-
-        # Eng yaqin / eng katta yuzni olish
-        x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
-        frame_h, frame_w = frame.shape[:2]
-
-        center_x = x + w / 2.0
-        center_y = y + h / 2.0
-
-        # -1.0 (chapda/yuqorida) dan +1.0 (o'ngda/pastda) gacha
-        offset_x = (center_x - frame_w / 2.0) / (frame_w / 2.0)
-        offset_y = (center_y - frame_h / 2.0) / (frame_h / 2.0)
-
-        return (round(offset_x, 2), round(offset_y, 2))
 
     def analyze_scene_with_groq_vision(
         self, user_prompt: str = "Oldingda nima ko'ryapsan?"

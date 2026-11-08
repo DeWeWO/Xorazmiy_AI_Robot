@@ -90,15 +90,11 @@ class RobotStateMachine:
             logger.info("=== [2-QADAM: WAKEUP] ===")
             self.eyes.set_emotion("wakeup")
 
-            # Yuzni qidirish va boshni burish
-            face_offset = self.camera.detect_face_offset()
-            if face_offset:
-                off_x, off_y = face_offset
-                pan_angle = 90 - int(off_x * 45)
-                tilt_angle = 90 + int(off_y * 20)
-                self.servos.move_to_angles_smooth(
-                    {"neck_pan": pan_angle, "neck_tilt": tilt_angle},
-                    duration_ms=600,
+            # 1. Suhbatdoshni aniqlash va qulflash (Speaker Lock-On / Zero Multi-Person Jitter)
+            speaker_offset = self.camera.lock_speaker_target()
+            if speaker_offset:
+                self.servos.track_face_offset(
+                    speaker_offset[0], speaker_offset[1], duration_ms=500
                 )
 
             self._broadcast_ui_sync(
@@ -135,6 +131,13 @@ class RobotStateMachine:
                     else:
                         logger.info("Suhbatdosh savolini yakunladi. Muloqot yakunlanmoqda.")
                     break
+
+                # Qulflangan suhbatdosh harakatlangan bo'lsa, boshni unga moslash
+                tracked_offset = self.camera.update_tracking()
+                if tracked_offset:
+                    self.servos.track_face_offset(
+                        tracked_offset[0], tracked_offset[1], duration_ms=300
+                    )
 
                 # 4-QADAM: THINK & ROUTE (O'ylash va Marshrutlash)
                 is_vision = self.router.is_vision_query(user_text)
@@ -221,6 +224,13 @@ class RobotStateMachine:
 
         self.wake_detector.pause()
         try:
+            # Suhbatdosh inson yuzini qulflash (Speaker Lock-On)
+            speaker_offset = self.camera.lock_speaker_target()
+            if speaker_offset:
+                self.servos.track_face_offset(
+                    speaker_offset[0], speaker_offset[1], duration_ms=500
+                )
+
             # 4-QADAM: THINK & ROUTE (Direct)
             is_vision = self.router.is_vision_query(user_text)
             if is_vision:
@@ -280,8 +290,11 @@ class RobotStateMachine:
         self.current_state = "FINISH"
         logger.info("=== [6-QADAM: FINISH] ===")
 
+        # Suhbatdosh nishonini bo'shatish (Unlock Target)
+        self.camera.unlock_target()
+
         # Servolar xavfsiz joyga
-        self.servos.home(duration_ms=800)
+        self.servos.home(duration_ms=750)
         self.eyes.set_emotion("idle")
 
         # 2 soniyadan so'ng ekranni prezentatsiyaga qaytarish

@@ -91,18 +91,29 @@ def test_eyes():
 
 def test_camera():
     cam = CameraTracker()
-    print("\n[KAMERA TESTI] Kadr olinmoqda...")
-    offset = cam.detect_face_offset()
+    servos = ServoController()
+    print("\n[KAMERA VA YUZNI QULFLASH TESTI]")
+    print("1. Suhbatdoshni aniqlash va qulflash (Speaker Lock-On)...")
+    offset = cam.lock_speaker_target()
     if offset:
-        print(f" -> Inson yuzi topildi! Siljish: X={offset[0]}, Y={offset[1]}")
+        print(f" -> Suhbatdosh topildi va qulflandi! Siljish: X={offset[0]}, Y={offset[1]}")
+        angles = servos.track_face_offset(offset[0], offset[1], duration_ms=400)
+        print(f" -> Bo'yin servolari burildi: Pan={angles['neck_pan']}°, Tilt={angles['neck_tilt']}°")
     else:
-        print(" -> Hozir kadrda yuz aniqlanmadi (yoki kamera virtual).")
+        print(" -> Kadrda yuz aniqlanmadi (yoki kamera virtual).")
 
-    print("Atrofdagi obyektlar tahlili...")
+    print("\n2. Qulflangan suhbatdoshni kuzatish (update_tracking)...")
+    updated = cam.update_tracking()
+    print(f" -> Tracking koordinatalari: {updated}")
+
+    print("\n3. Atrofdagi obyektlar va sahna tahlili...")
     scene = cam.analyze_scene_objects()
     print(f" -> Topilgan obyektlar: {scene['detected_objects']}")
     print(f" -> O'zbekcha ifoda: {scene['description_uz']}")
-    print("✅ Kamera testi yakunlandi.")
+
+    cam.unlock_target()
+    servos.home(duration_ms=400)
+    print("✅ Kamera va Face Tracking testi muvaffaqiyatli yakunlandi.")
 
 
 def test_sensors():

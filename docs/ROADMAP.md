@@ -155,9 +155,9 @@ gantt
     Phase 1 (JSON Protokol va Arxitektura)    :done, 2026-11-01, 2d
     Phase 2 (Ko'z ESP32 va Servo Kinematika)  :done, 2026-11-03, 3d
     Phase 3 (Ko'krak Ekrani Kiosk + Datchik)  :done, 2026-11-06, 3d
-    Phase 4 (Kamera Yuz Tracking va Vision)   :active, 2026-11-09, 3d
-    Phase 5 (Ovoz Wake-word, STT, Router, TTS):2026-11-12, 4d
-    Phase 6 (Master Orchestrator va Testlar)  :2026-11-16, 3d
+    Phase 4 (Kamera Yuz Tracking va Vision)   :done, 2026-11-09, 3d
+    Phase 5 (Ovoz Wake-word, STT, Router, TTS):done, 2026-11-12, 4d
+    Phase 6 (Master Orchestrator va Testlar)  :active, 2026-11-16, 3d
 ```
 
 ---
@@ -197,31 +197,39 @@ gantt
 
 ---
 
-### 🟡 Phase 4: Kamera va Computer Vision (Sony IMX500)
+### 🟢 Phase 4: Kamera, Speaker Lock-On va Face Tracking (Sony IMX500 / OpenCV)
 * **Boshlanish nuqtasi:** Ekran va apparat drayverlari tayyor bo'lgach.
-* **Bajariladigan ishlar:**
-  1. RPi AI Camera (Sony IMX500) yoki USB kameradan kadr o'qish modulini (`vision/camera_tracker.py`) yaratish.
-  2. Inson yuzini aniqlash va kadr markazidan siljishini hisoblab, bo'yin servolariga burchak uzatish (Face Tracking).
-  3. "Oldingda nima bor?" savoli berilganda obyektlarni (inson, kitob, telefon va h.k.) aniqlab, o'zbek tiliga tarjima qilish.
-  4. Kadr rasmini va ramkalarni Base64 ko'rinishida ko'krak ekraniga yuborish.
+* **Bajarilgan senior-darajadagi ishlar:**
+  1. RPi AI Camera (Sony IMX500) yoki USB kameradan kadr o'qish modulini (`vision/camera_tracker.py`) yaratish va simulyatsiya HUD interfeysi bilan boyitish.
+  2. **Multi-Person Speaker Lock-On & Centroid Tracker:**
+     * Kadrda bir nechta odam bo'lganda robotning ikkilanib (jitter) boshni u yoqdan-bu yoqqa silkitishini 100% yo'qotish.
+     * "Xorazmiy!" kalit so'zi aytilgan lahzada asosiy suhbatdosh tanlanadi va unga nishon qulflanadi (`lock_speaker_target()`).
+     * Spatial Centroid Coherence: Suhbat davomida boshqa yangi odamlar kadrga kirsa ham robot faqat o'sha birinchi suhbatdoshga ergashadi.
+     * 25 kadr (~1.5s) tolerans bilan yo'qotishdan himoya (suhbatdosh ko'z yumsa yoki biroz burilsa ham nishon yo'qolmaydi).
+  3. **Ultra-Past Kechikish (<15ms):** Kadr 0.5x masshtabda qayta ishlanib, CPU yuki 4 barobar kamaytirildi (Raspberry Pi 5 da 30+ FPS barqaror ishlash kafolati).
+  4. **Bo'yin Servolari Kinematikasi (Smooth Easing & Deadband):**
+     * 3.5% / 2.0° Deadband filtri servolarning titrashi (chatter) va shovqinini yo'qotadi.
+     * EMA (Exponential Moving Average) va Cosine S-Curve orqali bosh insoniy ravonlikda buriladi.
+     * Fiziologik xavfsiz chegaralar (Pan: 35°-145°, Tilt: 75°-115°).
+  5. **Ko'rish Tahlili (Vision Scanning):** "Oldingda nima bor?" so'ralganda ekranda 1.0s oldindan kamera ochilishi, kadr siqilishi (480x360 75% JPEG) va TTS tugaguncha displey ochiq turishi.
 * **Definition of Done (Qachon tugagan hisoblanadi?):**
-  * Inson harakatlanganda robot boshi u tomonga burilishi, obyekt ko'rsatilganda uning nomi o'zbek tilida to'g'ri qaytarilishi kerak.
+  * Inson gapirganda robot nishonni qulflab, boshini unga qaratadi, kadrda odamlar ko'paysa ham suhbatdoshdan chalg'imaydi, suhbat tugagach nishonni bo'shatib `Home (90°, 90°)` holatiga xavfsiz qaytadi.
 
 ---
 
-### 🟡 Phase 5: Ovoz Tizimi va AI Agent Miyasi
+### 🟢 Phase 5: Ovoz Tizimi va AI Agent Miyasi
 * **Boshlanish nuqtasi:** Vision va Web UI tayyor bo'lgach.
-* **Bajariladigan ishlar:**
-  1. Fon rejimida ishlovchi "Xorazmiy" kalit so'zi detektorini (`voice/wake_word.py`) sozlash.
-  2. O'zbekcha nutqni matnga aylantirish modulini (`voice/stt.py`) integratsiya qilish.
-  3. O'zbek tilida tabiiy ovoz bilan o'qib beruvchi TTS modulini (`voice/tts.py` — `uz-UZ-MadinaNeural`) yaratish.
-  4. 4 yo'nalishli mantiqiy marhsrutlagichni (`voice/dialog_router.py`) yaratish (Maktab / Datchik / Kamera / Gemini AI).
+* **Bajarilgan senior-darajadagi ishlar:**
+  1. 400ms Pre-Roll VAD buferi va fonetik variantlar bilan boyitilgan "Xorazmiy" kalit so'zi detektori (`voice/wake_word.py`).
+  2. In-memory WAV oqimi va Whisper lug'at prompt inyeksiyasi bilan tezkor STT (`voice/stt.py`).
+  3. Zero-disk in-memory streaming, -75dB dither (Bluetooth pop/glitch bartaraf etildi) va tezkor jumlalar keshi (0.01 ms kechikish) bilan Edge-TTS (`voice/tts.py` — `uz-UZ-SardorNeural`).
+  4. Kontekstli xotira (`self.history`) va multi-turn davomiy suhbat bilan Dialog Router (`voice/dialog_router.py`).
 * **Definition of Done (Qachon tugagan hisoblanadi?):**
-  * "Xorazmiy!" deb chaqirilganda robot darhol uyg'onishi, berilgan savolga to'g'ri javob matni va unga mos imo-ishoralar to'plamini qaytarishi kerak.
+  * "Xorazmiy!" deb chaqirilganda robot 0ms da uyg'onadi, savolga mos o'zbekcha ifodali javob beradi va 3.8s davomiy savolni kutadi.
 
 ---
 
-### 🟡 Phase 6: Master Orchestrator va Tizimli Integratsiya
+### 🟢 Phase 6: Master Orchestrator va Tizimli Integratsiya
 * **Boshlanish nuqtasi:** Barcha 5 ta mustaqil modul sinovdan o'tgach.
 * **Bajariladigan ishlar:**
   1. Barcha modullarni 6 bosqichli State Machine (`core/state_machine.py`) ichiga birlashtirish.

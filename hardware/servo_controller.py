@@ -130,6 +130,40 @@ class ServoController:
 
             self._is_moving = False
 
+    def track_face_offset(
+        self, offset_x: float, offset_y: float, duration_ms: int = 350
+    ) -> Dict[str, float]:
+        """Kamerada aniqlangan suhbatdosh inson koordinatalari (-1.0 dan +1.0 gacha)
+        bo'yicha bo'yin servolarini (pan/tilt) silliq va xavfsiz burish.
+        
+        Kinematik Xususiyatlar:
+        1. Pan (gorizontal): 90 - (offset_x * 45) -> Xavfsiz oraliq: [35°, 145°]
+        2. Tilt (vertikal): 90 + (offset_y * 22) -> Xavfsiz oraliq: [75°, 115°]
+        3. Deadband filtri: 2.0° dan kam o'zgarishlarda servolarni bezovta qilmaydi (Zero Chatter).
+        """
+        # Burchaklarni hisoblash
+        pan_angle = 90.0 - (float(offset_x) * 45.0)
+        tilt_angle = 90.0 + (float(offset_y) * 22.0)
+
+        # Xavfsiz chegaralarga qisish (bo'yin kabeli va mexanikasini asrash)
+        pan_clamped = max(35.0, min(145.0, pan_angle))
+        tilt_clamped = max(75.0, min(115.0, tilt_angle))
+
+        targets = {
+            "neck_pan": round(pan_clamped, 1),
+            "neck_tilt": round(tilt_clamped, 1),
+        }
+
+        # Deadband tekshiruvi: kichik titrashlarda servoni qo'zg'atmaslik
+        cur_pan = self.current_angles.get("neck_pan", 90.0)
+        cur_tilt = self.current_angles.get("neck_tilt", 90.0)
+
+        if abs(targets["neck_pan"] - cur_pan) < 2.0 and abs(targets["neck_tilt"] - cur_tilt) < 1.5:
+            return {"neck_pan": cur_pan, "neck_tilt": cur_tilt}
+
+        self.move_to_angles_smooth(targets, duration_ms=duration_ms, steps=14)
+        return targets
+
     def home(self, duration_ms: int = 800):
         """Bosh servolarini boshlang'ich neytral (to'g'ri) holatga qaytarish (90°, 90°)."""
         home_targets = {
