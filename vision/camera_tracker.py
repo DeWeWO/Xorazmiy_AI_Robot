@@ -69,14 +69,15 @@ class CameraTracker:
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.resolution[0])
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.resolution[1])
 
-            cascade_path = (
-                cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-            )
-            self.face_cascade = cv2.CascadeClassifier(cascade_path)
+            if hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades"):
+                cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+                self.face_cascade = cv2.CascadeClassifier(cascade_path)
+            else:
+                self.face_cascade = None
             logger.info("Kamera apparat moduli ishga tushirildi.")
         except Exception as e:
-            logger.warning(
-                f"Kameraga ulanishda muammo ({e}). Virtual kamera faollashtirildi."
+            logger.info(
+                f"Kameraga ulanishda xabar ({e}). Virtual kamera faollashtirildi."
             )
             self.cap = None
 

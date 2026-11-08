@@ -78,6 +78,12 @@ function handleMessage(data) {
   // Holat yorlig'ini yangilash
   if (data.state) {
     stateTagEl.textContent = data.state;
+    const isIdle = data.state.includes('KUTISH') || data.state.includes('IDLE');
+    document.querySelectorAll('.dev-btn').forEach(btn => {
+      btn.disabled = !isIdle;
+      btn.style.opacity = isIdle ? '1' : '0.5';
+      btn.style.cursor = isIdle ? 'pointer' : 'not-allowed';
+    });
   }
 
   // Datchiklar ma'lumoti

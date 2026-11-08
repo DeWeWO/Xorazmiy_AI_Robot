@@ -47,6 +47,7 @@ class RobotStateMachine:
         self.current_state = "IDLE"
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._is_running = False
+        self._cycle_lock = threading.Lock()
 
     def _broadcast_ui_sync(
         self,
@@ -69,12 +70,19 @@ class RobotStateMachine:
 
     def _on_wake_detected(self):
         """Wake word aniqlanganda chaqiriladi."""
-        if self.current_state == "IDLE":
-            logger.info(">>> UYG'ONISH KOD SO'ZI QABUL QILINDI! <<<")
-            threading.Thread(target=self._run_interaction_cycle, daemon=True).start()
+        if self.current_state != "IDLE":
+            logger.info(f"Robot hozir band ({self.current_state}). Yangi uyg'onish inkor qilindi.")
+            return
+
+        logger.info(">>> UYG'ONISH KOD SO'ZI QABUL QILINDI! <<<")
+        threading.Thread(target=self._run_interaction_cycle, daemon=True).start()
 
     def _run_interaction_cycle(self):
         """To'liq 6 qadamli muloqot zanjirini bajarish."""
+        if not self._cycle_lock.acquire(blocking=False):
+            logger.warning("Boshqa muloqot sikli faol bo'lgani sababli uyg'onish inkor qilindi.")
+            return
+
         try:
             # 2-QADAM: WAKE UP (Uyg'onish)
             self.current_state = "WAKEUP"
@@ -175,9 +183,18 @@ class RobotStateMachine:
         except Exception as e:
             logger.error(f"Muloqot siklida kutilmagan xato: {e}", exc_info=True)
             self._finish_and_return_to_idle()
+        finally:
+            if self._cycle_lock.locked():
+                self._cycle_lock.release()
 
     def ask_question_direct(self, user_text: str):
         """To'g'ridan-to'g'ri (Web UI yoki CLI orqali) savol berish funksiyasi."""
+        if not self._cycle_lock.acquire(blocking=False):
+            logger.warning(
+                f"Robot hozir band ({self.current_state}). Savol inkor qilindi: «{user_text}»"
+            )
+            return
+
         try:
             # 4-QADAM: THINK & ROUTE
             self.current_state = "THINK"
@@ -219,6 +236,9 @@ class RobotStateMachine:
         except Exception as e:
             logger.error(f"To'g'ridan-to'g'ri savol siklida xato: {e}", exc_info=True)
             self._finish_and_return_to_idle()
+        finally:
+            if self._cycle_lock.locked():
+                self._cycle_lock.release()
 
     def _finish_and_return_to_idle(self):
         """6-QADAM: FINISH (Ishni yakunlash va xavfsiz IDLE holatga o'tish)."""

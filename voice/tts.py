@@ -16,9 +16,10 @@ class TTSManager:
 
     uz-UZ-SardorNeural orqali - Erkak/o'g'il bola ovozi).
 
-    Jumla boshidagi so'zlar uzilib (yutilib) qolmasligi uchun maxsus SSML
-    lead-in pauzasi (180ms) va apparat audio-buferini oldindan isitish
-    (pre-warming) mexanizmlari bilan jihozlangan.
+    - Pygame-ce orqali 0-kechikishli to'g'ridan-to'g'ri ijro.
+    - SSML 180ms lead-in buferi (birinchi so'z uzilib qolmasligi uchun).
+    - Eski navbatlarni to'plamaslik (audio ketma-ket yig'ilib qolib, logni o'qiyotgandek
+      taassurot qoldirishini oldini olish).
     """
 
     def __init__(self, voice: Optional[str] = None):
@@ -26,39 +27,41 @@ class TTSManager:
         self.rate = settings.TTS_RATE
         self.pitch = settings.TTS_PITCH
         self.is_speaking = False
+        self._stop_requested = False
         self._lock = threading.Lock()
-        self._mixer_initialized = False
 
-        self._warmup_audio_mixer()
+        self._init_mixer()
 
-    def _warmup_audio_mixer(self):
-        """Karnay va audio DAC drayverini oldindan faollashtirib (isitib) qo'yish.
-
-        Bu audio ijro boshlanishidagi kechikish va birinchi so'zning
-        chala chiqishini bartaraf qiladi.
-        """
+    def _init_mixer(self):
         try:
             import pygame
 
             if not pygame.mixer.get_init():
-                # 24000Hz - Edge-TTS standart chastotasi, 1024 bufer hajmi (past kechikish)
-                pygame.mixer.init(frequency=24000, size=-16, channels=2, buffer=1024)
-            self._mixer_initialized = True
-            logger.info(
-                f"Audio mikser (TTS) ishga tushirildi. Ovoz: {self.voice}"
-            )
+                pygame.mixer.init(
+                    frequency=24000, size=-16, channels=2, buffer=1024
+                )
+            logger.info(f"TTS audio tizimi tayyor (Ovoz: {self.voice})")
         except Exception as e:
-            logger.warning(
-                f"Pygame audio mikserini initsializatsiya qilishda xatolik: {e}"
-            )
-            self._mixer_initialized = False
+            logger.warning(f"Pygame audio initsializatsiyasida xatolik: {e}")
+
+    def stop(self):
+        """Hozir yangrayotgan har qanday audioni darhol to'xtatish."""
+        self._stop_requested = True
+        try:
+            import pygame
+
+            if pygame.mixer.get_init():
+                pygame.mixer.music.stop()
+                pygame.mixer.music.unload()
+        except Exception:
+            pass
+        self.is_speaking = False
 
     def _build_ssml(self, text: str) -> str:
-        """Matn boshidagi jumlalar uzilib qolmasligi uchun 180ms xavfsizlik
+        """Matn boshidagi so'zlar yutilib ketmasligi uchun 180ms SSML xavfsizlik
 
-        pauzasi (lead-in padding) qo'shilgan rasmiy SSML shablonini shakllantiradi.
+        buferi.
         """
-        # Maxsus belgilarni XML xavfsiz holatga keltirish
         clean_text = (
             text.replace("&", "&amp;")
             .replace("<", "&lt;")
@@ -82,25 +85,26 @@ class TTSManager:
         return ssml
 
     async def _generate_audio_file(self, text: str, output_file: str):
-        """Edge-TTS orqali SSML formatida MP3 fayl yaratish."""
+        """Edge-TTS orqali SSML formatida MP3 yaratish."""
         import edge_tts
 
         ssml_content = self._build_ssml(text)
-        # SSML to'g'ridan-to'g'ri Communicate obyektiga uzatiladi
-        communicate = edge_tts.Communicate(
-            text=ssml_content, voice=self.voice
-        )
+        communicate = edge_tts.Communicate(text=ssml_content, voice=self.voice)
         await communicate.save(output_file)
 
     def speak(self, text: str, wait_complete: bool = True):
-        """Berilgan o'zbekcha matnni karnaydan jarangdor erkak ovozida o'qib
+        """Matnni karnaydan jarangdor erkak ovozida o'qib berish.
 
-        berish.
+        Agar eski audio yangrayotgan bo'lsa, uni darhol to'xtatadi.
         """
         if not text or not text.strip():
             return
 
         clean_text = text.strip()
+
+        # Eski ijroni to'xtatish
+        self.stop()
+        self._stop_requested = False
 
         def _play():
             with self._lock:
@@ -116,34 +120,42 @@ class TTSManager:
                     ) as tmp:
                         temp_path = tmp.name
 
-                    # 1. Edge-TTS orqali audio yaratish
+                    # 1. Edge-TTS orqali audio generatsiya
                     asyncio.run(
                         self._generate_audio_file(clean_text, temp_path)
                     )
 
-                    # 2. Ijro etish (Pygame orqali)
-                    if self._mixer_initialized:
-                        try:
-                            import pygame
+                    if self._stop_requested:
+                        return
 
-                            pygame.mixer.music.load(temp_path)
-                            pygame.mixer.music.play()
+                    # 2. Pygame orqali to'g'ridan-to'g'ri ijro (0 ms kechikish)
+                    try:
+                        import pygame
 
-                            # Audio tugashini kutish
-                            while pygame.mixer.music.get_busy():
-                                pygame.time.Clock().tick(20)
-
-                            pygame.mixer.music.unload()
-                        except Exception as e_play:
-                            logger.error(
-                                f"Pygame orqali ijroda xatolik: {e_play}"
+                        if not pygame.mixer.get_init():
+                            pygame.mixer.init(
+                                frequency=24000,
+                                size=-16,
+                                channels=2,
+                                buffer=1024,
                             )
-                            self._fallback_play(temp_path)
-                    else:
-                        self._fallback_play(temp_path)
+
+                        pygame.mixer.music.load(temp_path)
+                        pygame.mixer.music.play()
+
+                        while (
+                            pygame.mixer.music.get_busy()
+                            and not self._stop_requested
+                        ):
+                            pygame.time.Clock().tick(25)
+
+                        pygame.mixer.music.unload()
+
+                    except Exception as e_play:
+                        logger.error(f"Pygame ijrosida xato: {e_play}")
 
                 except Exception as e:
-                    logger.error(f"TTS ovoz generatsiyasida xato: {e}")
+                    logger.error(f"TTS audio generatsiyasida xato: {e}")
                 finally:
                     if temp_path and os.path.exists(temp_path):
                         try:
@@ -157,29 +169,3 @@ class TTSManager:
         else:
             t = threading.Thread(target=_play, daemon=True)
             t.start()
-
-    def _fallback_play(self, file_path: str):
-        """Pygame bo'lmagan holatda tizim darajasida ijro (Linux: mpg123, Windows: MediaPlayer)."""
-        if os.name != "nt":
-            os.system(f"mpg123 -q '{file_path}' 2>/dev/null")
-        else:
-            try:
-                import subprocess
-
-                safe_path = file_path.replace("\\", "/")
-                ps_script = (
-                    f"Add-Type -AssemblyName presentationCore; "
-                    f"$p = New-Object System.Windows.Media.MediaPlayer; "
-                    f"$p.Open([System.Uri]'{safe_path}'); "
-                    f"$p.Play(); "
-                    f"Start-Sleep -Milliseconds 400; "
-                    f"while($p.NaturalDuration.HasTimeSpan -and $p.Position -lt $p.NaturalDuration.TimeSpan){{ Start-Sleep -Milliseconds 100 }}"
-                )
-                subprocess.run(
-                    ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            except Exception as e:
-                logger.error(f"Windows audio ijrosida xato: {e}")
