@@ -1,7 +1,7 @@
 # 🤖 XORAZMIY AI ROBOT
 
 > **Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab** (Urganch, Xorazm) loyihasi.  
-> **Yaratuvchi:** Ali ustoz (maktab o'quvchisi/loyihachisi).  
+> **Yaratuvchi:** Alibek (Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi).  
 > **Shior:** *ILMDAN — KELAJAK SARI!*
 
 ---
@@ -62,7 +62,7 @@ stateDiagram-v2
 | Savol | Javob | Bosh / Bo'yin | Qo'l Harakati | Ko'z |
 | :--- | :--- | :--- | :--- | :--- |
 | **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Quvnoq (`happy`) |
-| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Ali ustoz yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) |
+| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) |
 | **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Ikkala qo'l ochiladi (`both_arms_open`) | Diqqat (`wakeup`) |
 | **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh irg'ash (`nod`) | Kaft yuqoriga tushuntirish (`explain`) | Quvnoq (`happy`) |
 | **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh yonboshga (`tilt_curious`) | Tushuntirish (`explain`) | Quvnoq (`happy`) |

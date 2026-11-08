@@ -59,7 +59,7 @@ def test_dialog_router():
 
     # 1. Taqdimot savoli
     res1 = router.route("Seni kim yasagan?")
-    assert "Ali ustoz" in res1["response_text"]
+    assert "Alibek" in res1["response_text"]
     assert res1["gesture"] == "hand_to_chest"
     print(f" -> Savol: 'Seni kim yasagan?' => Javob: '{res1['response_text']}'")
 

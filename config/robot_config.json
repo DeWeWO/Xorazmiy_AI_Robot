@@ -1,7 +1,9 @@
 {
   "robot_identity": {
     "name": "XORAZMIY AI ROBOT",
-    "creator": "Ali ustoz",
+    "creator": "Alibek (maktab o'quvchisi)",
+    "creator_name": "Alibek",
+    "creator_role": "Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi",
     "institution": "Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab",
     "location": "Urganch, Xorazm, O'zbekiston",
     "wake_words": ["xorazmiy", "xarazmiy", "harazmiy", "horazmiy"],

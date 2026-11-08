@@ -2,7 +2,7 @@
 
 > **Loyiha nomi:** XORAZMIY AI ROBOT  
 > **Muassasa:** Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab (Urganch, Xorazm)  
-> **Muallif va ijodiy rahbar:** Ali ustoz  
+> **Muallif va loyiha asoschisi:** Alibek (Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi)  
 > **Bosh shior:** *ILMDAN — KELAJAK SARI!*  
 > **Hujjat maqomi:** Loyihani to'liq topshirish bo'yicha rasmiy bosh reja (Master Blueprint)  
 > **Versiya:** 1.0.0 (Production Release Plan)
@@ -242,7 +242,7 @@ Taqdimot hujjatiga binoan quyidagi savollarga robotning xatti-harakati 100% muvo
 | Savol Kalit So'zlari | Robotning O'zbekcha Javobi | Bo'yin Harakati | Qo'l Harakati | Ko'z Holati | Ko'krak Ekrani |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Quvnoq (`happy`) | Matn subtitri |
-| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Ali ustoz yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) | Matn subtitri |
+| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) | Matn subtitri |
 | **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Ikkala qo'l ochiladi (`both_arms_open`) | Diqqat (`wakeup`) | Maktab slaydi |
 | **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh irg'ash (`nod`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | Matn subtitri |
 | **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | AI orb animatsiyasi |

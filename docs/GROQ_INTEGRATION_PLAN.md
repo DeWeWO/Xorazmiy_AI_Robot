@@ -10,7 +10,7 @@
 
 Groq robotning 3 ta eng og'ir qismini eng yuqori tezlikda va **mutlaqo bepul** hal qiladi:
 1. **STT (Eshitish):** `whisper-large-v3` / `whisper-large-v3-turbo` — O'zbekcha nutqni bir zumda (150–250 ms) matnga o'giradi.
-2. **AI Miya (Fikrlash va Harakat tanlash):** `llama-3.3-70b-versatile` — Tizim prompti asosida robot shaxsiyatini (Ali ustoz, Xorazmiy maktabi) saqlab, Structured JSON formatda javob, ko'z va qo'l harakatlarini chiqaradi.
+2. **AI Miya (Fikrlash va Harakat tanlash):** `llama-3.3-70b-versatile` / `qwen/qwen3.8-27b` — Tizim prompti asosida robot shaxsiyatini (Alibek, Xorazmiy maktabi) saqlab, Structured JSON formatda javob, ko'z va qo'l harakatlarini chiqaradi.
 3. **Vision (Ko'rish):** `llama-3.2-11b-vision-preview` — Kamera kadrini qabul qilib, oldidagi buyumlar va insonlarni o'zbek tilida tasvirlab beradi.
 4. **TTS (O'zbekcha Erkak Ovozi):** Edge-TTS (`uz-UZ-SardorNeural`) — Tabiiy, jarangdor va faqat o'g'il bola/erkak kishi ovozida javob beradi.
 
@@ -62,7 +62,7 @@ flowchart TD
 Robotga beriladigan qat'iy tizim prompti:
 ```text
 Siz Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab (Urganch shahri) loyihasi bo'lgan 'XORAZMIY AI ROBOT'siz.
-Sizni maktab o'quvchisi Ali ustoz yasagan.
+Sizni maktab o'quvchisi Alibek yasagan.
 Siz o'g'il bola/yosh yigit obrazidasiz, muloyim, zukko va ilm-fanga qiziqtiruvchi ruhda so'zlaysiz.
 Javoblaringiz doimo qisqa (2-3 ta ixcham gap), lo'nda va faqat o'zbek tilida bo'lishi shart.
 Hech qachon o'zingizni xorijiy kompaniya modeli yoki robot emas deb aytmang.
@@ -140,7 +140,7 @@ Groq va yangi ovoz tizimini to'liq yopish uchun quyidagi 5 ta vazifa ketma-ket b
 ## 🔒 7. DEFINITION OF DONE (QACHON TO'LIQ BITGAN HISOBLANADI?)
 
 1. Mikrofonga o'zbekcha savol berilganda Groq Whisper uni to'liq va aniq taniy olsa.
-2. Savol umumiy yoki fan haqida bo'lsa, Groq Llama 3.3 o'zbek tilida Ali ustoz va Xorazmiy maktabi shaxsiyati nomidan qisqa javob qaytarsa.
+2. Savol umumiy yoki fan haqida bo'lsa, Groq LLM o'zbek tilida Alibek va Xorazmiy maktabi shaxsiyati nomidan qisqa javob qaytarsa.
 3. "Oldingda nima bor?" deb biror buyum ko'rsatilganda, Groq Vision uni tanib aytsa.
 4. Barcha javoblar faqat va faqat **Sardor (erkak kishi/o'g'il bola)** ovozida yangrasa.
 5. Butun jarayon 1.5 soniyadan oshmagan vaqtda amalga oshsa.

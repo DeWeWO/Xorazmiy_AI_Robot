@@ -99,7 +99,7 @@ class Settings:
         # 5. Robot identifikatsiyasi
         identity = self.raw_config.get("robot_identity", {})
         self.ROBOT_NAME: str = identity.get("name", "XORAZMIY AI ROBOT")
-        self.CREATOR: str = identity.get("creator", "Ali ustoz")
+        self.CREATOR: str = identity.get("creator", "Alibek (maktab o'quvchisi)")
         self.INSTITUTION: str = identity.get(
             "institution",
             "Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab",

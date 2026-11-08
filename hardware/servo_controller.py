@@ -139,7 +139,7 @@ class ServoController:
         """Taqdimotda belgilangan rasmiy ssenariylar harakatini bajarish:
 
         - 'wave_hand': Salomlashish / xayrlashish (qo'l silkitish)
-        - 'hand_to_chest': O'zini tanishtirish ("Meni Ali ustoz yasagan")
+        - 'hand_to_chest': O'zini tanishtirish ("Meni Alibek yasagan")
         - 'both_arms_open': Maktab haqida faxrlanib gapirish
         - 'explain': Kaftni ochib tushuntirish
         - 'nod': Rozilik (bosh irg'ash)

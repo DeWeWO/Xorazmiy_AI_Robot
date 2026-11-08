@@ -40,7 +40,7 @@ def test_dialog_router_groq():
     print(f" -> Kategoriya: {res1['category']}")
     print(f" -> Javob: '{res1['response_text']}'")
     print(f" -> Harakat: {res1['gesture']}, Ko'z: {res1['eye']}")
-    assert "Ali ustoz" in res1["response_text"]
+    assert "Alibek" in res1["response_text"]
 
     # 2. Umumiy savol (Groq Llama 3.3 yoki zaxira)
     q2 = "Al-Xorazmiy haqida 1 gap ayt"
