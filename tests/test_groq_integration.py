@@ -39,7 +39,7 @@ def test_dialog_router_groq():
     print(f" -> Savol: '{q1}'")
     print(f" -> Kategoriya: {res1['category']}")
     print(f" -> Javob: '{res1['response_text']}'")
-    print(f" -> Harakat: {res1['gesture']}, Ko'z: {res1['eye']}")
+    print(f" -> Bosh harakati: {res1['head']}, Ko'z: {res1['eye']}")
     assert "Alibek" in res1["response_text"]
 
     # 2. Umumiy savol (Groq Llama 3.3 yoki zaxira)
@@ -48,7 +48,7 @@ def test_dialog_router_groq():
     print(f"\n -> Savol: '{q2}'")
     print(f" -> Kategoriya: {res2['category']}")
     print(f" -> Javob: '{res2['response_text']}'")
-    print(f" -> Harakat: {res2['gesture']}, Ko'z: {res2['eye']}")
+    print(f" -> Bosh harakati: {res2.get('head', res2.get('gesture'))}, Ko'z: {res2['eye']}")
     print("✅ Dialog Router testi muvaffaqiyatli o'tdi.")
 
 

@@ -13,9 +13,8 @@
       "response_text": "Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!",
       "actions": {
         "eye": "happy",
-        "gesture": "hand_to_chest",
-        "screen_mode": "speaking",
-        "head": "nod"
+        "head": "nod",
+        "screen_mode": "speaking"
       }
     },
     {
@@ -30,9 +29,8 @@
       "response_text": "Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!",
       "actions": {
         "eye": "idle",
-        "gesture": "hand_to_chest",
-        "screen_mode": "speaking",
-        "head": "nod"
+        "head": "nod",
+        "screen_mode": "speaking"
       }
     },
     {
@@ -46,9 +44,8 @@
       "response_text": "Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman.",
       "actions": {
         "eye": "wakeup",
-        "gesture": "both_arms_open",
-        "screen_mode": "idle_presentation",
-        "head": "nod"
+        "head": "nod",
+        "screen_mode": "idle_presentation"
       }
     },
     {
@@ -62,9 +59,8 @@
       "response_text": "Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman.",
       "actions": {
         "eye": "happy",
-        "gesture": "explain",
-        "screen_mode": "speaking",
-        "head": "nod"
+        "head": "tilt_curious",
+        "screen_mode": "speaking"
       }
     },
     {
@@ -78,9 +74,8 @@
       "response_text": "Men o'rganishda davom etyapman!",
       "actions": {
         "eye": "happy",
-        "gesture": "explain",
-        "screen_mode": "speaking",
-        "head": "tilt_curious"
+        "head": "tilt_curious",
+        "screen_mode": "speaking"
       }
     },
     {
@@ -95,9 +90,8 @@
       "response_text": "Yana ko'rishguncha!",
       "actions": {
         "eye": "happy",
-        "gesture": "wave_hand",
-        "screen_mode": "speaking",
-        "head": "bow_greeting"
+        "head": "bow_greeting",
+        "screen_mode": "speaking"
       }
     },
     {
@@ -111,9 +105,8 @@
       "response_text": "Assalomu alaykum! Xush kelibsiz! Sizga qanday yordam bera olaman?",
       "actions": {
         "eye": "wakeup",
-        "gesture": "wave_hand",
-        "screen_mode": "speaking",
-        "head": "bow_greeting"
+        "head": "bow_greeting",
+        "screen_mode": "speaking"
       }
     }
   ],
@@ -134,4 +127,3 @@
     ]
   }
 }
-

@@ -143,16 +143,10 @@ class RobotStateMachine:
                 f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ==="
             )
 
-            # Ko'z va bosh holati
+            # Ko'z va bosh holati (2 ta servo orqali tabiiy bosh harakati)
             self.eyes.set_emotion(decision.get("eye", "happy"))
-            if decision.get("head") == "nod":
-                self.servos.execute_gesture("nod", wait_complete=False)
-            elif decision.get("head") == "tilt_curious":
-                self.servos.execute_gesture("tilt_curious", wait_complete=False)
-
-            # Qo'l harakatini asinxron boshlash
-            gesture_name = decision.get("gesture", "hand_to_chest")
-            self.servos.execute_gesture(gesture_name, wait_complete=False)
+            head_action = decision.get("head", "nod")
+            self.servos.execute_gesture(head_action, wait_complete=False)
 
             # Ko'krak ekranini yangilash
             screen_mode = decision.get("screen_mode", "speaking")
@@ -209,13 +203,8 @@ class RobotStateMachine:
             logger.info(f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ===")
 
             self.eyes.set_emotion(decision.get("eye", "happy"))
-            if decision.get("head") == "nod":
-                self.servos.execute_gesture("nod", wait_complete=False)
-            elif decision.get("head") == "tilt_curious":
-                self.servos.execute_gesture("tilt_curious", wait_complete=False)
-
-            gesture_name = decision.get("gesture", "hand_to_chest")
-            self.servos.execute_gesture(gesture_name, wait_complete=False)
+            head_action = decision.get("head", "nod")
+            self.servos.execute_gesture(head_action, wait_complete=False)
 
             screen_mode = decision.get("screen_mode", "speaking")
             payload = {

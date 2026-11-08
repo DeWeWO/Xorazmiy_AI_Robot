@@ -16,7 +16,7 @@ def print_menu():
     print("\n" + "=" * 55)
     print("🛠️  XORAZMIY AI ROBOT - APPARAT TEST VA KALIBROVKA")
     print("=" * 55)
-    print("1. Servolar harakatini test qilish (Wave, Chest, Open)")
+    print("1. Bosh servolari harakatini test qilish (Nod, Tilt, Shake, Look around)")
     print("2. Har bir servoni burchak bo'yicha kalibrovka qilish")
     print("3. Ko'zlar (ESP32-S3 GC9A01) emotsiyalarini test qilish")
     print("4. Kamera (Yuz trackingi va obyekt tanish) testi")
@@ -28,25 +28,29 @@ def print_menu():
 
 def test_servos():
     controller = ServoController()
-    print("\n[SERVO TEST] Xavfsiz holatga (Home) o'tilmoqda...")
+    print("\n[SERVO TEST] Bosh neytral (Home) holatiga keltirilmoqda...")
     controller.home(duration_ms=600)
     time.sleep(1)
 
-    print("Qo'l silkitish (wave_hand) harakati...")
-    controller.execute_gesture("wave_hand", wait_complete=True)
+    print("1. Bosh irg'ash (nod)...")
+    controller.execute_gesture("nod", wait_complete=True)
     time.sleep(1)
 
-    print("Qo'lni ko'kragiga qo'yish (hand_to_chest)...")
-    controller.execute_gesture("hand_to_chest", wait_complete=True)
+    print("2. Qiziqib qarash (tilt_curious)...")
+    controller.execute_gesture("tilt_curious", wait_complete=True)
     time.sleep(1)
 
-    print("Ikkala qo'lni ochish (both_arms_open)...")
-    controller.execute_gesture("both_arms_open", wait_complete=True)
+    print("3. Inkor / bosh chayqash (shake)...")
+    controller.execute_gesture("shake", wait_complete=True)
     time.sleep(1)
 
-    print("Xavfsiz boshlang'ich holatga qaytish...")
-    controller.home(duration_ms=800)
-    print("✅ Servolar testi yakunlandi.")
+    print("4. Atrofga qarash (look_around)...")
+    controller.execute_gesture("look_around", wait_complete=True)
+    time.sleep(1)
+
+    print("Neytral holatga qaytish...")
+    controller.home(duration_ms=600)
+    print("✅ Bosh servolari testi muvaffaqiyatli yakunlandi.")
 
 
 def calibrate_single_servo():

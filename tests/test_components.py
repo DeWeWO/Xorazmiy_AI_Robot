@@ -17,7 +17,7 @@ def test_configs():
     with open("config/protocol.json", "r", encoding="utf-8") as f:
         proto = json.load(f)
         assert "eye_states" in proto
-        assert "arm_gestures" in proto
+        assert "head_gestures" in proto
         assert "screen_modes" in proto
 
     with open("config/robot_config.json", "r", encoding="utf-8") as f:
@@ -39,7 +39,7 @@ def test_hardware_modules():
 
     servos = ServoController()
     servos.home(duration_ms=200)
-    servos.execute_gesture("wave_hand", wait_complete=True)
+    servos.execute_gesture("nod", wait_complete=True)
 
     sensors = SensorManager()
     data = sensors.read_data()
@@ -60,13 +60,13 @@ def test_dialog_router():
     # 1. Taqdimot savoli
     res1 = router.route("Seni kim yasagan?")
     assert "Alibek" in res1["response_text"]
-    assert res1["gesture"] == "hand_to_chest"
+    assert res1["head"] == "nod"
     print(f" -> Savol: 'Seni kim yasagan?' => Javob: '{res1['response_text']}'")
 
     # 2. Qayerda yasalgansan
     res2 = router.route("Qayerda yasalgansan?")
     assert "Muhammad al-Xorazmiy" in res2["response_text"]
-    assert res2["gesture"] == "both_arms_open"
+    assert res2["head"] == "nod"
     print(
         f" -> Savol: 'Qayerda yasalgansan?' => Javob: '{res2['response_text']}'"
     )

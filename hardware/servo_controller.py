@@ -9,10 +9,15 @@ logger = logging.getLogger("ServoController")
 
 
 class ServoController:
-    """Robotning bo'yin, ikki qo'l va qisqich servolarini silliq (Smooth/Easing)
-
-    harakatlantiruvchi kontroller. PCA9685 yoki Serial orqali ishlaydi. Uskuna
-    topilmasa, xavfsiz simulyatsiya rejimiga o'tadi.
+    """Robotning bosh/bo'yin qismini (gorizontal pan va vertikal tilt — 2 ta servo)
+    silliq (Cosine S-Curve / Smooth Easing) harakatlantiruvchi kontroller.
+    
+    Qo'llar olib tashlangan arxitekturaga mos:
+    - neck_pan (kanal 0): Boshni o'ngga/chapga burish (20° - 160°, home: 90°)
+    - neck_tilt (kanal 1): Boshni yuqoriga/pastga egish (40° - 140°, home: 90°)
+    - Suhbat paytida tabiiy bosh qimirlatish: nod (irg'ash), tilt_curious (egish),
+      shake (chayqash), bow_greeting (ta'zim), look_around (atrofga qarash).
+    - PCA9685 drayveri topilmasa, virtual/simulyatsiya rejimida ishlaydi.
     """
 
     def __init__(self, config_path: str = "config/robot_config.json"):
@@ -30,23 +35,25 @@ class ServoController:
         try:
             with open(config_path, "r", encoding="utf-8") as f:
                 cfg = json.load(f)
-                self.channels = cfg.get("servo_channels", {})
-                self.limits = cfg.get("servo_limits", {})
+                self.channels = cfg.get(
+                    "servo_channels", {"neck_pan": 0, "neck_tilt": 1}
+                )
+                self.limits = cfg.get(
+                    "servo_limits",
+                    {
+                        "neck_pan": {"min": 20, "max": 160, "home": 90},
+                        "neck_tilt": {"min": 40, "max": 140, "home": 90},
+                    },
+                )
         except Exception as e:
             logger.warning(
-                f"Konfiguratsiyani o'qishda xatolik: {e}. Standart qiymatlar qo'llaniladi."
+                f"Konfiguratsiyani o'qishda xatolik: {e}. Standart 2-servo qiymatlari qo'llaniladi."
             )
-            self.channels = {
-                "neck_pan": 0,
-                "neck_tilt": 1,
-                "right_shoulder": 2,
-                "right_elbow": 3,
-                "right_gripper": 4,
-                "left_shoulder": 5,
-                "left_elbow": 6,
-                "left_gripper": 7,
+            self.channels = {"neck_pan": 0, "neck_tilt": 1}
+            self.limits = {
+                "neck_pan": {"min": 20, "max": 160, "home": 90},
+                "neck_tilt": {"min": 40, "max": 140, "home": 90},
             }
-            self.limits = {k: {"min": 0, "max": 180, "home": 90} for k in self.channels}
 
         for name, lim in self.limits.items():
             self.current_angles[name] = float(lim.get("home", 90))
@@ -60,18 +67,15 @@ class ServoController:
             i2c = busio.I2C(board.SCL, board.SDA)
             self.pca = PCA9685(i2c, address=0x40)
             self.pca.frequency = 50
-            logger.info("PCA9685 Servo drayveriga muvaffaqiyatli ulandi (I2C: 0x40)")
+            logger.info("PCA9685 Servo drayveriga muvaffaqiyatli ulandi (Bosh servolari: Pan/Tilt)")
         except Exception as e:
             logger.info(
-                f"PCA9685 apparati topilmadi ({e}). Servolar simulyatsiya/virtual rejimda ishlaydi."
+                f"PCA9685 apparati topilmadi ({e}). Bosh servolari simulyatsiya rejimida ishlaydi."
             )
             self.pca = None
 
     def _angle_to_duty(self, angle: float) -> int:
-        """0-180 gradusni 50Hz PWM da 16-bit PCA9685 duty cycle ga o'tkazish
-
-        (0.5ms - 2.5ms).
-        """
+        """0-180 gradusni 50Hz PWM da 16-bit PCA9685 duty cycle ga o'tkazish (0.5ms - 2.5ms)."""
         min_pulse = 500  # mikrosekund
         max_pulse = 2500  # mikrosekund
         pulse = min_pulse + (angle / 180.0) * (max_pulse - min_pulse)
@@ -94,11 +98,10 @@ class ServoController:
                 logger.error(f"Servo {name} burchagini o'rnatishda xato: {e}")
 
     def move_to_angles_smooth(
-        self, targets: Dict[str, float], duration_ms: int = 800, steps: int = 30
+        self, targets: Dict[str, float], duration_ms: int = 600, steps: int = 25
     ):
-        """Kosinusli S-curve (Smooth Easing) orqali barcha ko'rsatilgan servolarni
-
-        silkinishlarsiz, ravon kerakli burchakka ko'chirish.
+        """Kosinusli S-curve (Smooth Easing) orqali bosh servolarini
+        silkinishlarsiz, ravon va insoniy tarzda kerakli burchakka ko'chirish.
         """
         with self._lock:
             self._is_moving = True
@@ -127,80 +130,67 @@ class ServoController:
 
             self._is_moving = False
 
-    def home(self, duration_ms: int = 1000):
-        """Barcha servolarni boshlang'ich tinch (xavfsiz) holatga qaytarish."""
+    def home(self, duration_ms: int = 800):
+        """Bosh servolarini boshlang'ich neytral (to'g'ri) holatga qaytarish (90°, 90°)."""
         home_targets = {
             name: float(lim.get("home", 90)) for name, lim in self.limits.items()
         }
-        logger.info("[SERVO] Xavfsiz boshlang'ich (Home) holatiga qaytilmoqda...")
+        logger.info("[SERVO] Bosh neytral (Home) holatiga keltirilmoqda...")
         self.move_to_angles_smooth(home_targets, duration_ms=duration_ms)
 
-    def execute_gesture(self, gesture_name: str, wait_complete: bool = True):
-        """Taqdimotda belgilangan rasmiy ssenariylar harakatini bajarish:
-
-        - 'wave_hand': Salomlashish / xayrlashish (qo'l silkitish)
-        - 'hand_to_chest': O'zini tanishtirish ("Meni Alibek yasagan")
-        - 'both_arms_open': Maktab haqida faxrlanib gapirish
-        - 'explain': Kaftni ochib tushuntirish
-        - 'nod': Rozilik (bosh irg'ash)
-        - 'tilt_curious': Qiziqish (boshni bir tomonga burish)
+    def execute_gesture(self, gesture_name: str, wait_complete: bool = False):
+        """Suhbat va reaksiyalarda tabiiy bosh harakatlarini bajarish:
+        - 'nod': Rozilik / tasdiq (bosh irg'ash)
+        - 'tilt_curious': Qiziqish / diqqat (boshni bir tomonga egish)
+        - 'shake': Inkor / yo'q (bosh chayqash)
+        - 'bow_greeting': Salomlashish / ta'zim (bosh egish)
+        - 'look_around': Atrofga qarash (boshni o'ng-chapga burish)
+        - 'home': Neytral to'g'ri qarash
         """
+        # Eski qo'l ishoralarini mos bosh harakatlariga moslashtirish (xavfsiz muvofiqlik)
+        legacy_map = {
+            "wave_hand": "bow_greeting",
+            "hand_to_chest": "nod",
+            "both_arms_open": "nod",
+            "explain": "tilt_curious",
+        }
+        action = legacy_map.get(gesture_name, gesture_name)
 
         def _run():
-            logger.info(f"[SERVO] Harakat boshlandi: {gesture_name}")
-            if gesture_name == "home":
-                self.home(duration_ms=800)
-            elif gesture_name == "wave_hand":
-                # O'ng qo'lni ko'tarish
+            logger.info(f"[SERVO] Bosh harakati: {action}")
+            if action == "home":
+                self.home(duration_ms=600)
+
+            elif action == "nod":
+                # Boshni yengil irg'ash (tasdiqlash)
+                self.move_to_angles_smooth({"neck_tilt": 110}, duration_ms=350, steps=15)
+                self.move_to_angles_smooth({"neck_tilt": 90}, duration_ms=350, steps=15)
+
+            elif action == "tilt_curious":
+                # Diqqat bilan qiziqib qarash
                 self.move_to_angles_smooth(
-                    {"right_shoulder": 85, "right_elbow": 40}, duration_ms=600
+                    {"neck_pan": 102, "neck_tilt": 82}, duration_ms=500, steps=20
                 )
-                # 2 marta silkitish
-                for _ in range(2):
-                    self.move_to_angles_smooth(
-                        {"right_elbow": 75}, duration_ms=350, steps=15
-                    )
-                    self.move_to_angles_smooth(
-                        {"right_elbow": 35}, duration_ms=350, steps=15
-                    )
-                # Tushirish
-                self.move_to_angles_smooth(
-                    {"right_shoulder": 0, "right_elbow": 0}, duration_ms=700
-                )
-            elif gesture_name == "hand_to_chest":
-                # Qo'lni ko'kragiga qo'yish
-                self.move_to_angles_smooth(
-                    {"right_shoulder": 60, "right_elbow": 80, "neck_tilt": 105},
-                    duration_ms=900,
-                )
-            elif gesture_name == "both_arms_open":
-                # Ikkala qo'lni ochib, maktab taqdimoti ishorasi
-                self.move_to_angles_smooth(
-                    {
-                        "left_shoulder": 70,
-                        "left_elbow": 35,
-                        "right_shoulder": 70,
-                        "right_elbow": 35,
-                        "neck_tilt": 90,
-                    },
-                    duration_ms=1000,
-                )
-            elif gesture_name == "explain":
-                # Muloyim tushuntirish harakati
-                self.move_to_angles_smooth(
-                    {"right_shoulder": 45, "right_elbow": 55}, duration_ms=700
-                )
-            elif gesture_name == "nod":
-                self.move_to_angles_smooth({"neck_tilt": 110}, duration_ms=450)
-                self.move_to_angles_smooth({"neck_tilt": 90}, duration_ms=450)
-            elif gesture_name == "tilt_curious":
-                self.move_to_angles_smooth(
-                    {"neck_pan": 105, "neck_tilt": 85}, duration_ms=600
-                )
+
+            elif action == "shake":
+                # Inkor bildirish (yo'q ma'nosida bosh chayqash)
+                self.move_to_angles_smooth({"neck_pan": 75}, duration_ms=250, steps=12)
+                self.move_to_angles_smooth({"neck_pan": 105}, duration_ms=300, steps=14)
+                self.move_to_angles_smooth({"neck_pan": 90}, duration_ms=250, steps=12)
+
+            elif action == "bow_greeting":
+                # Muloyim salomlashish/xayrlashish ta'zimi
+                self.move_to_angles_smooth({"neck_tilt": 115}, duration_ms=500, steps=20)
+                self.move_to_angles_smooth({"neck_tilt": 90}, duration_ms=500, steps=20)
+
+            elif action == "look_around":
+                # Atrofdagilarga qarash
+                self.move_to_angles_smooth({"neck_pan": 70}, duration_ms=500, steps=20)
+                self.move_to_angles_smooth({"neck_pan": 110}, duration_ms=700, steps=25)
+                self.move_to_angles_smooth({"neck_pan": 90}, duration_ms=500, steps=20)
 
         if wait_complete:
             _run()
         else:
             t = threading.Thread(target=_run, daemon=True)
             t.start()
-

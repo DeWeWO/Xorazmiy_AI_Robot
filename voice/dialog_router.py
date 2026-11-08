@@ -83,12 +83,12 @@ class DialogRouter:
             "Hech qachon o'zingizni 'Ali ustoz' deb atamang yoki 'Ali ustoz yasagan' demang, sizni yaratgan inson — Alibek ismli o'quvchidir. "
             "Siz o'g'il bola / yosh yigit timsolidasiz. O'zbek tilida erkin, samimiy, odobli va ilm-fanga "
             "qiziqtiruvchi ruhda so'zlaysiz. Javoblaringiz maksimal 2-3 ta qisqa gap bo'lishi shart.\n"
+            "Sizning jismoniy harakatingiz faqat 2 ta bo'yin servosi orqali boshni qimirlatishdan iborat (nod, tilt_curious, shake, home).\n"
             "Javobni quyidagi JSON formatida qat'iy qaytaring:\n"
             "{\n"
             '  "response_text": "O\'zbekcha matn",\n'
-            '  "gesture": "explain" yoki "wave_hand" yoki "hand_to_chest" yoki "both_arms_open",\n'
             '  "eye": "happy" yoki "think" yoki "wakeup" yoki "idle",\n'
-            '  "head": "nod" yoki "tilt_curious" yoki "bow_greeting"\n'
+            '  "head": "nod" yoki "tilt_curious" yoki "shake" yoki "home"\n'
             "}"
         )
 
@@ -116,8 +116,8 @@ class DialogRouter:
                         "response_text", "Savolingiz uchun tashakkur!"
                     ),
                     "eye": parsed.get("eye", "happy"),
-                    "gesture": parsed.get("gesture", "explain"),
                     "head": parsed.get("head", "nod"),
+                    "gesture": parsed.get("head", "nod"),
                     "screen_mode": "speaking",
                     "extra_data": {},
                 }
@@ -139,14 +139,13 @@ class DialogRouter:
                     logger.info(
                         f"[ROUTER] Taqdimot ssenariysi tanlandi: {scenario['id']}"
                     )
+                    head_act = scenario["actions"].get("head", "nod")
                     return {
                         "category": "scenario",
                         "response_text": scenario["response_text"],
                         "eye": scenario["actions"].get("eye", "happy"),
-                        "gesture": scenario["actions"].get(
-                            "gesture", "hand_to_chest"
-                        ),
-                        "head": scenario["actions"].get("head", "nod"),
+                        "head": head_act,
+                        "gesture": head_act,
                         "screen_mode": scenario["actions"].get(
                             "screen_mode", "speaking"
                         ),
@@ -172,8 +171,8 @@ class DialogRouter:
                 "category": "sensor",
                 "response_text": resp,
                 "eye": "wakeup",
-                "gesture": "explain",
                 "head": "nod",
+                "gesture": "nod",
                 "screen_mode": "weather_detail",
                 "extra_data": temp_data,
             }
@@ -205,8 +204,8 @@ class DialogRouter:
                 "category": "vision",
                 "response_text": vis_data["description_uz"],
                 "eye": "wakeup",
-                "gesture": "explain",
                 "head": "nod",
+                "gesture": "nod",
                 "screen_mode": "vision_result",
                 "extra_data": vis_data,
             }
@@ -233,8 +232,8 @@ class DialogRouter:
                     "category": "ai_general",
                     "response_text": resp_text,
                     "eye": "think",
-                    "gesture": "explain",
                     "head": "nod",
+                    "gesture": "nod",
                     "screen_mode": "speaking",
                     "extra_data": {},
                 }
@@ -246,8 +245,8 @@ class DialogRouter:
             "category": "default",
             "response_text": "Qiziqarli savol! Men Muhammad al-Xorazmiy maktabida zamonaviy fanlarni va dasturlashni o'rganishda davom etmoqdaman.",
             "eye": "happy",
-            "gesture": "explain",
             "head": "tilt_curious",
+            "gesture": "tilt_curious",
             "screen_mode": "speaking",
             "extra_data": {},
         }

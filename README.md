@@ -10,7 +10,7 @@
 
 **XORAZMIY AI ROBOT** — Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab nufuzini oshirish, o'quvchi va mehmonlar bilan o'zbek tilida muloqot qilish, maktab yutuqlarini tanishtirish, datchik ko'rsatkichlarini yetkazish hamda atrofdagi inson va buyumlarni ko'rib tahlil qilish uchun mo'ljallangan gumanoid ko'rinishidagi sun'iy intellektli robotdir.
 
-Ushbu dasturiy ta'minot robotning **beldan yuqori qismini** (Bosh, bo'yin, ikki qo'l va qisqichlar, ko'zlar, ko'krak ekrani, ovoz va ko'rish tizimlari) to'liq avtomatlashtirishga qaratilgan.
+Ushbu dasturiy ta'minot robotning boshqaruv markazi, 2 ta bo'yin servolari (bosh harakati va yuz trackingi), ko'z emotsiyalari, ko'krak ekrani, ovoz va ko'rish tizimlarini to'liq avtomatlashtirishga qaratilgan.
 
 ---
 
@@ -18,13 +18,13 @@ Ushbu dasturiy ta'minot robotning **beldan yuqori qismini** (Bosh, bo'yin, ikki 
 
 | Komponent | Vazifasi va Texnik Tavsifi |
 | :--- | :--- |
-| **Raspberry Pi 5 (8GB)** | **Boshqaruv Markazi (Miya):** Ovozni tanish (Groq Whisper STT), Sun'iy intellekt (Dialog Router & Groq Llama 3.3 70B), O'zbekcha erkak ovozi (Edge-TTS `uz-UZ-SardorNeural`), Ko'krak ekrani (Web UI Server), Sensorlar va Groq Vision kamera nazorati. |
+| **Raspberry Pi 5 (8GB)** | **Boshqaruv Markazi (Miya):** Ovozni tanish (Groq Whisper STT), Sun'iy intellekt (Dialog Router & Groq Llama 3.3 70B / Qwen 2.5), O'zbekcha erkak ovozi (Edge-TTS `uz-UZ-SardorNeural`), Ko'krak ekrani (Web UI Server), Sensorlar va Groq Vision kamera nazorati. |
 | **ESP32-S3 DualEye N16R8** | **Ko'z Emotsiyalari:** 2 ta 1.28" dumaloq GC9A01 TFT displeylar orqali 6+ xil ko'z animatsiyalari (`idle`, `wakeup`, `listen`, `think`, `happy`, `blink`). RPi 5 bilan USB-Serial (115200 baud) orqali bog'langan. |
-| **PCA9685 / ESP32 Servo Drayver** | **Silliq Harakatlar Kinematikasi:** Bo'yin (Pan/Tilt) hamda 2 ta qo'l va qisqichlar (jami 6–8 ta servo). Korpusni shikastlamaslik uchun *Cosine S-Curve (Smooth Easing)* algoritmi bilan harakatlanadi. |
+| **PCA9685 / ESP32 Servo Drayver** | **Tabiiy Bosh Kinematikasi (2 ta servo):** Bo'yin (Pan/Tilt: gorizontal va vertikal). Suhbat paytida tabiiy bosh irg'ash (`nod`), qiziqib qarash (`tilt_curious`), inkor qilish (`shake`) hamda kamera orqali inson yuzini kuzatish (face tracking) uchun *Cosine S-Curve (Smooth Easing)* algoritmi bilan harakatlanadi. |
 | **Raspberry Pi AI Camera (Sony IMX500)** | **Computer Vision:** Inson yuzini topish (boshni suhbatdoshga burish uchun tracking) va Groq Llama 3.2 Vision orqali atrofdagi obyektlarni tanib o'zbek tilida ifodalash. |
 | **Ko'krak Ekrani (Chest Display)** | **Vizual Interfeys:** Raspberry Pi 5 da Chromium Kiosk rejimida ishlovchi mahalliy Web UI (FastAPI + WebSocket). Maktab slaydlari, ovoz to'lqini, AI orb, datchik paneli va kamera kadrlari. |
 | **BME280 / DHT22 Datchiklari** | **Iqlim Monitoringi:** Xona harorati, havo namligi va atmosfera bosimini o'lchash va ko'krak ekraniga chiqarish. |
-| **Audio Tizim** | **Kirish va Chiqish:** Yo'naltirilgan USB mikrofon (Groq Whisper) va kuchaytirgichli karnay (Edge-TTS `uz-UZ-SardorNeural` — o'g'il bola/erkak ovozi, SSML lead-in buferi bilan). |
+| **Audio Tizim** | **Kirish va Chiqish:** Yo'naltirilgan USB/Bluetooth mikrofon (Groq Whisper) va yuqori sifatli karnay (Edge-TTS `uz-UZ-SardorNeural` — erkak ovozi, 44.1 kHz Hi-Fi PCM). |
 
 ---
 
@@ -57,16 +57,16 @@ stateDiagram-v2
 
 ---
 
-## 🎭 4. Rasmiy Ssenariylar va Harakatlar
+## 🎭 4. Rasmiy Ssenariylar va Bosh Harakatlari
 
-| Savol | Javob | Bosh / Bo'yin | Qo'l Harakati | Ko'z |
-| :--- | :--- | :--- | :--- | :--- |
-| **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Quvnoq (`happy`) |
-| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) |
-| **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Ikkala qo'l ochiladi (`both_arms_open`) | Diqqat (`wakeup`) |
-| **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh irg'ash (`nod`) | Kaft yuqoriga tushuntirish (`explain`) | Quvnoq (`happy`) |
-| **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh yonboshga (`tilt_curious`) | Tushuntirish (`explain`) | Quvnoq (`happy`) |
-| **"Xayrlashamizmi?"** | *"Yana ko'rishguncha!"* | Bosh egish (`bow_greeting`) | Qo'l silkitish (`wave_hand`) | Quvnoq (`happy`) |
+| Savol | Javob | Bosh Harakati (2 ta Servo) | Ko'z Emotsiyasi |
+| :--- | :--- | :--- | :--- |
+| **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Quvnoq (`happy`) |
+| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Neytral (`idle`) |
+| **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Diqqat (`wakeup`) |
+| **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) |
+| **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) |
+| **"Xayrlashamizmi?"** | *"Yana ko'rishguncha!"* | Ta'zim / bosh egish (`bow_greeting`) | Quvnoq (`happy`) |
 
 ---
 

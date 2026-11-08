@@ -26,14 +26,14 @@
 
 **XORAZMIY AI ROBOT** — Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab nufuzini yuksaltirish, ko'rgazmalar va ta'lim maskanlarida tashrif buyuruvchilar bilan jonli muloqot o'rnatish, maktab tarixi va yutuqlarini tanishtirish, datchiklar orqali xona holatini bildirish hamda inson yuzi va obyektlarni taniy olish qobiliyatiga ega antropomorfik gumanoid robotdir.
 
-Ushbu loyiha doirasida robotning **beldan yuqori qismi** (Bosh, bo'yin, ikki qo'l va qisqichlar, ko'zlar, ko'krak ekrani, ovoz va ko'rish tizimlari) to'liq avtomatlashtiriladi.
+Ushbu loyiha doirasida robotning **beldan yuqori qismi** (Bosh va bo'yin 2-DOF Pan/Tilt servolari, ko'zlar, ko'krak ekrani, ovoz va ko'rish tizimlari) to'liq avtomatlashtiriladi.
 
 ```mermaid
 flowchart LR
     A["Tashrif buyuruvchi"] -->|"Ovoz: 'Xorazmiy!' / Savol"| B["Ovoz & Kamera Moduli"]
     B --> C["Raspberry Pi 5 (Master Agent Miyasi)"]
     C -->|"Ko'z emotsiyalari"| D["ESP32-S3 DualEye GC9A01"]
-    C -->|"Silliq kinematika"| E["PCA9685 Servolar (Bo'yin/Qo'llar)"]
+    C -->|"Silliq bosh kinematikasi"| E["PCA9685 / ESP32 Servolar (Bosh Pan/Tilt)"]
     C -->|"Jonli WebSocket vizual"| F["Ko'krak Ekrani (Web UI Kiosk)"]
     C -->|"O'zbekcha nutq"| G["Karnay (TTS)"]
 ```
@@ -54,7 +54,7 @@ Robot agenti hech qachon betartib ishlamaydi. U quyidagi **6 ta izolyatsiya qili
 ### 1-Qadam: `IDLE` (Kutish rejimi — Boshlang'ich sokin holat)
 * **Ko'zlar:** To'g'riga qaraydi, har 3–5 soniyada tabiiy ravishda pirpiraydi (`EYE_IDLE` / `EYE_BLINK`).
 * **Ko'krak ekrani:** Maktab haqida prezentatsiya slaydlari va BME280 dan o'qilgan harorat/namlik vidjeti aylanib turadi (`idle_presentation`).
-* **Servolar:** Barcha bo'yin va qo'l servolari xavfsiz boshlang'ich (`Home`) holatida tinch turadi (bo'yin: pan=90°, tilt=90°; qo'llar: 0°).
+* **Servolar:** 2 ta bo'yin servosi (pan, tilt) xavfsiz boshlang'ich (`Home`: 90°, 90°) holatida sokin turadi.
 * **Mikrofon:** Fon rejimida faqat **"Xorazmiy"** kalit so'zini (wake-word) poylaydi.
 * **O'tish sharti:** Kalit so'z aytilishi bilan darhol **2-Qadam (`WAKE_UP`)** ga o'tadi.
 
@@ -76,22 +76,22 @@ Robot agenti hech qachon betartib ishlamaydi. U quyidagi **6 ta izolyatsiya qili
 * **Ko'zlar:** `EYE_THINK` (qorachiq yuqoriga yoki chetga qarab o'ylash) animatsiyasiga o'tadi.
 * **Ko'krak ekrani:** Neyrotarmoq hisoblash shari (`thinking`) aylanadi.
 * **Agent Miyasi (Dialog Router) matnni tahlil qilib, 4 ta yo'nalishdan birini belgilaydi:**
-  1. **Maktab / Tanishuv savoli** (*"Seni kim yasagan?", "Isming nima?"* va h.k.) ➔ PDFdagi tayyor rasmiy javob + tayyor qo'l harakati (`hand_to_chest`, `both_arms_open`).
+  1. **Maktab / Tanishuv savoli** (*"Seni kim yasagan?", "Isming nima?"* va h.k.) ➔ PDFdagi tayyor rasmiy javob + tabiiy bosh harakati (`nod`, `tilt_curious`).
   2. **Kamera savoli** (*"Oldingda nima bor?", "Bu nima?"*) ➔ Kamera rasmga oladi, obyektlar aniqlanadi, rasm va natija ko'krak ekraniga yuboriladi.
   3. **Ob-havo / Datchik savoli** (*"Xona harorati necha?"*) ➔ BME280 datchigidan raqamlar olinadi, ekranda to'liq datchik paneli ochiladi.
-  4. **Umumiy bilim savoli** (*"Al-Xorazmiy kim bo'lgan?"*) ➔ Google Gemini AI orqali 2–3 ta qisqa va mazmunli gap bilan javob tuziladi.
-* **O'tish sharti:** Javob matni, ko'z emotsiyasi va qo'l harakati shakllangach, darhol **5-Qadam (`ACT & SPEAK`)** ga o'tiladi.
+  4. **Umumiy bilim savoli** (*"Al-Xorazmiy kim bo'lgan?"*) ➔ Groq / Gemini AI orqali 2–3 ta qisqa va mazmunli gap bilan javob tuziladi.
+* **O'tish sharti:** Javob matni, ko'z emotsiyasi va bosh harakati shakllangach, darhol **5-Qadam (`ACT & SPEAK`)** ga o'tiladi.
 
 ### 5-Qadam: `ACT & SPEAK` (Bajarish va Gapirish — Sinxron)
 * **Xavfsizlik qoidasi (Muhim!):** Robot gapirayotganda mikrofon vaqtincha bloklanadi (robot o'zining ovozini eshitib, qayta savol deb tushunmasligi uchun).
 * **Bir vaqtning o'zida:**
   1. Karnaydan Edge-TTS orqali o'zbek tilida javob o'qiladi.
-  2. Bo'yin va qo'l servolari javobga mos harakatni bajaradi (`nod`, `wave_hand`, `hand_to_chest`, `both_arms_open`, `explain`).
+  2. Bo'yin servolari javobga mos tabiiy bosh harakatini bajaradi (`nod`, `tilt_curious`, `shake`, `bow_greeting`).
   3. Ko'krak ekranida javob matni subtitri yoki kamera tahlili ko'rsatiladi.
-* **O'tish sharti:** Ovoz va qo'l harakati to'liq tugagach, **6-Qadam (`FINISH`)** ga o'tadi.
+* **O'tish sharti:** Ovoz va bosh harakati to'liq tugagach, **6-Qadam (`FINISH`)** ga o'tadi.
 
 ### 6-Qadam: `FINISH` (Ishni yakunlash va xavfsiz holatga qaytish)
-* Qo'llar va bo'yin sekinlik bilan boshlang'ich tinch (`Home`) joyiga qaytadi.
+* Bo'yin servolari sekinlik bilan boshlang'ich tinch (`Home`: 90°, 90°) joyiga qaytadi.
 * Ko'zlar odatiy `EYE_IDLE` holatiga o'tadi.
 * Ko'krak ekrani 2 soniyadan so'ng yana asosiy prezentatsiya rejimiga o'tadi.
 * Sikl to'liq yopiladi va robot **1-Qadam (`IDLE`)** rejimiga qaytib, yangi chaqiruvni kutadi.
@@ -104,12 +104,12 @@ Robot agenti hech qachon betartib ishlamaydi. U quyidagi **6 ta izolyatsiya qili
 | :--- | :--- | :--- | :--- |
 | **Boshqaruv Markazi (Miya)** | Raspberry Pi 5 (8GB RAM, Broadcom BCM2712 2.4GHz) | Python 3.11+, Debian 12 (Bookworm), `asyncio` | Barcha modullarni birlashtiruvchi markaziy orkestrator |
 | **Ko'z Animatsiyalari** | ESP32-S3 DualEye N16R8 (16MB Flash, 8MB PSRAM) + 2x GC9A01 1.28" Round TFT | C++ / Arduino, `TFT_eSPI`, Non-blocking `millis()` taymerlar | 6+ xil ko'z emotsiyasini 40 FPS chastotada ravon chizish |
-| **Harakat Kontrolleri** | PCA9685 16-Channel 12-bit PWM Driver (I2C: 0x40) + MG996R/SG90 servolar | Python `adafruit-circuitpython-pca9685`, Cosine S-curve Easing | Bo'yin (2 DOF) va 2 ta qo'l kinematikasini silkinishlarsiz boshqarish |
-| **Ko'rish Tizimi (Vision)** | Raspberry Pi AI Camera (Sony IMX500 sensor, 12MP) | OpenCV, MobileNet SSD / YOLOv8 Nano | Yuz trackingi va atrofdagi buyumlarni aniqlash |
-| **Ko'krak Ekrani (UI)** | 7–10 dyuymli HDMI/DSI LCD Displey | FastAPI, Uvicorn, WebSockets, HTML5, Vanilla CSS3, JS, Chromium Kiosk | Maktab slaydlarini, audio to'lqinni va kamerani ekranda ko'rsatish |
+| **Harakat Kontrolleri** | PCA9685 16-Channel 12-bit PWM Driver (I2C: 0x40) yoki GPIO PWM + 2 ta servo | Python `adafruit-circuitpython-pca9685`, Cosine S-curve Easing | Bo'yin (Pan/Tilt 2 DOF) bosh kinematikasini silkinishlarsiz boshqarish |
+| **Ko'rish Tizimi (Vision)** | Raspberry Pi AI Camera (Sony IMX500 sensor, 12MP) | OpenCV, Groq Vision (llama-3.2-11b) / MobileNet | Yuz trackingi va atrofdagi buyumlarni aniqlash |
+| **Ko'krak Ekrani (UI)** | 7–10 dyuymli HDMI/DSI LCD Displey | FastAPI, Uvicorn, WebSockets, HTML5, Vanilla CSS3, JS, Chromium Kiosk | Maktab slaydlarini, audio to'lqinni va datchik panelini ekranda ko'rsatish |
 | **Iqlim Datchigi** | BME280 (I2C: 0x76) yoki DHT22 | Python `adafruit-circuitpython-bme280` | Harorat, namlik va havo bosimini o'lchash |
-| **Ovoz Tizimi** | USB Shovqinsiz Mikrofon + 3.5mm/USB Karnay (Kuchaytirgich bilan) | `openwakeword`, `SpeechRecognition`, `edge-tts` (`uz-UZ-MadinaNeural`) | Wake-word ("Xorazmiy"), o'zbekcha STT va o'zbekcha TTS |
-| **Katta Til Modeli (LLM)** | Google Cloud / Gemini API | `google-generativeai` (`gemini-1.5-flash`) | Umumiy bilimlarga oid savollarga o'zbekcha javob qaytarish |
+| **Ovoz Tizimi** | USB/Bluetooth Shovqinsiz Mikrofon + Yuqori sifatli Karnay | Groq Whisper (`whisper-large-v3-turbo`), Edge-TTS (`uz-UZ-SardorNeural`) | Wake-word ("Xorazmiy"), o'zbekcha STT va o'zbekcha erkak TTS |
+| **Katta Til Modeli (LLM)** | Groq Cloud (Llama 3.3 70B / Qwen 2.5) + Gemini zaxirasi | `groq`, `google-generativeai` | Umumiy bilimlarga oid savollarga o'zbekcha qisqa javob qaytarish |
 
 ---
 
@@ -118,21 +118,19 @@ Robot agenti hech qachon betartib ishlamaydi. U quyidagi **6 ta izolyatsiya qili
 ### 1. Ishlash Tezligi va Kechikish (Latency Budget) Mezonlari:
 * **Wake-word reaktsiya tezligi:** "Xorazmiy" so'zi aytilgandan so'ng robot **< 350 ms** ichida javob berishi va ko'zini yoqishi shart.
 * **Ko'z animatsiyalari FPS:** ESP32-S3 da GC9A01 ekranlariga kadr uzatish chastotasi **≥ 35–40 FPS** bo'lishi kerak.
-* **TTS Audio boshlanishi:** Savol matni olingandan so'ng ovoz eshitilishi **< 1.2 soniya** ichida boshlanishi shart (Edge-TTS asinxron oqim bilan).
+* **TTS Audio boshlanishi:** Savol matni olingandan so'ng ovoz eshitilishi **< 1.0 soniya** ichida boshlanishi shart (Edge-TTS + RAM ijro).
 * **Ekran yangilanishi:** RPi 5 dan WebSocket orqali ko'krak ekraniga ma'lumot uzatish kechikishi **< 50 ms**.
 
 ### 2. Mexanik Xavfsizlik va Korpus Himoyasi:
 * **Smooth/Easing (S-Curve) Algoritmi:** Servolarga hech qachon to'g'ridan-to'g'ri keskin burchak buyrug'i berilmaydi. Harakat quyidagi kosinusli formula asosida silliqlanadi:
   $$\theta(t) = \theta_{start} + (\theta_{target} - \theta_{start}) \cdot \frac{1 - \cos(\pi \cdot t)}{2}$$
   Bu algoritm servolarning tezlanish va tormozlanishini muloyimlashtirib, 3D-bosilgan plastik korpus va reduktor tishlarini sinishdan saqlaydi.
-* **Dasturiy chegaralar (Software Limits):** Har bir bo'g'in uchun minimal va maksimal graduslar qat'iy cheklangan:
-  * Bo'yin Pan: `20° – 160°` (Home: 90°)
-  * Bo'yin Tilt: `40° – 140°` (Home: 90°)
-  * Qo'l yelkalari: `0° – 180°` (Home: 0°)
-  * Qo'l tirsaklari: `0° – 150°` (Home: 0°)
+* **Dasturiy chegaralar (Software Limits):** 2 ta bo'yin servosi uchun xavfsiz chegaralar:
+  * Bo'yin gorizontal burilish (Pan): `20° – 160°` (Home: 90°)
+  * Bo'yin vertikal egilish (Tilt): `40° – 140°` (Home: 90°)
 
 ### 3. Elektr Ta'minoti va GND Xavfsizligi:
-* **Alohida quvvat manbai:** 8 ta servo motor bir vaqtda harakatlanganda 3A–5A gacha tok talab qiladi. Servolar hech qachon Raspberry Pi 5 ning 5V pinidan oziqlantirilmaydi! Servolar uchun alohida 5V/6V kamida 5A quvvat bloki ulanadi.
+* **Alohida quvvat manbai:** Servolar hech qachon Raspberry Pi 5 ning 5V pinidan oziqlantirilmaydi! Bosh servolari uchun alohida 5V/6V kamida 2A-3A quvvat beriladi.
 * **Umumiy yerlash (Common GND):** RPi 5 ning GND pini, ESP32 ning GND pini va Servo quvvat manbaining GND pini bitta nuqtada o'zaro tutashtirilishi shart. Aks holda signal chiziqlarida parazit shovqinlar paydo bo'lib, servolar qaltiraydi.
 
 ### 4. Akustik Xavfsizlik (Acoustic Feedback Protection):
@@ -231,24 +229,24 @@ gantt
   3. Raspberry Pi 5 yuklanganda dasturni va Kioskni avtomatik ochuvchi skriptlarni (`scripts/run_robot.sh`, `scripts/start_kiosk.sh`) yozish.
   4. Barcha modullarni avtotest qilish skriptini (`tests/test_components.py`) yakunlash.
 * **Definition of Done (Qachon tugagan hisoblanadi?):**
-  * Robot "Xorazmiy" deganda uyg'onib, odamga qarab boshini burishi, savolni tinglab, o'zbekcha javob berishi, javob aytayotganda mos qo'l harakatini qilishi, ko'krak ekranida slaydlarni yangilab, yana sokin `IDLE` holatiga qaytishi lozim.
+  * Robot "Xorazmiy" deganda uyg'onib, odamga qarab boshini burishi, savolni tinglab, o'zbekcha javob berishi, javob aytayotganda mos bosh harakatini (nod/tilt) qilishi, ko'krak ekranida slaydlarni yangilab, yana sokin `IDLE` holatiga qaytishi lozim.
 
 ---
 
-## 🎭 6. 5-QISM: Rasmiy Ssenariylar va Imo-Ishoralar Matritsasi
+## 🎭 6. 5-QISM: Rasmiy Ssenariylar va Bosh Harakatlari Matritsasi
 
 Taqdimot hujjatiga binoan quyidagi savollarga robotning xatti-harakati 100% muvofiqlashtirilgan:
 
-| Savol Kalit So'zlari | Robotning O'zbekcha Javobi | Bo'yin Harakati | Qo'l Harakati | Ko'z Holati | Ko'krak Ekrani |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Quvnoq (`happy`) | Matn subtitri |
-| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) | Matn subtitri |
-| **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Ikkala qo'l ochiladi (`both_arms_open`) | Diqqat (`wakeup`) | Maktab slaydi |
-| **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh irg'ash (`nod`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | Matn subtitri |
-| **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | AI orb animatsiyasi |
-| **"Xayrlashamizmi?"** | *"Yana ko'rishguncha!"* | Bosh egish (`bow_greeting`) | Qo'l silkitish (`wave_hand`) | Quvnoq (`happy`) | Xayrlashuv vizuali |
-| **"Oldingda nima bor?"** | *"Kameram orqali men [obyekt nomlari]ni ko'rib turibman."* | Yuzga qarash | Tushuntirish (`explain`) | Diqqat (`wakeup`) | Kamera tahlil oynasi |
-| **"Xona harorati necha?"** | *"Hozir xona harorati X daraja, namlik esa Y foiz."* | Bosh irg'ash (`nod`) | Tushuntirish (`explain`) | Diqqat (`wakeup`) | Datchiklar paneli |
+| Savol Kalit So'zlari | Robotning O'zbekcha Javobi | Bosh Harakati (2 ta Servo) | Ko'z Holati | Ko'krak Ekrani |
+| :--- | :--- | :--- | :--- | :--- |
+| **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Quvnoq (`happy`) | Matn subtitri |
+| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Neytral (`idle`) | Matn subtitri |
+| **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Diqqat (`wakeup`) | Maktab slaydi |
+| **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) | Matn subtitri |
+| **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) | AI orb animatsiyasi |
+| **"Xayrlashamizmi?"** | *"Yana ko'rishguncha!"* | Bosh egish (`bow_greeting`) | Quvnoq (`happy`) | Xayrlashuv vizuali |
+| **"Oldingda nima bor?"** | *"Kameram orqali men [obyekt nomlari]ni ko'rib turibman."* | Yuzga qarash (`track_target`) | Diqqat (`wakeup`) | Kamera tahlil oynasi |
+| **"Xona harorati necha?"** | *"Hozir xona harorati X daraja, namlik esa Y foiz."* | Bosh irg'ash (`nod`) | Diqqat (`wakeup`) | Datchiklar paneli |
 
 ---
 
@@ -311,7 +309,7 @@ Loyiha to'liq topshirilgan deb hisoblanishi uchun quyidagi nazorat ro'yxati (Che
 
 - [x] **Protokol:** `protocol.json` da barcha harakat va ko'z nomlari aniq belgilangan.
 - [x] **Ko'zlar:** ESP32-S3 da GC9A01 dumaloq ekranlarida ko'z animatsiyalari qotmasdan ishlaydi.
-- [x] **Servolar:** Bo'yin va qo'llar silkinishlarsiz, kosinusli S-curve bilan silliq harakatlanadi.
+- [x] **Servolar:** Bo'yin servolari (Pan/Tilt 2 ta servo) silkinishlarsiz, kosinusli S-curve bilan silliq harakatlanadi.
 - [x] **Ko'krak ekrani:** Brauzerda Kiosk rejimida maktab slaydlari, ovoz to'lqini va AI orb uzluksiz almashadi.
 - [x] **Datchiklar:** BME280 dan olingan xona harorati va namligi ekranda aks etadi.
 - [x] **Kamera:** Yuz ko'ringanda bosh odamga buriladi, obyektlar o'zbek tilida aniqlanadi.

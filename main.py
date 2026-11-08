@@ -30,7 +30,7 @@ def run_interactive_cli(robot: RobotStateMachine):
     print("Buyruqlar:")
     print("  'wake'           -> Uyg'otish kod so'zini yuborish (Xorazmiy!)")
     print("  'savol <matn>'   -> Savol berish (masalan: 'savol seni kim yasagan?')")
-    print("  'gesture <nomi>' -> Harakatni test qilish (wave_hand, hand_to_chest, both_arms_open, explain)")
+    print("  'head <nomi>'    -> Bosh harakatini test qilish (nod, tilt_curious, shake, look_around, home)")
     print("  'eye <nomi>'     -> Ko'zni test qilish (happy, think, wakeup, idle)")
     print("  'exit'           -> Dasturni to'xtatish")
     print("=" * 60 + "\n")
@@ -54,14 +54,16 @@ def run_interactive_cli(robot: RobotStateMachine):
                 print(f"Savol yuborildi: {q}")
                 decision = robot.router.route(q)
                 print(f"Javob: {decision['response_text']}")
-                print(f"Tanlangan harakat: {decision['gesture']}, Ko'z: {decision['eye']}")
+                head_act = decision.get("head", "nod")
+                print(f"Bosh harakati: {head_act}, Ko'z: {decision['eye']}")
                 robot.eyes.set_emotion(decision.get("eye", "happy"))
-                robot.servos.execute_gesture(decision.get("gesture", "hand_to_chest"), wait_complete=False)
+                robot.servos.execute_gesture(head_act, wait_complete=False)
                 robot.tts.speak(decision["response_text"], wait_complete=True)
 
-            elif line.lower().startswith("gesture "):
-                g = line[8:].strip()
-                robot.servos.execute_gesture(g)
+            elif line.lower().startswith("head ") or line.lower().startswith("gesture "):
+                cmd_parts = line.split(maxsplit=1)
+                if len(cmd_parts) > 1:
+                    robot.servos.execute_gesture(cmd_parts[1].strip())
 
             elif line.lower().startswith("eye "):
                 e = line[4:].strip()

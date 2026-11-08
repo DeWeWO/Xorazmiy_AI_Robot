@@ -10,7 +10,7 @@
 
 Groq robotning 3 ta eng og'ir qismini eng yuqori tezlikda va **mutlaqo bepul** hal qiladi:
 1. **STT (Eshitish):** `whisper-large-v3` / `whisper-large-v3-turbo` — O'zbekcha nutqni bir zumda (150–250 ms) matnga o'giradi.
-2. **AI Miya (Fikrlash va Harakat tanlash):** `llama-3.3-70b-versatile` / `qwen/qwen3.8-27b` — Tizim prompti asosida robot shaxsiyatini (Alibek, Xorazmiy maktabi) saqlab, Structured JSON formatda javob, ko'z va qo'l harakatlarini chiqaradi.
+2. **AI Miya (Fikrlash va Harakat tanlash):** `llama-3.3-70b-versatile` / `qwen/qwen3.8-27b` — Tizim prompti asosida robot shaxsiyatini (Alibek, Xorazmiy maktabi) saqlab, Structured JSON formatda javob, ko'z va tabiiy bosh harakatlarini chiqaradi.
 3. **Vision (Ko'rish):** `llama-3.2-11b-vision-preview` — Kamera kadrini qabul qilib, oldidagi buyumlar va insonlarni o'zbek tilida tasvirlab beradi.
 4. **TTS (O'zbekcha Erkak Ovozi):** Edge-TTS (`uz-UZ-SardorNeural`) — Tabiiy, jarangdor va faqat o'g'il bola/erkak kishi ovozida javob beradi.
 
@@ -30,7 +30,7 @@ flowchart TD
     Groq_LLM --> OutputPack
 
     OutputPack -->|"Matn"| Edge_TTS["Edge-TTS (uz-UZ-SardorNeural)"]
-    OutputPack -->|"Gesture / Eye"| Hardware["ESP32 Ko'zlar & PCA9685 Servolar"]
+    OutputPack -->|"Head / Eye"| Hardware["ESP32 Ko'zlar & Bo'yin Servolari"]
     OutputPack -->|"UI Mode"| Screen["Ko'krak Ekrani (Web UI)"]
     Edge_TTS -->|"Erkak ovozidagi nutq"| Speaker["Karnay"]
 ```
@@ -68,13 +68,12 @@ Javoblaringiz doimo qisqa (2-3 ta ixcham gap), lo'nda va faqat o'zbek tilida bo'
 Hech qachon o'zingizni xorijiy kompaniya modeli yoki robot emas deb aytmang.
 ```
 
-### 3.2. Structured JSON Mode (Harakatlarni boshqaruvchi miya)
-Groq LLM faqat quruq matn qaytarmaydi. U javob bilan birga ko'z holati va servo imo-ishorasini ham JSON shaklida chiqaradi:
+### 3.2. Structured JSON Mode (Bosh harakatlarini boshqaruvchi miya)
+Groq LLM faqat quruq matn qaytarmaydi. U javob bilan birga ko'z holati va bosh harakatini ham JSON shaklida chiqaradi:
 ```json
 {
   "response_text": "Al-Xorazmiy buyuk alloma, algebra fanining asoschisidir. Maktabimiz faxr bilan uning nomini tashiydi!",
   "eye": "happy",
-  "gesture": "both_arms_open",
   "head": "nod",
   "screen_mode": "speaking"
 }
