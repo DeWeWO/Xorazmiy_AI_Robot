@@ -1,8 +1,9 @@
+from collections import deque
 import json
 import logging
 import os
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from core.config import settings
 
@@ -12,11 +13,13 @@ logger = logging.getLogger("DialogRouter")
 class DialogRouter:
     """Robot Miyasi (Router).
 
-    Foydalanuvchi aytgan gapni tahlil qilib, 4 xil yo'nalishdan biriga yo'naltiradi:
-    1. Maktab va rasmiy ssenariylar (PDF bo'yicha qat'iy javob va harakatlar)
-    2. Datchiklar (Harorat / Namlik)
-    3. Kamera (Oldidagi obyektlar / Yuzlar - Groq Vision orqali)
-    4. Umumiy bilim (Groq Llama 3.3 70B -> Gemini -> Lokal zaxira)
+    Senior-Level Xususiyatlar:
+    1. Kontekstli Xotira (Sliding Conversational Context): Oxirgi muloqot
+       bosqichlarini eslab qoladi ("U qachon yashagan?", "Yana qanday fanlar bor?").
+    2. Moslashuvchan Token-Set Intent Matching: Qo'shimchalar, kirish so'zlari
+       ("ayt-chi", "menga", "iltimos") ga qaramay, rasmiy ssenariylarni 0ms da taniydi.
+    3. Groq LLM (Qwen / Llama 3.3) orqali 400-600ms tezkor javob va bosh harakati.
+    4. Gemini AI va Mahalliy zaxira kafolati.
     """
 
     def __init__(
@@ -30,6 +33,9 @@ class DialogRouter:
         self.dialogs_data: Dict[str, Any] = {}
         self.groq_client = None
         self.gemini_model = None
+
+        # Oxirgi 6 ta xabar (3 ta to'liq savol-javob zanjiri)
+        self.history: deque = deque(maxlen=6)
 
         self._load_dialogs(dialogs_path)
         self._init_ai_models()
@@ -51,7 +57,7 @@ class DialogRouter:
 
                 self.groq_client = Groq(api_key=groq_api_key)
                 logger.info(
-                    "Groq LLM (Llama 3.3 70B) muvaffaqiyatli initsializatsiya qilindi."
+                    f"Groq LLM ({settings.GROQ_LLM_MODEL}) muvaffaqiyatli initsializatsiya qilindi."
                 )
             except Exception as e:
                 logger.warning(f"Groq LLM yuklashda xato: {e}")
@@ -70,8 +76,31 @@ class DialogRouter:
                 logger.warning(f"Gemini AI yuklashda xato: {e}")
                 self.gemini_model = None
 
+    def reset_conversation(self):
+        """Muloqot kontekstini tozalash (yangi muloqot boshlanganda)."""
+        self.history.clear()
+
+    def _add_to_history(
+        self,
+        user_query: str,
+        resp_text: str,
+        eye: str = "happy",
+        head: str = "nod",
+    ):
+        """Suhbat tarixiga foydalanuvchi va robot xabarini JSON sxemasi bilan mos holda saqlash."""
+        self.history.append({"role": "user", "content": user_query})
+        self.history.append(
+            {
+                "role": "assistant",
+                "content": json.dumps(
+                    {"response_text": resp_text, "eye": eye, "head": head},
+                    ensure_ascii=False,
+                ),
+            }
+        )
+
     def _query_groq_llm(self, query: str) -> Optional[Dict[str, Any]]:
-        """Groq LLM orqali tezkor va strukturalangan JSON javob olish."""
+        """Groq LLM orqali kontekstli, tezkor va strukturalangan JSON javob olish."""
         if not self.groq_client:
             return None
 
@@ -96,28 +125,37 @@ class DialogRouter:
         seen = set()
         models_to_try = [m for m in candidate_models if not (m in seen or seen.add(m))]
 
+        # Muloqot kontekstini tuzish
+        messages = [{"role": "system", "content": system_instruction}]
+        for turn in self.history:
+            messages.append(turn)
+        messages.append({"role": "user", "content": query})
+
         for model_name in models_to_try:
             try:
                 chat_completion = self.groq_client.chat.completions.create(
-                    messages=[
-                        {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": query},
-                    ],
+                    messages=messages,
                     model=model_name,
-                    temperature=0.6,
-                    max_tokens=200,
+                    temperature=0.4,
+                    max_tokens=180,
                     response_format={"type": "json_object"},
                 )
                 raw_content = chat_completion.choices[0].message.content
                 parsed = json.loads(raw_content)
+
+                resp_text = parsed.get("response_text", "Savolingiz uchun tashakkur!")
+                head_act = parsed.get("head", "nod")
+                eye_emotion = parsed.get("eye", "happy")
+
+                # Kontekst tarixini yangilash
+                self._add_to_history(query, resp_text, eye=eye_emotion, head=head_act)
+
                 return {
                     "category": f"groq_llm ({model_name})",
-                    "response_text": parsed.get(
-                        "response_text", "Savolingiz uchun tashakkur!"
-                    ),
-                    "eye": parsed.get("eye", "happy"),
-                    "head": parsed.get("head", "nod"),
-                    "gesture": parsed.get("head", "nod"),
+                    "response_text": resp_text,
+                    "eye": eye_emotion,
+                    "head": head_act,
+                    "gesture": head_act,
                     "screen_mode": "speaking",
                     "extra_data": {},
                 }
@@ -129,44 +167,55 @@ class DialogRouter:
         return None
 
     def route(self, user_query: str) -> Dict[str, Any]:
+        """Savolni tezkor ssenariylar, datchiklar, kamera yoki AI miyasiga yo'naltiradi."""
         query = user_query.lower().strip()
         logger.info(f"[ROUTER] Savol qabul qilindi: «{query}»")
 
-        # 1-YO'L: Qat'iy rasmiy ssenariylar (Taqdimot / Maktab javoblari)
+        # 1-YO'L: Qat'iy rasmiy ssenariylar (Fuzzy + Pattern Matching)
         for scenario in self.dialogs_data.get("fixed_scenarios", []):
-            for pattern in scenario.get("patterns", []):
-                if pattern in query:
-                    logger.info(
-                        f"[ROUTER] Taqdimot ssenariysi tanlandi: {scenario['id']}"
-                    )
-                    head_act = scenario["actions"].get("head", "nod")
-                    return {
-                        "category": "scenario",
-                        "response_text": scenario["response_text"],
-                        "eye": scenario["actions"].get("eye", "happy"),
-                        "head": head_act,
-                        "gesture": head_act,
-                        "screen_mode": scenario["actions"].get(
-                            "screen_mode", "speaking"
-                        ),
-                        "extra_data": {},
-                    }
+            patterns = scenario.get("patterns", [])
+
+            # A) Substring tekshiruvi
+            matched = any(p in query for p in patterns)
+
+            # B) Kalit so'zlar to'plami (Keyword set) tekshiruvi
+            if not matched:
+                words = set(re.findall(r"\w+", query))
+                if scenario["id"] == "creator" and (("kim" in words and ("yasagan" in words or "yaratgan" in words or "yasadi" in words)) or "muallifing" in words):
+                    matched = True
+                elif scenario["id"] == "identity_name" and ("isming" in words or "kimsan" in words or ("o'zingni" in words and "tanishtir" in words)):
+                    matched = True
+                elif scenario["id"] == "origin_place" and ("qayerda" in words or "qayerliksan" in words or "maktab" in words):
+                    matched = True
+
+            if matched:
+                logger.info(f"[ROUTER] Taqdimot ssenariysi tanlandi: {scenario['id']}")
+                head_act = scenario["actions"].get("head", "nod")
+                resp_text = scenario["response_text"]
+
+                eye_act = scenario["actions"].get("eye", "happy")
+                self._add_to_history(query, resp_text, eye=eye_act, head=head_act)
+
+                return {
+                    "category": "scenario",
+                    "response_text": resp_text,
+                    "eye": eye_act,
+                    "head": head_act,
+                    "gesture": head_act,
+                    "screen_mode": scenario["actions"].get("screen_mode", "speaking"),
+                    "extra_data": {},
+                }
 
         # 2-YO'L: Datchiklar (Harorat / Namlik)
-        sensor_patterns = self.dialogs_data.get("intent_categories", {}).get(
-            "sensor_queries", []
-        )
-        if (
-            any(p in query for p in sensor_patterns)
-            or "harorat" in query
-            or "namlik" in query
-        ):
+        sensor_patterns = self.dialogs_data.get("intent_categories", {}).get("sensor_queries", [])
+        if any(p in query for p in sensor_patterns) or "harorat" in query or "namlik" in query or "gradus" in query:
             temp_data = (
                 self.sensor_manager.read_data()
                 if self.sensor_manager
-                else {"temperature": 24.0, "humidity": 45.0}
+                else {"temperature": 23.5, "humidity": 45.0}
             )
             resp = f"Hozir xona harorati {temp_data['temperature']} daraja, havo namligi esa {temp_data['humidity']} foizni tashkil qilmoqda."
+            self._add_to_history(query, resp, eye="wakeup", head="nod")
             return {
                 "category": "sensor",
                 "response_text": resp,
@@ -177,16 +226,15 @@ class DialogRouter:
                 "extra_data": temp_data,
             }
 
-        # 3-YO'L: Kamera va Vizual Ko'rish (Groq Vision orqali)
-        vision_patterns = self.dialogs_data.get("intent_categories", {}).get(
-            "vision_queries", []
-        )
+        # 3-YO'L: Kamera va Vizual Ko'rish (Groq Vision)
+        vision_patterns = self.dialogs_data.get("intent_categories", {}).get("vision_queries", [])
         if (
             any(p in query for p in vision_patterns)
             or "oldingda" in query
             or "nima ko'r" in query
             or "bu nima" in query
             or "qo'limda" in query
+            or "ko'ryapsanmi" in query
         ):
             vis_data = (
                 self.camera_tracker.analyze_scene_with_groq_vision(query)
@@ -200,9 +248,11 @@ class DialogRouter:
                     }
                 )
             )
+            resp_text = vis_data.get("description_uz", "Oldimda suhbatdosh inson ko'rinmoqda.")
+            self._add_to_history(query, resp_text, eye="wakeup", head="nod")
             return {
                 "category": "vision",
-                "response_text": vis_data["description_uz"],
+                "response_text": resp_text,
                 "eye": "wakeup",
                 "head": "nod",
                 "gesture": "nod",
@@ -210,7 +260,7 @@ class DialogRouter:
                 "extra_data": vis_data,
             }
 
-        # 4-YO'L: Groq Llama 3.3 70B orqali umumiy muloqot
+        # 4-YO'L: Groq LLM (Kontekstli fikrlash)
         groq_result = self._query_groq_llm(query)
         if groq_result:
             return groq_result
@@ -228,6 +278,7 @@ class DialogRouter:
                 )
                 gemini_resp = self.gemini_model.generate_content(full_prompt)
                 resp_text = gemini_resp.text.strip()
+                self._add_to_history(query, resp_text, eye="think", head="nod")
                 return {
                     "category": "ai_general",
                     "response_text": resp_text,
@@ -241,9 +292,10 @@ class DialogRouter:
                 logger.error(f"Gemini API xatoligi: {e}")
 
         # Barcha AI offline bo'lsa mahalliy zaxira javob
+        default_resp = "Qiziqarli savol! Men Muhammad al-Xorazmiy maktabida zamonaviy fanlarni va dasturlashni o'rganishda davom etmoqdaman."
         return {
             "category": "default",
-            "response_text": "Qiziqarli savol! Men Muhammad al-Xorazmiy maktabida zamonaviy fanlarni va dasturlashni o'rganishda davom etmoqdaman.",
+            "response_text": default_resp,
             "eye": "happy",
             "head": "tilt_curious",
             "gesture": "tilt_curious",

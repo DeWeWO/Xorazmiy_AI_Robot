@@ -1,3 +1,4 @@
+from collections import deque
 import io
 import logging
 import threading
@@ -14,12 +15,15 @@ logger = logging.getLogger("WakeWord")
 
 class WakeWordDetector:
     """Robotni kutish (IDLE) rejimidan faol rejimga o'tkazuvchi kalit so'z
-
     ("XORAZMIY") detektori.
 
-    sounddevice orqali Bluetooth/USB mikrofondan uzluksiz oqim olib,
-    ovoz paydo bo'lganda Groq Whisper orqali 150ms ichida "Xorazmiy" so'zini
-    aniqlaydi.
+    Senior-Level Xususiyatlar:
+    1. 400ms Circular Pre-Roll: 'X' unchsiz tovushi qirqilib ketmasligi uchun
+       ovoz paydo bo'lishidan oldingi 400ms bufer saqlanadi.
+    2. Prompt Injection: Whisper modeliga 'Xorazmiy' lug'at yo'riqnomasi beriladi.
+    3. Ko'p variantli fonetik moslashuv (xorazmiy, xarazmiy, xorazim, xorezmiy, al-xorazmiy).
+    4. Anti-Flood Cooldown: Tasodifiy shovqinlar ketma-ket API so'rov yubormasligi uchun
+       tekshiruvlar orasida aqlli tanaffus o'rnatilgan.
     """
 
     def __init__(
@@ -28,7 +32,22 @@ class WakeWordDetector:
         on_wake_callback: Optional[Callable[[], None]] = None,
         device_index: Optional[int] = None,
     ):
-        self.wake_words = wake_words or settings.WAKE_WORDS
+        base_words = wake_words or settings.WAKE_WORDS
+        # Fonetik variantlar bilan boyitish
+        extra_variants = [
+            "xorazmiy",
+            "xarazmiy",
+            "harazmiy",
+            "horazmiy",
+            "xorazim",
+            "xorezmiy",
+            "xorazmi",
+            "al-xorazmiy",
+            "xurazmiy",
+            "harazmi",
+            "xorazm",
+        ]
+        self.wake_words = list(set([w.lower() for w in base_words + extra_variants]))
         self.on_wake_callback = on_wake_callback
         self.device_index = device_index
         self.sample_rate = settings.MIC_SAMPLE_RATE
@@ -36,6 +55,7 @@ class WakeWordDetector:
         self.is_running = False
         self.is_paused = False
         self._thread: Optional[threading.Thread] = None
+        self._last_check_time = 0.0
 
         self.groq_client = None
         self._init_groq()
@@ -97,7 +117,7 @@ class WakeWordDetector:
         self.is_running = True
         self.is_paused = False
         logger.info(
-            f"Uyg'otish detektori faollashdi (Qurilma: {self.device_index}). Kutilmoqda: {self.wake_words}"
+            f"Uyg'otish detektori faollashdi (Qurilma: {self.device_index}). Kutilmoqda: ['xorazmiy', ...]"
         )
         self._thread = threading.Thread(target=self._listen_loop, daemon=True)
         self._thread.start()
@@ -109,6 +129,7 @@ class WakeWordDetector:
     def resume(self):
         """Robot kutish (IDLE) rejimiga qaytganda yana tinglashni davom ettiradi."""
         self.is_paused = False
+        self._last_check_time = time.time()
 
     def trigger_wake(self):
         """Dasturiy ravishda yoki mikrofon orqali uyg'otishni chaqirish."""
@@ -122,11 +143,14 @@ class WakeWordDetector:
         self.is_paused = True
 
     def _listen_loop(self):
-        chunk_samples = int(self.sample_rate * 0.1)  # 100 ms
+        chunk_duration = 0.08  # 80ms
+        chunk_samples = int(self.sample_rate * chunk_duration)
+        # 400ms pre-roll (5 chunks)
+        pre_roll = deque(maxlen=5)
 
         while self.is_running:
             if self.is_paused:
-                time.sleep(0.2)
+                time.sleep(0.15)
                 continue
 
             try:
@@ -141,22 +165,31 @@ class WakeWordDetector:
                     while self.is_running and not self.is_paused:
                         chunk, _ = stream.read(chunk_samples)
                         data = chunk.flatten()
-                        rms = np.sqrt(np.mean(data.astype(float) ** 2))
+                        rms = float(np.sqrt(np.mean(data.astype(float) ** 2)))
 
-                        if rms >= self.energy_threshold:
-                            # Ovoz eshitildi, 1.8 soniya yozib olib tahlil qilamiz
-                            wake_buffer = [data]
-                            for _ in range(17):  # ~1.7s
+                        # Cooldown tekshiruvi (oxirgi so'rovdan keyin kamida 0.5s o'tishi kerak)
+                        now = time.time()
+                        if rms >= self.energy_threshold and (now - self._last_check_time) > 0.5:
+                            # Ovoz aniqlandi, pre-roll bilan birga ~1.4s audio yig'amiz
+                            wake_buffer = list(pre_roll)
+                            wake_buffer.append(data)
+
+                            # Qo'shimcha 14 kadr (~1.1s)
+                            for _ in range(14):
                                 c, _ = stream.read(chunk_samples)
                                 wake_buffer.append(c.flatten())
 
                             full_audio = np.concatenate(wake_buffer)
+                            self._last_check_time = time.time()
+
                             if self._check_wake_word(full_audio):
                                 self.trigger_wake()
                                 break
+                        else:
+                            pre_roll.append(data)
 
             except Exception as e:
-                time.sleep(1.0)
+                time.sleep(0.5)
 
     def _check_wake_word(self, audio_data: np.ndarray) -> bool:
         if not self.groq_client:
@@ -172,9 +205,10 @@ class WakeWordDetector:
             wav_bytes = wav_buffer.getvalue()
 
             transcription = self.groq_client.audio.transcriptions.create(
-                file=("audio.wav", wav_bytes),
+                file=("wake.wav", wav_bytes),
                 model=settings.GROQ_STT_MODEL,
                 language="uz",
+                prompt="Xorazmiy, Muhammad al-Xorazmiy robot",
                 response_format="json",
                 temperature=0.0,
             )

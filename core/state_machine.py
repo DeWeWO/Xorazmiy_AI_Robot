@@ -78,11 +78,12 @@ class RobotStateMachine:
         threading.Thread(target=self._run_interaction_cycle, daemon=True).start()
 
     def _run_interaction_cycle(self):
-        """To'liq 6 qadamli muloqot zanjirini bajarish."""
+        """To'liq ko'p bosqichli muloqot zanjirini bajarish (Wake -> Answer -> Multi-turn follow-up -> Idle)."""
         if not self._cycle_lock.acquire(blocking=False):
             logger.warning("Boshqa muloqot sikli faol bo'lgani sababli uyg'onish inkor qilindi.")
             return
 
+        self.wake_detector.pause()
         try:
             # 2-QADAM: WAKE UP (Uyg'onish)
             self.current_state = "WAKEUP"
@@ -109,73 +110,84 @@ class RobotStateMachine:
             # Ovozli salom
             self.tts.speak("Labbay, eshitaman!", wait_complete=True)
 
-            # 3-QADAM: LISTEN (Savolni tinglash)
-            self.current_state = "LISTEN"
-            logger.info("=== [3-QADAM: LISTEN] ===")
-            self.eyes.set_emotion("listen")
-            self._broadcast_ui_sync(
-                state="TINGLASH (LISTEN)", screen_mode="listening"
-            )
+            # Karnay/quloqchin aks-sadosi so'nishi uchun 150ms tanaffus
+            time.sleep(0.15)
 
-            user_text = self.stt.record_and_transcribe()
-
-            if not user_text:
-                logger.info(
-                    "Hech qanday gap eshitilmadi. Kutish rejimiga qaytiladi."
+            # Ko'p bosqichli (multi-turn) muloqot tsikli
+            turn_count = 0
+            while self._is_running:
+                turn_count += 1
+                # 3-QADAM: LISTEN (Savolni tinglash)
+                self.current_state = "LISTEN"
+                logger.info(f"=== [3-QADAM: LISTEN] (Turn {turn_count}) ===")
+                self.eyes.set_emotion("listen")
+                self._broadcast_ui_sync(
+                    state="TINGLASH (LISTEN)", screen_mode="listening"
                 )
-                self._finish_and_return_to_idle()
-                return
 
-            # 4-QADAM: THINK & ROUTE (O'ylash va Marshrutlash)
-            self.current_state = "THINK"
-            logger.info(f"=== [4-QADAM: THINK & ROUTE] - «{user_text}» ===")
-            self.eyes.set_emotion("think")
-            self._broadcast_ui_sync(
-                state="O'YLASH (THINK)", screen_mode="thinking"
-            )
+                # Dastlabki savol uchun standart timeout, keyingi davomiy savollar uchun 3.8s
+                listen_timeout = None if turn_count == 1 else 3.8
+                user_text = self.stt.record_and_transcribe(timeout=listen_timeout)
 
-            # Qaror qabul qilish (Router)
-            decision = self.router.route(user_text)
+                if not user_text:
+                    if turn_count == 1:
+                        logger.info("Hech qanday gap eshitilmadi. Kutish rejimiga qaytiladi.")
+                    else:
+                        logger.info("Suhbatdosh savolini yakunladi. Muloqot yakunlanmoqda.")
+                    break
 
-            # 5-QADAM: ACT & SPEAK (Bajarish va Gapirish - Sinxron)
-            self.current_state = "ACT_SPEAK"
-            logger.info(
-                f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ==="
-            )
+                # 4-QADAM: THINK & ROUTE (O'ylash va Marshrutlash)
+                self.current_state = "THINK"
+                logger.info(f"=== [4-QADAM: THINK & ROUTE] - «{user_text}» ===")
+                self.eyes.set_emotion("think")
+                self._broadcast_ui_sync(
+                    state="O'YLASH (THINK)", screen_mode="thinking"
+                )
 
-            # Ko'z va bosh holati (2 ta servo orqali tabiiy bosh harakati)
-            self.eyes.set_emotion(decision.get("eye", "happy"))
-            head_action = decision.get("head", "nod")
-            self.servos.execute_gesture(head_action, wait_complete=False)
+                # Qaror qabul qilish (Router)
+                decision = self.router.route(user_text)
 
-            # Ko'krak ekranini yangilash
-            screen_mode = decision.get("screen_mode", "speaking")
-            payload = {
-                "text": decision["response_text"],
-                "image_base64": decision.get("extra_data", {}).get(
-                    "image_base64"
-                ),
-                "detected_objects": decision.get("extra_data", {}).get(
-                    "detected_objects"
-                ),
-            }
-            self._broadcast_ui_sync(
-                state="GAPIRMOQDA (SPEAKING)",
-                screen_mode=screen_mode,
-                payload=payload,
-            )
+                # 5-QADAM: ACT & SPEAK (Bajarish va Gapirish - Sinxron)
+                self.current_state = "ACT_SPEAK"
+                logger.info(
+                    f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ==="
+                )
 
-            # TTS orqali gapirish (to'liq tugaguncha kutadi)
-            self.tts.speak(decision["response_text"], wait_complete=True)
+                # Ko'z va bosh holati (2 ta servo orqali tabiiy bosh harakati)
+                self.eyes.set_emotion(decision.get("eye", "happy"))
+                head_action = decision.get("head", "nod")
+                self.servos.execute_gesture(head_action, wait_complete=False)
 
-            # Harakatlar to'liq yakunlanishi uchun qisqa pauza
-            time.sleep(0.8)
+                # Ko'krak ekranini yangilash
+                screen_mode = decision.get("screen_mode", "speaking")
+                payload = {
+                    "text": decision["response_text"],
+                    "image_base64": decision.get("extra_data", {}).get(
+                        "image_base64"
+                    ),
+                    "detected_objects": decision.get("extra_data", {}).get(
+                        "detected_objects"
+                    ),
+                }
+                self._broadcast_ui_sync(
+                    state="GAPIRMOQDA (SPEAKING)",
+                    screen_mode=screen_mode,
+                    payload=payload,
+                )
 
-            # 6-QADAM: FINISH & IDLE
+                # TTS orqali gapirish (to'liq tugaguncha kutadi)
+                self.tts.speak(decision["response_text"], wait_complete=True)
+
+                # Karnay aks-sadosi so'nishi va keyingi savolni kutish uchun pauza
+                time.sleep(0.3)
+
+            # Suhbat xotirasini xavfsiz tozalash va IDLE ga qaytish
+            self.router.reset_conversation()
             self._finish_and_return_to_idle()
 
         except Exception as e:
             logger.error(f"Muloqot siklida kutilmagan xato: {e}", exc_info=True)
+            self.router.reset_conversation()
             self._finish_and_return_to_idle()
         finally:
             if self._cycle_lock.locked():
@@ -189,6 +201,7 @@ class RobotStateMachine:
             )
             return
 
+        self.wake_detector.pause()
         try:
             # 4-QADAM: THINK & ROUTE
             self.current_state = "THINK"
@@ -219,7 +232,7 @@ class RobotStateMachine:
             )
 
             self.tts.speak(decision["response_text"], wait_complete=True)
-            time.sleep(0.8)
+            time.sleep(0.5)
             self._finish_and_return_to_idle()
 
         except Exception as e:

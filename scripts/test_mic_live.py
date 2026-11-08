@@ -48,7 +48,7 @@ def main():
         javob = decision["response_text"]
         print(f"\n[XORAZMIY] ({decision['category']}, {elapsed}ms):")
         print(f" 💬 Matn: «{javob}»")
-        print(f" 👁️  Ko'z: {decision['eye']}, 🦾 Harakat: {decision['gesture']}")
+        print(f" 👁️  Ko'z: {decision['eye']}, 🤖 Bosh harakati: {decision.get('head', 'nod')}")
         print(f" 🗣️  Quloqchinda javob berilmoqda...")
 
         tts.speak(javob, wait_complete=True)
