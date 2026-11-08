@@ -25,7 +25,8 @@ def main():
     print(f" -> Chastota: {stt.sample_rate} Hz (Bluetooth uchun moslashtirilgan)")
     print(f" -> Ovoz energiyasi ostonasi: {stt.energy_threshold}")
     print(f" -> STT Modeli: {stt.model}")
-    print(f" -> TTS Ovozi: {tts.voice} (Faqat toza inson nutqi)")
+    print(f" -> TTS Ovozi: {tts.voice} (Sardor - Toza inson nutqi)")
+    print(f" -> TTS Chiqish: [{tts.device_index}] {tts.device_name} (44.1 kHz Hi-Fi)")
     print("=" * 65)
 
     print("\n1. Mikrofonga savol yoki buyruq ayting...")
