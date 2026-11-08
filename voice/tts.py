@@ -159,14 +159,27 @@ class TTSManager:
             t.start()
 
     def _fallback_play(self, file_path: str):
-        """Pygame ishlamagan holatda tizim darajasida aplay/mpg123 orqali ijro."""
+        """Pygame bo'lmagan holatda tizim darajasida ijro (Linux: mpg123, Windows: MediaPlayer)."""
         if os.name != "nt":
             os.system(f"mpg123 -q '{file_path}' 2>/dev/null")
         else:
             try:
-                import winsound
+                import subprocess
 
-                # Windows standard mediaplayer or playsound fallback if needed
-                pass
-            except Exception:
-                pass
+                safe_path = file_path.replace("\\", "/")
+                ps_script = (
+                    f"Add-Type -AssemblyName presentationCore; "
+                    f"$p = New-Object System.Windows.Media.MediaPlayer; "
+                    f"$p.Open([System.Uri]'{safe_path}'); "
+                    f"$p.Play(); "
+                    f"Start-Sleep -Milliseconds 400; "
+                    f"while($p.NaturalDuration.HasTimeSpan -and $p.Position -lt $p.NaturalDuration.TimeSpan){{ Start-Sleep -Milliseconds 100 }}"
+                )
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            except Exception as e:
+                logger.error(f"Windows audio ijrosida xato: {e}")

@@ -4,6 +4,8 @@ import os
 import re
 from typing import Any, Dict, Optional
 
+from core.config import settings
+
 logger = logging.getLogger("DialogRouter")
 
 
@@ -69,7 +71,7 @@ class DialogRouter:
                 self.gemini_model = None
 
     def _query_groq_llm(self, query: str) -> Optional[Dict[str, Any]]:
-        """Groq Llama 3.3 70B orqali tezkor va strukturalangan JSON javob olish."""
+        """Groq LLM orqali tezkor va strukturalangan JSON javob olish."""
         if not self.groq_client:
             return None
 
@@ -87,33 +89,41 @@ class DialogRouter:
             "}"
         )
 
-        try:
-            chat_completion = self.groq_client.chat.completions.create(
-                messages=[
-                    {"role": "system", "content": system_instruction},
-                    {"role": "user", "content": query},
-                ],
-                model="llama-3.3-70b-versatile",
-                temperature=0.6,
-                max_tokens=200,
-                response_format={"type": "json_object"},
-            )
-            raw_content = chat_completion.choices[0].message.content
-            parsed = json.loads(raw_content)
-            return {
-                "category": "groq_llm",
-                "response_text": parsed.get(
-                    "response_text", "Savolingiz uchun tashakkur!"
-                ),
-                "eye": parsed.get("eye", "happy"),
-                "gesture": parsed.get("gesture", "explain"),
-                "head": parsed.get("head", "nod"),
-                "screen_mode": "speaking",
-                "extra_data": {},
-            }
-        except Exception as e:
-            logger.error(f"Groq LLM so'rovida xato: {e}")
-            return None
+        candidate_models = [settings.GROQ_LLM_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+        seen = set()
+        models_to_try = [m for m in candidate_models if not (m in seen or seen.add(m))]
+
+        for model_name in models_to_try:
+            try:
+                chat_completion = self.groq_client.chat.completions.create(
+                    messages=[
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": query},
+                    ],
+                    model=model_name,
+                    temperature=0.6,
+                    max_tokens=200,
+                    response_format={"type": "json_object"},
+                )
+                raw_content = chat_completion.choices[0].message.content
+                parsed = json.loads(raw_content)
+                return {
+                    "category": f"groq_llm ({model_name})",
+                    "response_text": parsed.get(
+                        "response_text", "Savolingiz uchun tashakkur!"
+                    ),
+                    "eye": parsed.get("eye", "happy"),
+                    "gesture": parsed.get("gesture", "explain"),
+                    "head": parsed.get("head", "nod"),
+                    "screen_mode": "speaking",
+                    "extra_data": {},
+                }
+            except Exception as e:
+                logger.warning(f"Groq modeli ({model_name}) xatosi: {e}. Keyingi model sinab ko'riladi.")
+                continue
+
+        logger.error("Barcha Groq modellari bo'yicha so'rovlar muvaffaqiyatsiz tugadi.")
+        return None
 
     def route(self, user_query: str) -> Dict[str, Any]:
         query = user_query.lower().strip()

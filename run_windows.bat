@@ -17,11 +17,18 @@ if not exist .env (
     echo.
 )
 
-:: 2. Ko'krak ekrani brauzerini fonda ochish
+:: 2. Python muhitini aniqlash
+if exist .venv\Scripts\python.exe (
+    set PYTHON_EXE=.venv\Scripts\python.exe
+) else (
+    set PYTHON_EXE=python
+)
+
+:: 3. Ko'krak ekrani brauzerini fonda ochish
 start http://localhost:8080
 
-:: 3. Asosiy dasturni ishga tushirish
-python main.py
+:: 4. Asosiy dasturni ishga tushirish
+%PYTHON_EXE% main.py
 
 pause
 
