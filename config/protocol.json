@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "name": "XORAZMIY_AI_ROBOT_COMMUNICATION_PROTOCOL",
+  "description": "RPi 5 (Master), ESP32-S3 (Ko'zlar), Servo Driver (Qo'llar/Bo'yin) va Ko'krak Ekrani (Web UI) o'rtasidagi rasmiy aloqa protokoli",
+  "serial": {
+    "baudrate": 115200,
+    "timeout_ms": 1000
+  },
+  "eye_states": {
+    "idle": {
+      "command": "EYE_IDLE",
+      "description": "Oldinga qaraydi, har 3-5 soniyada tabiiy pirpiraydi"
+    },
+    "wakeup": {
+      "command": "EYE_WAKEUP",
+      "description": "Ko'zlar yorqinlashadi, quvnoq va diqqat markazida"
+    },
+    "listen": {
+      "command": "EYE_LISTEN",
+      "description": "Suhbatdosh tomonga yo'naltirilgan diqqatli qarash"
+    },
+    "think": {
+      "command": "EYE_THINK",
+      "description": "Ko'zlar yuqoriga yoki yon tomonga sekin qaraydi, animatsiyali"
+    },
+    "happy": {
+      "command": "EYE_HAPPY",
+      "description": "Yoy shaklidagi quvnoq ko'zlar, kulish ifodasi"
+    },
+    "blink": {
+      "command": "EYE_BLINK",
+      "description": "Bir martalik ko'z pirpiratish"
+    },
+    "look_left": {
+      "command": "EYE_LOOK_LEFT",
+      "description": "Chap tomonga qarash"
+    },
+    "look_right": {
+      "command": "EYE_LOOK_RIGHT",
+      "description": "O'ng tomonga qarash"
+    }
+  },
+  "head_gestures": {
+    "home": {
+      "pan": 90,
+      "tilt": 90,
+      "speed_ms": 800,
+      "description": "Boshni to'g'riga (neytral) holatga qaytarish"
+    },
+    "nod": {
+      "pan": 90,
+      "tilt": 110,
+      "speed_ms": 500,
+      "description": "Rozilik bildirish (boshni yengil egish va ko'tarish)"
+    },
+    "tilt_curious": {
+      "pan": 105,
+      "tilt": 85,
+      "speed_ms": 600,
+      "description": "Qiziqish (boshni yengil yon tomonga qiyshaytirish)"
+    },
+    "bow_greeting": {
+      "pan": 90,
+      "tilt": 115,
+      "speed_ms": 1000,
+      "description": "Salomlashish va xayrlashishda bosh egish"
+    },
+    "track_target": {
+      "description": "Kamera yuz koordinatasiga (pan, tilt) burchak berish"
+    }
+  },
+  "arm_gestures": {
+    "home": {
+      "description": "Qo'llar boshlang'ich xavfsiz holatda (pastda, erkin)",
+      "target_angles": {
+        "left_shoulder": 0,
+        "left_elbow": 0,
+        "left_gripper": 0,
+        "right_shoulder": 0,
+        "right_elbow": 0,
+        "right_gripper": 0
+      },
+      "duration_ms": 1000
+    },
+    "wave_hand": {
+      "description": "O'ng qo'lni ko'tarib, sekin 2-3 marta silkitish (salom/xayr)",
+      "steps": [
+        {
+          "right_shoulder": 90,
+          "right_elbow": 45,
+          "duration_ms": 600
+        },
+        {
+          "right_elbow": 75,
+          "duration_ms": 400
+        },
+        {
+          "right_elbow": 45,
+          "duration_ms": 400
+        },
+        {
+          "right_elbow": 75,
+          "duration_ms": 400
+        },
+        {
+          "right_shoulder": 0,
+          "right_elbow": 0,
+          "duration_ms": 800
+        }
+      ]
+    },
+    "hand_to_chest": {
+      "description": "O'ng qo'lini ko'ksiga qo'yish (o'zini tanishtirish, hurmat)",
+      "steps": [
+        {
+          "right_shoulder": 60,
+          "right_elbow": 85,
+          "right_gripper": 10,
+          "duration_ms": 900
+        }
+      ]
+    },
+    "both_arms_open": {
+      "description": "Ikkala qo'lni ochib, maktabni taqdimot qilish ishorasi",
+      "steps": [
+        {
+          "left_shoulder": 70,
+          "left_elbow": 30,
+          "right_shoulder": 70,
+          "right_elbow": 30,
+          "duration_ms": 1000
+        }
+      ]
+    },
+    "explain": {
+      "description": "Kaftni yuqoriga qaratib, muloyim tushuntirish harakati",
+      "steps": [
+        {
+          "right_shoulder": 45,
+          "right_elbow": 50,
+          "duration_ms": 700
+        }
+      ]
+    }
+  },
+  "screen_modes": {
+    "idle_presentation": {
+      "type": "slideshow",
+      "content": "school_slides",
+      "show_weather_widget": true,
+      "description": "Maktab taqdimot slaydlari va ob-havo vidjeti"
+    },
+    "wake_active": {
+      "type": "avatar_glow",
+      "message": "Labbay, eshitaman!",
+      "description": "Faollashgan holat ko'rinishi"
+    },
+    "listening": {
+      "type": "audio_wave",
+      "description": "Ovoz qabul qilish animatsiyasi (audio visualizer to'lqini)"
+    },
+    "thinking": {
+      "type": "ai_thinking_orb",
+      "message": "O'ylanmoqda...",
+      "description": "Neyrotarmoq hisoblash animatsiyasi"
+    },
+    "speaking": {
+      "type": "response_display",
+      "description": "Matn subtitrlari va yordamchi illyustratsiya"
+    },
+    "vision_result": {
+      "type": "camera_feed_analysis",
+      "description": "Kameradagi kadr, aniqlangan obyekt romkasi va uning o'zbekcha nomi"
+    },
+    "weather_detail": {
+      "type": "sensors_dashboard",
+      "description": "BME280/DHT22 datchiklarining harorati va namlik ko'rsatkichlari"
+    }
+  },
+  "ipc_message_format": {
+    "event": "EVENT_NAME",
+    "timestamp": 1731050000.0,
+    "state": "IDLE | WAKEUP | LISTEN | THINK | SPEAK | FINISH",
+    "eye": "eye_command_name",
+    "gesture": "gesture_name",
+    "screen": {
+      "mode": "screen_mode_name",
+      "payload": {}
+    },
+    "audio": {
+      "action": "play | mute | unmute",
+      "text": "Gapiriladigan matn"
+    }
+  }
+}
+

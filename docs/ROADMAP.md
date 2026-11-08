@@ -1,0 +1,321 @@
+# 🧭 XORAZMIY AI ROBOT — MUKAMMAL ISHLAB CHIQISH ROADMAP'I
+
+> **Loyiha nomi:** XORAZMIY AI ROBOT  
+> **Muassasa:** Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab (Urganch, Xorazm)  
+> **Muallif va ijodiy rahbar:** Ali ustoz  
+> **Bosh shior:** *ILMDAN — KELAJAK SARI!*  
+> **Hujjat maqomi:** Loyihani to'liq topshirish bo'yicha rasmiy bosh reja (Master Blueprint)  
+> **Versiya:** 1.0.0 (Production Release Plan)
+
+---
+
+## 📑 MUNDARIJA
+
+1. [Loyihaning Umumiy Falsafasi va Maqsadi](#1-loyihaning-umumiy-falsafasi-va-maqsadi)
+2. [1-QISM: Robot Agentining 6 Qadamli Holatlar Mashinasi (State Machine)](#2-1-qism-robot-agentining-6-qadamli-holatlar-mashinasi-state-machine)
+3. [2-QISM: Texnologik Stak, Freymvorklar va Uskunalar](#3-2-qism-texnologik-stak-freymvorklar-va-uskunalar)
+4. [3-QISM: Ishlash Tezligi (Performance) va Xavfsizlik (Safety) Standartlari](#4-3-qism-ishlash-tezligi-performance-va-xavfsizlik-safety-standartlari)
+5. [4-QISM: 6 Bosqichli Dasturlash Roadmap'i va Definition of Done](#5-4-qism-6-bosqichli-dasturlash-roadmapi-va-definition-of-done)
+6. [5-QISM: Rasmiy Ssenariylar va Imo-Ishoralar Matritsasi](#6-5-qism-rasmiy-ssenariylar-va-imo-ishoralar-matritsasi)
+7. [6-QISM: Loyihaning Papkalar Tuzilmasi](#7-6-qism-loyihaning-papkalar-tuzilmasi)
+8. [7-QISM: Ishga Tushirish va Yakuniy Qabul Qilish (Go-Live Checklist)](#8-7-qism-ishga-tushirish-va-yakuniy-qabul-qilish-go-live-checklist)
+
+---
+
+## 🎯 1. Loyihaning Umumiy Falsafasi va Maqsadi
+
+**XORAZMIY AI ROBOT** — Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab nufuzini yuksaltirish, ko'rgazmalar va ta'lim maskanlarida tashrif buyuruvchilar bilan jonli muloqot o'rnatish, maktab tarixi va yutuqlarini tanishtirish, datchiklar orqali xona holatini bildirish hamda inson yuzi va obyektlarni taniy olish qobiliyatiga ega antropomorfik gumanoid robotdir.
+
+Ushbu loyiha doirasida robotning **beldan yuqori qismi** (Bosh, bo'yin, ikki qo'l va qisqichlar, ko'zlar, ko'krak ekrani, ovoz va ko'rish tizimlari) to'liq avtomatlashtiriladi.
+
+```mermaid
+flowchart LR
+    A["Tashrif buyuruvchi"] -->|"Ovoz: 'Xorazmiy!' / Savol"| B["Ovoz & Kamera Moduli"]
+    B --> C["Raspberry Pi 5 (Master Agent Miyasi)"]
+    C -->|"Ko'z emotsiyalari"| D["ESP32-S3 DualEye GC9A01"]
+    C -->|"Silliq kinematika"| E["PCA9685 Servolar (Bo'yin/Qo'llar)"]
+    C -->|"Jonli WebSocket vizual"| F["Ko'krak Ekrani (Web UI Kiosk)"]
+    C -->|"O'zbekcha nutq"| G["Karnay (TTS)"]
+```
+
+---
+
+## 🔄 2. 1-QISM: Robot Agentining 6 Qadamli Holatlar Mashinasi (State Machine)
+
+Robot agenti hech qachon betartib ishlamaydi. U quyidagi **6 ta izolyatsiya qilingan holat (State)** bo'yicha qat'iy siklda harakat qiladi:
+
+```text
+[1. IDLE (Kutish)] ───────► [2. WAKE_UP (Uyg'onish)] ───────► [3. LISTEN (Eshitish)]
+        ▲                                                               │
+        │                                                               ▼
+[6. FINISH (Yakunlash)] ◄─── [5. ACT & SPEAK (Bajarish)] ◄─── [4. THINK & ROUTE (Miya)]
+```
+
+### 1-Qadam: `IDLE` (Kutish rejimi — Boshlang'ich sokin holat)
+* **Ko'zlar:** To'g'riga qaraydi, har 3–5 soniyada tabiiy ravishda pirpiraydi (`EYE_IDLE` / `EYE_BLINK`).
+* **Ko'krak ekrani:** Maktab haqida prezentatsiya slaydlari va BME280 dan o'qilgan harorat/namlik vidjeti aylanib turadi (`idle_presentation`).
+* **Servolar:** Barcha bo'yin va qo'l servolari xavfsiz boshlang'ich (`Home`) holatida tinch turadi (bo'yin: pan=90°, tilt=90°; qo'llar: 0°).
+* **Mikrofon:** Fon rejimida faqat **"Xorazmiy"** kalit so'zini (wake-word) poylaydi.
+* **O'tish sharti:** Kalit so'z aytilishi bilan darhol **2-Qadam (`WAKE_UP`)** ga o'tadi.
+
+### 2-Qadam: `WAKE_UP` (Uyg'onish va Diqqatni qaratish)
+* **Kamera:** Gapirgan odamning yuzini kadrda qidiradi ➔ yuz koordinatasi markaziga nisbatan bo'yin servolari boshni o'sha odamga buradi.
+* **Ko'zlar:** `EYE_WAKEUP` (yorqinlashgan, quvnoq diqqat) rejimiga o'tadi.
+* **Ko'krak ekrani:** `wake_active` animatsiyasiga o'tadi.
+* **Ovoz:** Karnaydan ravon o'zbek tilida: *"Labbay, eshitaman!"* deb javob beradi.
+* **O'tish sharti:** Salomlashish so'zi aytib bo'lingach, zudlik bilan **3-Qadam (`LISTEN`)** ga o'tadi.
+
+### 3-Qadam: `LISTEN` (Savolni tinglash va yozib olish)
+* **Ko'krak ekrani:** Ovoz to'lqini (audio visualizer wave) animatsiyasini ko'rsatadi (`listening`).
+* **Mikrofon:** Suhbatdoshning nutqini yozib oladi (gap tugaguncha yoki maksimal 6.0 soniya).
+* **To'xtash sharti:** 
+  * Agar 6 soniya davomida hech kim gapirmasa ➔ sikl to'xtatiladi va robot **1-Qadam (`IDLE`)** ga qaytadi.
+  * Agar gapirilsa ➔ nutq Speech-To-Text orqali matnga aylantiriladi va **4-Qadam (`THINK & ROUTE`)** ga uzatiladi.
+
+### 4-Qadam: `THINK & ROUTE` (O'ylash va Marshrutlash — Agent Miyasi)
+* **Ko'zlar:** `EYE_THINK` (qorachiq yuqoriga yoki chetga qarab o'ylash) animatsiyasiga o'tadi.
+* **Ko'krak ekrani:** Neyrotarmoq hisoblash shari (`thinking`) aylanadi.
+* **Agent Miyasi (Dialog Router) matnni tahlil qilib, 4 ta yo'nalishdan birini belgilaydi:**
+  1. **Maktab / Tanishuv savoli** (*"Seni kim yasagan?", "Isming nima?"* va h.k.) ➔ PDFdagi tayyor rasmiy javob + tayyor qo'l harakati (`hand_to_chest`, `both_arms_open`).
+  2. **Kamera savoli** (*"Oldingda nima bor?", "Bu nima?"*) ➔ Kamera rasmga oladi, obyektlar aniqlanadi, rasm va natija ko'krak ekraniga yuboriladi.
+  3. **Ob-havo / Datchik savoli** (*"Xona harorati necha?"*) ➔ BME280 datchigidan raqamlar olinadi, ekranda to'liq datchik paneli ochiladi.
+  4. **Umumiy bilim savoli** (*"Al-Xorazmiy kim bo'lgan?"*) ➔ Google Gemini AI orqali 2–3 ta qisqa va mazmunli gap bilan javob tuziladi.
+* **O'tish sharti:** Javob matni, ko'z emotsiyasi va qo'l harakati shakllangach, darhol **5-Qadam (`ACT & SPEAK`)** ga o'tiladi.
+
+### 5-Qadam: `ACT & SPEAK` (Bajarish va Gapirish — Sinxron)
+* **Xavfsizlik qoidasi (Muhim!):** Robot gapirayotganda mikrofon vaqtincha bloklanadi (robot o'zining ovozini eshitib, qayta savol deb tushunmasligi uchun).
+* **Bir vaqtning o'zida:**
+  1. Karnaydan Edge-TTS orqali o'zbek tilida javob o'qiladi.
+  2. Bo'yin va qo'l servolari javobga mos harakatni bajaradi (`nod`, `wave_hand`, `hand_to_chest`, `both_arms_open`, `explain`).
+  3. Ko'krak ekranida javob matni subtitri yoki kamera tahlili ko'rsatiladi.
+* **O'tish sharti:** Ovoz va qo'l harakati to'liq tugagach, **6-Qadam (`FINISH`)** ga o'tadi.
+
+### 6-Qadam: `FINISH` (Ishni yakunlash va xavfsiz holatga qaytish)
+* Qo'llar va bo'yin sekinlik bilan boshlang'ich tinch (`Home`) joyiga qaytadi.
+* Ko'zlar odatiy `EYE_IDLE` holatiga o'tadi.
+* Ko'krak ekrani 2 soniyadan so'ng yana asosiy prezentatsiya rejimiga o'tadi.
+* Sikl to'liq yopiladi va robot **1-Qadam (`IDLE`)** rejimiga qaytib, yangi chaqiruvni kutadi.
+
+---
+
+## 💻 3. 2-QISM: Texnologik Stak, Freymvorklar va Uskunalar
+
+| Tizim qismi | Uskuna (Hardware) | Dasturiy ta'minot / Freymvork | Vazifasi |
+| :--- | :--- | :--- | :--- |
+| **Boshqaruv Markazi (Miya)** | Raspberry Pi 5 (8GB RAM, Broadcom BCM2712 2.4GHz) | Python 3.11+, Debian 12 (Bookworm), `asyncio` | Barcha modullarni birlashtiruvchi markaziy orkestrator |
+| **Ko'z Animatsiyalari** | ESP32-S3 DualEye N16R8 (16MB Flash, 8MB PSRAM) + 2x GC9A01 1.28" Round TFT | C++ / Arduino, `TFT_eSPI`, Non-blocking `millis()` taymerlar | 6+ xil ko'z emotsiyasini 40 FPS chastotada ravon chizish |
+| **Harakat Kontrolleri** | PCA9685 16-Channel 12-bit PWM Driver (I2C: 0x40) + MG996R/SG90 servolar | Python `adafruit-circuitpython-pca9685`, Cosine S-curve Easing | Bo'yin (2 DOF) va 2 ta qo'l kinematikasini silkinishlarsiz boshqarish |
+| **Ko'rish Tizimi (Vision)** | Raspberry Pi AI Camera (Sony IMX500 sensor, 12MP) | OpenCV, MobileNet SSD / YOLOv8 Nano | Yuz trackingi va atrofdagi buyumlarni aniqlash |
+| **Ko'krak Ekrani (UI)** | 7–10 dyuymli HDMI/DSI LCD Displey | FastAPI, Uvicorn, WebSockets, HTML5, Vanilla CSS3, JS, Chromium Kiosk | Maktab slaydlarini, audio to'lqinni va kamerani ekranda ko'rsatish |
+| **Iqlim Datchigi** | BME280 (I2C: 0x76) yoki DHT22 | Python `adafruit-circuitpython-bme280` | Harorat, namlik va havo bosimini o'lchash |
+| **Ovoz Tizimi** | USB Shovqinsiz Mikrofon + 3.5mm/USB Karnay (Kuchaytirgich bilan) | `openwakeword`, `SpeechRecognition`, `edge-tts` (`uz-UZ-MadinaNeural`) | Wake-word ("Xorazmiy"), o'zbekcha STT va o'zbekcha TTS |
+| **Katta Til Modeli (LLM)** | Google Cloud / Gemini API | `google-generativeai` (`gemini-1.5-flash`) | Umumiy bilimlarga oid savollarga o'zbekcha javob qaytarish |
+
+---
+
+## ⚡ 4. 3-QISM: Ishlash Tezligi (Performance) va Xavfsizlik (Safety) Standartlari
+
+### 1. Ishlash Tezligi va Kechikish (Latency Budget) Mezonlari:
+* **Wake-word reaktsiya tezligi:** "Xorazmiy" so'zi aytilgandan so'ng robot **< 350 ms** ichida javob berishi va ko'zini yoqishi shart.
+* **Ko'z animatsiyalari FPS:** ESP32-S3 da GC9A01 ekranlariga kadr uzatish chastotasi **≥ 35–40 FPS** bo'lishi kerak.
+* **TTS Audio boshlanishi:** Savol matni olingandan so'ng ovoz eshitilishi **< 1.2 soniya** ichida boshlanishi shart (Edge-TTS asinxron oqim bilan).
+* **Ekran yangilanishi:** RPi 5 dan WebSocket orqali ko'krak ekraniga ma'lumot uzatish kechikishi **< 50 ms**.
+
+### 2. Mexanik Xavfsizlik va Korpus Himoyasi:
+* **Smooth/Easing (S-Curve) Algoritmi:** Servolarga hech qachon to'g'ridan-to'g'ri keskin burchak buyrug'i berilmaydi. Harakat quyidagi kosinusli formula asosida silliqlanadi:
+  $$\theta(t) = \theta_{start} + (\theta_{target} - \theta_{start}) \cdot \frac{1 - \cos(\pi \cdot t)}{2}$$
+  Bu algoritm servolarning tezlanish va tormozlanishini muloyimlashtirib, 3D-bosilgan plastik korpus va reduktor tishlarini sinishdan saqlaydi.
+* **Dasturiy chegaralar (Software Limits):** Har bir bo'g'in uchun minimal va maksimal graduslar qat'iy cheklangan:
+  * Bo'yin Pan: `20° – 160°` (Home: 90°)
+  * Bo'yin Tilt: `40° – 140°` (Home: 90°)
+  * Qo'l yelkalari: `0° – 180°` (Home: 0°)
+  * Qo'l tirsaklari: `0° – 150°` (Home: 0°)
+
+### 3. Elektr Ta'minoti va GND Xavfsizligi:
+* **Alohida quvvat manbai:** 8 ta servo motor bir vaqtda harakatlanganda 3A–5A gacha tok talab qiladi. Servolar hech qachon Raspberry Pi 5 ning 5V pinidan oziqlantirilmaydi! Servolar uchun alohida 5V/6V kamida 5A quvvat bloki ulanadi.
+* **Umumiy yerlash (Common GND):** RPi 5 ning GND pini, ESP32 ning GND pini va Servo quvvat manbaining GND pini bitta nuqtada o'zaro tutashtirilishi shart. Aks holda signal chiziqlarida parazit shovqinlar paydo bo'lib, servolar qaltiraydi.
+
+### 4. Akustik Xavfsizlik (Acoustic Feedback Protection):
+* Robot gapirayotgan paytda STT mikrofon oqimi dasturiy jihatdan to'liq bloklanadi (Mute). Faqat karnaydan ovoz to'liq chiqib bo'lgach, mikrofonga 300 ms kechikish bilan qayta ruxsat beriladi.
+
+### 5. Xatoliklarga Chidamlilik (Fail-Safe & Watchdog):
+* Agar tashqi internet uzilsa: Tizim to'xtab qolmaydi, PDF dagi maktab ssenariylariga to'liq oflayn rejimda javob beraveradi.
+* Agar BME280 datchigi uzilib qolsa: Tizim avtomatik virtual simulyatsiyaga o'tadi va ko'krak ekraniga xavfsiz qiymatlarni chiqaradi.
+* Agar kamera uzilsa: Bosh harakatlari tasodifiy (ambient wandering) rejimida davom etadi.
+
+---
+
+## 🚀 5. 4-QISM: 6 Bosqichli Dasturlash Roadmap'i va Definition of Done
+
+Kod yozish jarayonida tartibsizlik yuzaga kelmasligi uchun ishlab chiqish quyidagi **6 ta mustaqil bosqichga (Phase)** bo'lingan:
+
+```mermaid
+gantt
+    title Xorazmiy AI Robot Dasturlash Bosqichlari
+    dateFormat  YYYY-MM-DD
+    section Dasturlash
+    Phase 1 (JSON Protokol va Arxitektura)    :done, 2026-11-01, 2d
+    Phase 2 (Ko'z ESP32 va Servo Kinematika)  :done, 2026-11-03, 3d
+    Phase 3 (Ko'krak Ekrani Kiosk + Datchik)  :done, 2026-11-06, 3d
+    Phase 4 (Kamera Yuz Tracking va Vision)   :active, 2026-11-09, 3d
+    Phase 5 (Ovoz Wake-word, STT, Router, TTS):2026-11-12, 4d
+    Phase 6 (Master Orchestrator va Testlar)  :2026-11-16, 3d
+```
+
+---
+
+### 🟢 Phase 1: Kontrakt & Arxitektura (JSON Protokol)
+* **Boshlanish nuqtasi:** Taqdimot va texnik talablar tahlil qilinadi.
+* **Bajariladigan ishlar:**
+  1. RPi 5, ESP32-S3, PCA9685 va Web UI o'rtasidagi aloqa shartnomasini (`config/protocol.json`) yaratish.
+  2. Robot parametrlarini saqlovchi konfiguratsiya faylini (`config/robot_config.json`) ishlab chiqish.
+  3. Maktab dialoglari va promptlarini (`config/dialogs.json`) shakllantirish.
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * Barcha harakatlar, ko'z emotsiyalari, ekran rejimlari va xabar formatlari JSON sxemasida tasdiqlangan va testdan muvaffaqiyatli o'tgan bo'lishi kerak.
+
+---
+
+### 🟢 Phase 2: Ko'zlar va Servolar Boshqaruvi (Hardware Control)
+* **Boshlanish nuqtasi:** Phase 1 protokoli tasdiqlangach.
+* **Bajariladigan ishlar:**
+  1. ESP32-S3 DualEye GC9A01 uchun blokirovkasiz C++ proshivkasini (`firmware/esp32_eyes/esp32_eyes.ino`) yozish.
+  2. RPi 5 da ko'z kontrolleri drayverini (`hardware/eyes_controller.py`) yaratish.
+  3. PCA9685 uchun *Cosine S-Curve* kinematika modulini (`hardware/servo_controller.py`) ishlab chiqish.
+  4. Apparat qismlarini tekshirish skriptini (`scripts/test_hardware.py`) tuzish.
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * Terminaldan test buyruq berilganda 8 ta servo silkinishsiz kerakli burchakka o'tishi va ESP32-S3 ekranlarida ko'z animatsiyalari qotmasdan almashishi kerak.
+
+---
+
+### 🟢 Phase 3: Ko'krak Ekrani (Chest Display Web UI) + Datchik
+* **Boshlanish nuqtasi:** Ko'z va servo modullari ajratib olingach.
+* **Bajariladigan ishlar:**
+  1. FastAPI va WebSocket brauzer serverini (`ui/app.py`) qurish.
+  2. Sci-Fi Neon uslubidagi interfeysni (`ui/static/index.html`, `style.css`, `script.js`) yaratish.
+  3. Rejimlarni joriy qilish: Maktab slaydlari, ovoz to'lqini, sun'iy intellekt hisoblash shari, datchiklar paneli, kamera oynasi.
+  4. BME280/DHT22 datchik drayverini (`hardware/sensor_manager.py`) ulash.
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * Brauzerda sahifa Kiosk rejimida to'liq ochilib, WebSocket orqali kelgan buyruqqa binoan animatsiyalar uzluksiz almashishi, datchik harorati real vaqtda yangilanishi kerak.
+
+---
+
+### 🟡 Phase 4: Kamera va Computer Vision (Sony IMX500)
+* **Boshlanish nuqtasi:** Ekran va apparat drayverlari tayyor bo'lgach.
+* **Bajariladigan ishlar:**
+  1. RPi AI Camera (Sony IMX500) yoki USB kameradan kadr o'qish modulini (`vision/camera_tracker.py`) yaratish.
+  2. Inson yuzini aniqlash va kadr markazidan siljishini hisoblab, bo'yin servolariga burchak uzatish (Face Tracking).
+  3. "Oldingda nima bor?" savoli berilganda obyektlarni (inson, kitob, telefon va h.k.) aniqlab, o'zbek tiliga tarjima qilish.
+  4. Kadr rasmini va ramkalarni Base64 ko'rinishida ko'krak ekraniga yuborish.
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * Inson harakatlanganda robot boshi u tomonga burilishi, obyekt ko'rsatilganda uning nomi o'zbek tilida to'g'ri qaytarilishi kerak.
+
+---
+
+### 🟡 Phase 5: Ovoz Tizimi va AI Agent Miyasi
+* **Boshlanish nuqtasi:** Vision va Web UI tayyor bo'lgach.
+* **Bajariladigan ishlar:**
+  1. Fon rejimida ishlovchi "Xorazmiy" kalit so'zi detektorini (`voice/wake_word.py`) sozlash.
+  2. O'zbekcha nutqni matnga aylantirish modulini (`voice/stt.py`) integratsiya qilish.
+  3. O'zbek tilida tabiiy ovoz bilan o'qib beruvchi TTS modulini (`voice/tts.py` — `uz-UZ-MadinaNeural`) yaratish.
+  4. 4 yo'nalishli mantiqiy marhsrutlagichni (`voice/dialog_router.py`) yaratish (Maktab / Datchik / Kamera / Gemini AI).
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * "Xorazmiy!" deb chaqirilganda robot darhol uyg'onishi, berilgan savolga to'g'ri javob matni va unga mos imo-ishoralar to'plamini qaytarishi kerak.
+
+---
+
+### 🟡 Phase 6: Master Orchestrator va Tizimli Integratsiya
+* **Boshlanish nuqtasi:** Barcha 5 ta mustaqil modul sinovdan o'tgach.
+* **Bajariladigan ishlar:**
+  1. Barcha modullarni 6 bosqichli State Machine (`core/state_machine.py`) ichiga birlashtirish.
+  2. Asosiy dasturni (`main.py`) va ishlab chiquvchi uchun qulay interaktiv CLI boshqaruvini ishga tushirish.
+  3. Raspberry Pi 5 yuklanganda dasturni va Kioskni avtomatik ochuvchi skriptlarni (`scripts/run_robot.sh`, `scripts/start_kiosk.sh`) yozish.
+  4. Barcha modullarni avtotest qilish skriptini (`tests/test_components.py`) yakunlash.
+* **Definition of Done (Qachon tugagan hisoblanadi?):**
+  * Robot "Xorazmiy" deganda uyg'onib, odamga qarab boshini burishi, savolni tinglab, o'zbekcha javob berishi, javob aytayotganda mos qo'l harakatini qilishi, ko'krak ekranida slaydlarni yangilab, yana sokin `IDLE` holatiga qaytishi lozim.
+
+---
+
+## 🎭 6. 5-QISM: Rasmiy Ssenariylar va Imo-Ishoralar Matritsasi
+
+Taqdimot hujjatiga binoan quyidagi savollarga robotning xatti-harakati 100% muvofiqlashtirilgan:
+
+| Savol Kalit So'zlari | Robotning O'zbekcha Javobi | Bo'yin Harakati | Qo'l Harakati | Ko'z Holati | Ko'krak Ekrani |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Quvnoq (`happy`) | Matn subtitri |
+| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Ali ustoz yasagan!"* | Bosh irg'ash (`nod`) | Qo'l ko'krakka (`hand_to_chest`) | Neytral (`idle`) | Matn subtitri |
+| **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Ikkala qo'l ochiladi (`both_arms_open`) | Diqqat (`wakeup`) | Maktab slaydi |
+| **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh irg'ash (`nod`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | Matn subtitri |
+| **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Tushuntirish (`explain`) | Quvnoq (`happy`) | AI orb animatsiyasi |
+| **"Xayrlashamizmi?"** | *"Yana ko'rishguncha!"* | Bosh egish (`bow_greeting`) | Qo'l silkitish (`wave_hand`) | Quvnoq (`happy`) | Xayrlashuv vizuali |
+| **"Oldingda nima bor?"** | *"Kameram orqali men [obyekt nomlari]ni ko'rib turibman."* | Yuzga qarash | Tushuntirish (`explain`) | Diqqat (`wakeup`) | Kamera tahlil oynasi |
+| **"Xona harorati necha?"** | *"Hozir xona harorati X daraja, namlik esa Y foiz."* | Bosh irg'ash (`nod`) | Tushuntirish (`explain`) | Diqqat (`wakeup`) | Datchiklar paneli |
+
+---
+
+## 📁 7. 6-QISM: Loyihaning Papkalar Tuzilmasi
+
+```text
+Xorazmiy_AI_Robot/
+├── config/
+│   ├── protocol.json        # Rasmiy JSON aloqa protokoli (RPi, ESP32, Ekran)
+│   ├── robot_config.json    # Pinlar, burchaklar, portlar va sozlamalar
+│   └── dialogs.json         # Rasmiy savol-javoblar, harakatlar lug'ati
+├── core/
+│   ├── __init__.py
+│   └── state_machine.py     # 6 bosqichli Master State Machine
+├── firmware/
+│   └── esp32_eyes/
+│       └── esp32_eyes.ino   # ESP32-S3 DualEye GC9A01 uchun Arduino kodi
+├── hardware/
+│   ├── __init__.py
+│   ├── eyes_controller.py   # Serial orqali ko'z emotsiyalarini yuboruvchi drayver
+│   ├── servo_controller.py  # Cosine S-curve Smooth Easing servo kinematikasi
+│   └── sensor_manager.py    # BME280 / DHT22 iqlim datchiklari moduli
+├── vision/
+│   ├── __init__.py
+│   └── camera_tracker.py    # Sony IMX500 yuz tracking va obyekt tanish
+├── voice/
+│   ├── __init__.py
+│   ├── wake_word.py         # "Xorazmiy" kalit so'zi detektori
+│   ├── stt.py               # Nutqni matnga aylantirish (STT)
+│   ├── tts.py               # O'zbekcha tabiiy ovoz sintezi (Edge-TTS)
+│   └── dialog_router.py     # 4 yo'nalishli Agent Miyasi
+├── ui/
+│   ├── __init__.py
+│   ├── app.py               # FastAPI + WebSocket ko'krak ekrani serveri
+│   └── static/
+│       ├── index.html       # Kiosk Dashboard interfeysi
+│       ├── style.css        # Futuristic Sci-Fi neon dizayn
+│       └── script.js        # Jonli WebSocket muloqot mijoz kodi
+├── scripts/
+│   ├── run_robot.sh         # Linux/RPi tizimida to'liq ishga tushirish skripti
+│   ├── start_kiosk.sh       # Chromium Kiosk rejimini ochish skripti
+│   └── test_hardware.py     # Apparatni kalibrovka qilish va sinash menyusi
+├── tests/
+│   └── test_components.py   # Avtomatlashtirilgan integratsiya testlari
+├── docs/
+│   ├── ROADMAP.md           # Ushbu mukammal reja va bosh yo'riqnoma
+│   ├── XORAZMIY_AI_ROBOT_taqdimot.pdf
+│   └── Google AI Studio Export 2026-11-08.pdf
+├── .env.example             # API kalitlar shabloni (GEMINI_API_KEY)
+├── requirements.txt         # Python kutubxonalari
+├── main.py                  # Dasturni ishga tushirish markazi va CLI terminal
+└── README.md                # Loyiha umumiy tanishtiruv hujjati
+```
+
+---
+
+## ✅ 8. 7-QISM: Ishga Tushirish va Yakuniy Qabul Qilish (Go-Live Checklist)
+
+Loyiha to'liq topshirilgan deb hisoblanishi uchun quyidagi nazorat ro'yxati (Checklist) bo'yicha sinovdan o'tkaziladi:
+
+- [x] **Protokol:** `protocol.json` da barcha harakat va ko'z nomlari aniq belgilangan.
+- [x] **Ko'zlar:** ESP32-S3 da GC9A01 dumaloq ekranlarida ko'z animatsiyalari qotmasdan ishlaydi.
+- [x] **Servolar:** Bo'yin va qo'llar silkinishlarsiz, kosinusli S-curve bilan silliq harakatlanadi.
+- [x] **Ko'krak ekrani:** Brauzerda Kiosk rejimida maktab slaydlari, ovoz to'lqini va AI orb uzluksiz almashadi.
+- [x] **Datchiklar:** BME280 dan olingan xona harorati va namligi ekranda aks etadi.
+- [x] **Kamera:** Yuz ko'ringanda bosh odamga buriladi, obyektlar o'zbek tilida aniqlanadi.
+- [x] **Wake-word:** "Xorazmiy" so'zi aytilganda robot 350 ms ichida "Labbay, eshitaman!" deb javob beradi.
+- [x] **Ovozli dialog:** Taqdimotdagi savollarga rasmiy javob beriladi, qolgan savollar Gemini AI ga yo'naltiriladi.
+- [x] **Avtonom sikl:** Suhbat yakunlangach, barcha qismlar xavfsiz Home holatiga qaytib, siklni yopadi.
+

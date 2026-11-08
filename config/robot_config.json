@@ -1,0 +1,72 @@
+{
+  "robot_identity": {
+    "name": "XORAZMIY AI ROBOT",
+    "creator": "Ali ustoz",
+    "institution": "Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab",
+    "location": "Urganch, Xorazm, O'zbekiston",
+    "wake_words": ["xorazmiy", "xarazmiy", "harazmiy", "horazmiy"],
+    "wake_reply": "Labbay, eshitaman!"
+  },
+  "hardware": {
+    "esp32_eyes_port": "/dev/ttyUSB0",
+    "esp32_eyes_baudrate": 115200,
+    "servo_driver_type": "PCA9685",
+    "pca9685_i2c_bus": 1,
+    "pca9685_i2c_address": "0x40",
+    "pca9685_frequency": 50,
+    "camera_type": "rpi_ai_camera_imx500",
+    "camera_resolution": [640, 480],
+    "sensors": {
+      "bme280_enabled": true,
+      "bme280_i2c_address": "0x76",
+      "simulation_fallback": true
+    }
+  },
+  "servo_channels": {
+    "neck_pan": 0,
+    "neck_tilt": 1,
+    "right_shoulder": 2,
+    "right_elbow": 3,
+    "right_gripper": 4,
+    "left_shoulder": 5,
+    "left_elbow": 6,
+    "left_gripper": 7
+  },
+  "servo_limits": {
+    "neck_pan": {"min": 20, "max": 160, "home": 90},
+    "neck_tilt": {"min": 40, "max": 140, "home": 90},
+    "right_shoulder": {"min": 0, "max": 180, "home": 0},
+    "right_elbow": {"min": 0, "max": 150, "home": 0},
+    "right_gripper": {"min": 0, "max": 90, "home": 0},
+    "left_shoulder": {"min": 0, "max": 180, "home": 0},
+    "left_elbow": {"min": 0, "max": 150, "home": 0},
+    "left_gripper": {"min": 0, "max": 90, "home": 0}
+  },
+  "voice": {
+    "wake_word_engine": "openwakeword",
+    "wake_word_threshold": 0.6,
+    "stt_engine": "groq_whisper",
+    "stt_fallback": "google",
+    "stt_language": "uz",
+    "listen_timeout_seconds": 6.0,
+    "silence_threshold_seconds": 1.5,
+    "tts_engine": "edge_tts",
+    "tts_voice": "uz-UZ-SardorNeural",
+    "tts_rate": "+0%",
+    "tts_pitch": "+0Hz"
+  },
+  "ai": {
+    "provider": "groq",
+    "llm_model": "llama-3.3-70b-versatile",
+    "stt_model": "whisper-large-v3-turbo",
+    "vision_model": "llama-3.2-11b-vision-preview",
+    "max_tokens": 150,
+    "temperature": 0.6
+  },
+  "screen_server": {
+    "host": "0.0.0.0",
+    "port": 8080,
+    "auto_launch_kiosk": true
+  }
+}
+

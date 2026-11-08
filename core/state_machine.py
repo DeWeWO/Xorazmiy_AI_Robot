@@ -1,0 +1,256 @@
+import asyncio
+import logging
+import threading
+import time
+from typing import Optional
+
+from hardware.eyes_controller import EyesController
+from hardware.sensor_manager import SensorManager
+from hardware.servo_controller import ServoController
+from ui.app import manager as screen_manager
+from vision.camera_tracker import CameraTracker
+from voice.dialog_router import DialogRouter
+from voice.stt import SpeechToText
+from voice.tts import TTSManager
+from voice.wake_word import WakeWordDetector
+
+logger = logging.getLogger("RobotStateMachine")
+
+
+class RobotStateMachine:
+    """XORAZMIY AI ROBOT - 6 Bosqichli Asosiy Holatlar Mashinasi (Master
+
+    Orchestrator).
+    """
+
+    def __init__(self):
+        logger.info("Xorazmiy AI Robot tizimlari initsializatsiya qilinmoqda...")
+
+        # Apparat qismlari
+        self.eyes = EyesController()
+        self.servos = ServoController()
+        self.sensors = SensorManager()
+        self.camera = CameraTracker()
+
+        # Ovoz va AI qismlari
+        self.tts = TTSManager()
+        self.stt = SpeechToText()
+        self.router = DialogRouter(
+            sensor_manager=self.sensors, camera_tracker=self.camera
+        )
+
+        # Wake word
+        self.wake_detector = WakeWordDetector(
+            on_wake_callback=self._on_wake_detected
+        )
+
+        self.current_state = "IDLE"
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._is_running = False
+
+    def _broadcast_ui_sync(
+        self,
+        state: str,
+        screen_mode: str,
+        payload: dict = None,
+        sensors: dict = None,
+    ):
+        """Web UI ekraniga holatni xavfsiz uzatish."""
+        if self._loop and self._loop.is_running():
+            msg = {
+                "state": state,
+                "screen_mode": screen_mode,
+                "payload": payload or {},
+                "sensors": sensors or self.sensors.read_data(),
+            }
+            asyncio.run_coroutine_threadsafe(
+                screen_manager.broadcast(msg), self._loop
+            )
+
+    def _on_wake_detected(self):
+        """Wake word aniqlanganda chaqiriladi."""
+        if self.current_state == "IDLE":
+            logger.info(">>> UYG'ONISH KOD SO'ZI QABUL QILINDI! <<<")
+            threading.Thread(target=self._run_interaction_cycle, daemon=True).start()
+
+    def _run_interaction_cycle(self):
+        """To'liq 6 qadamli muloqot zanjirini bajarish."""
+        try:
+            # 2-QADAM: WAKE UP (Uyg'onish)
+            self.current_state = "WAKEUP"
+            logger.info("=== [2-QADAM: WAKEUP] ===")
+            self.eyes.set_emotion("wakeup")
+
+            # Yuzni qidirish va boshni burish
+            face_offset = self.camera.detect_face_offset()
+            if face_offset:
+                off_x, off_y = face_offset
+                pan_angle = 90 - int(off_x * 45)
+                tilt_angle = 90 + int(off_y * 20)
+                self.servos.move_to_angles_smooth(
+                    {"neck_pan": pan_angle, "neck_tilt": tilt_angle},
+                    duration_ms=600,
+                )
+
+            self._broadcast_ui_sync(
+                state="UYG'ONISH (WAKEUP)",
+                screen_mode="wake_active",
+                payload={"text": "Labbay, eshitaman!"},
+            )
+
+            # Ovozli salom
+            self.tts.speak("Labbay, eshitaman!", wait_complete=True)
+
+            # 3-QADAM: LISTEN (Savolni tinglash)
+            self.current_state = "LISTEN"
+            logger.info("=== [3-QADAM: LISTEN] ===")
+            self.eyes.set_emotion("listen")
+            self._broadcast_ui_sync(
+                state="TINGLASH (LISTEN)", screen_mode="listening"
+            )
+
+            user_text = self.stt.record_and_transcribe()
+
+            if not user_text:
+                logger.info(
+                    "Hech qanday gap eshitilmadi. Kutish rejimiga qaytiladi."
+                )
+                self._finish_and_return_to_idle()
+                return
+
+            # 4-QADAM: THINK & ROUTE (O'ylash va Marshrutlash)
+            self.current_state = "THINK"
+            logger.info(f"=== [4-QADAM: THINK & ROUTE] - «{user_text}» ===")
+            self.eyes.set_emotion("think")
+            self._broadcast_ui_sync(
+                state="O'YLASH (THINK)", screen_mode="thinking"
+            )
+
+            # Qaror qabul qilish (Router)
+            decision = self.router.route(user_text)
+
+            # 5-QADAM: ACT & SPEAK (Bajarish va Gapirish - Sinxron)
+            self.current_state = "ACT_SPEAK"
+            logger.info(
+                f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ==="
+            )
+
+            # Ko'z va bosh holati
+            self.eyes.set_emotion(decision.get("eye", "happy"))
+            if decision.get("head") == "nod":
+                self.servos.execute_gesture("nod", wait_complete=False)
+            elif decision.get("head") == "tilt_curious":
+                self.servos.execute_gesture("tilt_curious", wait_complete=False)
+
+            # Qo'l harakatini asinxron boshlash
+            gesture_name = decision.get("gesture", "hand_to_chest")
+            self.servos.execute_gesture(gesture_name, wait_complete=False)
+
+            # Ko'krak ekranini yangilash
+            screen_mode = decision.get("screen_mode", "speaking")
+            payload = {
+                "text": decision["response_text"],
+                "image_base64": decision.get("extra_data", {}).get(
+                    "image_base64"
+                ),
+                "detected_objects": decision.get("extra_data", {}).get(
+                    "detected_objects"
+                ),
+            }
+            self._broadcast_ui_sync(
+                state="GAPIRMOQDA (SPEAKING)",
+                screen_mode=screen_mode,
+                payload=payload,
+            )
+
+            # TTS orqali gapirish (to'liq tugaguncha kutadi)
+            self.tts.speak(decision["response_text"], wait_complete=True)
+
+            # Harakatlar to'liq yakunlanishi uchun qisqa pauza
+            time.sleep(0.8)
+
+            # 6-QADAM: FINISH & IDLE
+            self._finish_and_return_to_idle()
+
+        except Exception as e:
+            logger.error(f"Muloqot siklida kutilmagan xato: {e}", exc_info=True)
+            self._finish_and_return_to_idle()
+
+    def ask_question_direct(self, user_text: str):
+        """To'g'ridan-to'g'ri (Web UI yoki CLI orqali) savol berish funksiyasi."""
+        try:
+            # 4-QADAM: THINK & ROUTE
+            self.current_state = "THINK"
+            logger.info(f"=== [4-QADAM: THINK & ROUTE (Direct)] - «{user_text}» ===")
+            self.eyes.set_emotion("think")
+            self._broadcast_ui_sync(state="O'YLASH (THINK)", screen_mode="thinking")
+
+            decision = self.router.route(user_text)
+
+            # 5-QADAM: ACT & SPEAK
+            self.current_state = "ACT_SPEAK"
+            logger.info(f"=== [5-QADAM: ACT & SPEAK] Javob: «{decision['response_text']}» ===")
+
+            self.eyes.set_emotion(decision.get("eye", "happy"))
+            if decision.get("head") == "nod":
+                self.servos.execute_gesture("nod", wait_complete=False)
+            elif decision.get("head") == "tilt_curious":
+                self.servos.execute_gesture("tilt_curious", wait_complete=False)
+
+            gesture_name = decision.get("gesture", "hand_to_chest")
+            self.servos.execute_gesture(gesture_name, wait_complete=False)
+
+            screen_mode = decision.get("screen_mode", "speaking")
+            payload = {
+                "text": decision["response_text"],
+                "image_base64": decision.get("extra_data", {}).get("image_base64"),
+                "detected_objects": decision.get("extra_data", {}).get("detected_objects"),
+            }
+            self._broadcast_ui_sync(
+                state="GAPIRMOQDA (SPEAKING)",
+                screen_mode=screen_mode,
+                payload=payload,
+            )
+
+            self.tts.speak(decision["response_text"], wait_complete=True)
+            time.sleep(0.8)
+            self._finish_and_return_to_idle()
+
+        except Exception as e:
+            logger.error(f"To'g'ridan-to'g'ri savol siklida xato: {e}", exc_info=True)
+            self._finish_and_return_to_idle()
+
+    def _finish_and_return_to_idle(self):
+        """6-QADAM: FINISH (Ishni yakunlash va xavfsiz IDLE holatga o'tish)."""
+        self.current_state = "FINISH"
+        logger.info("=== [6-QADAM: FINISH] ===")
+
+        # Servolar xavfsiz joyga
+        self.servos.home(duration_ms=800)
+        self.eyes.set_emotion("idle")
+
+        # 2 soniyadan so'ng ekranni prezentatsiyaga qaytarish
+        time.sleep(1.5)
+
+        self.current_state = "IDLE"
+        logger.info("=== [1-QADAM: IDLE - KUTISH REJIMI] ===")
+        self._broadcast_ui_sync(
+            state="KUTISH (IDLE)",
+            screen_mode="idle_presentation",
+            sensors=self.sensors.read_data(),
+        )
+
+    def start(self, loop: asyncio.AbstractEventLoop):
+        """Butun tizimni ishga tushirish."""
+        self._loop = loop
+        self._is_running = True
+        logger.info("Xorazmiy AI Robot ishga tushdi!")
+        self.servos.home(duration_ms=800)
+        self.eyes.set_emotion("idle")
+        self.wake_detector.start_listening()
+        self._broadcast_ui_sync(
+            state="KUTISH (IDLE)",
+            screen_mode="idle_presentation",
+            sensors=self.sensors.read_data(),
+        )
+

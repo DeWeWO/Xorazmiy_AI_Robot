@@ -1,0 +1,2142 @@
+{
+  "$schema": "https://github.com/chat-exporter-ai-studio/schema/v2",
+  "exportedAt": "2026-11-08T08:19:32.862Z",
+  "exporterVersion": "2.2.0",
+  "metadata": {
+    "chatTitle": null,
+    "model": "Gemini",
+    "source": "https://aistudio.google.com/prompts/1AzJmPjMqxG4s_td-ydLaNCE4b4VVhEFZ",
+    "extractionSource": "dom"
+  },
+  "systemInstruction": null,
+  "stats": {
+    "totalTurns": 13,
+    "userTurns": 9,
+    "modelTurns": 4,
+    "totalCodeBlocks": 1,
+    "totalTables": 3,
+    "totalLists": 12,
+    "totalHeadings": 15,
+    "approximateTotalWords": 2571
+  },
+  "conversation": [
+    {
+      "index": 0,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 2
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "downloadfullscreenPreview unavailable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 4
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "docs progress_activity 5,631 tokens"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 2
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "downloadfullscreenPreview unavailable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 2
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "downloadfullscreenPreview unavailable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 81
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Ushbu humanoid robotni raspberry pi 5 ichida qollarini qisqichini boshini qimirlatadigan, kamera orqali imkon qdar object larni taniydigan va bulardan tashqari pdf fayl ichidagi vazifalarni bajarish holtiga keltirish vazifamiz bor. Bitta no robotni oyoqi harakat hozrcha bizda emas u boshqa taizimda.\nMenga ozbekiston urgach sharoitida ushu robotni dasturini yozish kerakli qoshimcha kompanenetalari bn ishni hard muhandislar qiladi men gaqatgina soft qismini ishga tayyor holatigacha qurish kerak boladigan vazifam bor. Bu ish uchun ozbekiston urganch hududidan kelib chiqib real narx aytishga yordamlash"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "role": "model",
+      "displayRole": "Gemini",
+      "stats": {
+        "paragraphCount": 7,
+        "headingCount": 7,
+        "codeBlockCount": 0,
+        "listCount": 5,
+        "tableCount": 1,
+        "blockquoteCount": 0,
+        "totalBlocks": 24,
+        "approximateWordCount": 877
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Loyihangiz bilan tanishib chiqdim. Rasmlar va PDF hujjatdan ko‘rinib turibdiki, bu oddiy \"tayyor kodni yozib berish\" emas, balki "
+            },
+            {
+              "type": "bold",
+              "text": "Embedded (ESP32-S3) + Computer Vision + AI/Voice (O‘zbek tilida) + Robototexnika integratsiyasi"
+            },
+            {
+              "type": "text",
+              "text": " bo‘lgan to‘laqonli kompleks tizimdir."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Urganch (Xorazm) sharoitida va mijozning kimligini (PDFga ko‘ra Muhammad al-Xorazmiy maktabi o‘quvchisi/ustozi — ya’ni ta’lim yoki ko‘rgazma loyihasi) hisobga olgan holda, quyida ish hajmi tahlili va "
+            },
+            {
+              "type": "bold",
+              "text": "real narxlar smetasini"
+            },
+            {
+              "type": "text",
+              "text": " keltiraman."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "1. Siz qilishingiz kerak bo‘lgan ishlarning texnik tahlili (Nimalar kiradi?)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "1. Siz qilishingiz kerak bo‘lgan ishlarning texnik tahlili (Nimalar kiradi?)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Mijozga narx aytishdan oldin ishni qismlarga bo‘lib ko‘rsatsangiz, narx nima uchun shunday ekanligini tushunadi:"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "itemCount": 4,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "ESP32-S3 qismi (Mikrokontroller dasturi):Ko‘z animatsiyalari (GC9A01 TFT ekranlar):"
+              },
+              {
+                "type": "text",
+                "text": " Oddiy turish, pirpirash, suhbatdoshga qarash, o‘ylash (yuqoriga qarash), xursand bo‘lish holatlarini ravon chizish."
+              },
+              {
+                "type": "bold",
+                "text": "Servo motorlar boshqaruvi:"
+              },
+              {
+                "type": "text",
+                "text": " Bo‘yin (2 ta), ikki qo‘l va qisqichlar (taxminan 6–8 ta servo). PDFda aytilganidek, \"harakatlar muloyim, sekin va xavfsiz\" bo‘lishi uchun servolarga "
+              },
+              {
+                "type": "bold",
+                "text": "Smooth/Easing algoritmi"
+              },
+              {
+                "type": "text",
+                "text": " yozish shart (aks holda robot silkinib, plastik korpusini sindirib yuboradi)."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Raspberry Pi 5 — Ovoz va AI qismi (O‘zbek tilida):Wake-word (Uyg‘otish so‘zi):"
+              },
+              {
+                "type": "text",
+                "text": " Mikrofondan doimiy eshitib, "
+              },
+              {
+                "type": "bold",
+                "text": "\"Xorazmiy\""
+              },
+              {
+                "type": "text",
+                "text": " so‘zini ushlash (Porcupine, OpenWakeWord yoki Vosk orqali)."
+              },
+              {
+                "type": "bold",
+                "text": "STT va TTS (O‘zbek tili):"
+              },
+              {
+                "type": "text",
+                "text": " O‘zbekcha nutqni matnga aylantirish va javobni o‘zbek tilida chiroyli ovozda o‘qib berish (Edge-TTS, MohirAI, KotibAI yoki OpenAI API)."
+              },
+              {
+                "type": "bold",
+                "text": "Suhbat va Ssenariy (Dialog Manager):"
+              },
+              {
+                "type": "text",
+                "text": " PDF 4 va 8-betlardagi maxsus savollarga (\"Seni kim yasagan?\", \"Qayerda yasalgansan?\") aniq tayyor javob va ularga mos harakatlarni bog‘lash + boshqa savollarga AI (ChatGPT/Gemini) orqali javob berish."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Computer Vision (Kamera bilan ishlash):"
+              },
+              {
+                "type": "text",
+                "text": "3-rasmda stol ustida "
+              },
+              {
+                "type": "bold",
+                "text": "Raspberry Pi AI Camera (Sony IMX500)"
+              },
+              {
+                "type": "text",
+                "text": " qutisi ko‘rinib turibdi. Bu juda yaxshi kamera.Vazifa: Odam yuzini aniqlash (robot gapirayotgan odamga boshini va ko‘zini burishi uchun) hamda bazaviy obyektlarni (masalan, kitob, telefon, stakan va h.k.) tanish (YOLO / MobileNet orqali)."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Sinxronizatsiya (State Machine):"
+              },
+              {
+                "type": "text",
+                "text": "Raspberry Pi 5 va ESP32-S3 o‘rtasida UART/Serial aloqa o‘rnatish. Ovoz, ko‘z, bosh va qo‘l harakatlarini bir vaqtda (asinxron) bog‘lash."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "2. Urganch sharoiti uchun REAL NARXLAR (3 xil variantda)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "2. Urganch sharoiti uchun REAL NARXLAR (3 xil variantda)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Ushbu ishni toza yozib, "
+            },
+            {
+              "type": "bold",
+              "text": "temirda (robotning o‘zida) test qilib, sozlab topshirish"
+            },
+            {
+              "type": "text",
+              "text": " uchun sizdan o‘rtacha "
+            },
+            {
+              "type": "bold",
+              "text": "2 haftadan 4 haftagacha"
+            },
+            {
+              "type": "text",
+              "text": " vaqt ketadi (chunki hardchilar yig‘gan servolarni kalibrovka qilishga ko‘p vaqt ketadi)."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "text": "🟢 1-variant: Minimal (Talaba / Maktab loyihasi uchun \"Do‘stona\" narx)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "🟢 1-variant: Minimal (Talaba / Maktab loyihasi uchun \"Do‘stona\" narx)"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 4,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Narxi:"
+              },
+              {
+                "type": "text",
+                "text": " "
+              },
+              {
+                "type": "bold",
+                "text": "$400 – $550"
+              },
+              {
+                "type": "text",
+                "text": " (taxminan 5 000 000 – 7 000 000 so‘m)"
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qachon bu narx aytiladi:"
+              },
+              {
+                "type": "text",
+                "text": " Agar mijoz maktab o‘quvchisi yoki o‘qituvchisi bo‘lib, o‘z yonidan (yoki kichik maktab fondidan) pul to‘layotgan bo‘lsa."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qanday qilinadi:"
+              },
+              {
+                "type": "text",
+                "text": " Barcha narsada tayyor kutubxonalar va tayyor API’lar (Edge-TTS, tayyor YOLO modeli, tayyor GC9A01 ko‘z kutubxonasi) ishlatiladi. Kod tez yoziladi, faqat eng asosiy ssenariylar kiritiladi."
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "text": "Eslatma: $400 dan kamiga rozi bo‘lmang, chunki servolar va ovozni sinxronlashning o‘zi asab va vaqtingizni oladi."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "text": "🟡 2-variant: Optimal (Urganch bozori uchun eng to‘g‘ri va adolatli narx) — TAVSIYA ETILADI",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "🟡 2-variant: Optimal (Urganch bozori uchun eng to‘g‘ri va adolatli narx) — "
+            },
+            {
+              "type": "bold",
+              "text": "TAVSIYA ETILADI"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 3,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Narxi:"
+              },
+              {
+                "type": "text",
+                "text": " "
+              },
+              {
+                "type": "bold",
+                "text": "$700 – $1,000"
+              },
+              {
+                "type": "text",
+                "text": " (taxminan 9 000 000 – 13 000 000 so‘m)"
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qachon bu narx aytiladi:"
+              },
+              {
+                "type": "text",
+                "text": " Agar loyiha maktab ma’muriyati, homiylar yoki tanlov granti (\"Raqamli avlod\", \"President Tech Award\" va h.k.) tomonidan moliyalashtirilayotgan bo‘lsa."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Nima uchun bu eng real narx:"
+              },
+              {
+                "type": "text",
+                "text": " Ishni 4 ta bo‘limga bo‘lsak, har bir katta bo‘lim o‘rtacha $200–$\n250 atrofida baholanadi. Bu Xorazm hududida malakali dasturchining 3-4 haftalik mehnati uchun juda adolatli narx."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "text": "🔴 3-variant: Professional / To‘liq yakuniy mahsulot (Toshkent / Korporativ daraja)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "🔴 3-variant: Professional / To‘liq yakuniy mahsulot (Toshkent / Korporativ daraja)"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 2,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Narxi:"
+              },
+              {
+                "type": "text",
+                "text": " "
+              },
+              {
+                "type": "bold",
+                "text": "$1,200 – $1,800"
+              },
+              {
+                "type": "text",
+                "text": " (taxminan 15 000 000 – 23 000 000 so‘m)"
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qachon bu narx aytiladi:"
+              },
+              {
+                "type": "text",
+                "text": " Agar robot doimiy ravishda maktab foyesida 24/7 o‘chmasdan ishlashi, internet uzilganda ham (Offline rejimda) javob bera olishi, ko‘kragidagi ekranda ham maxsus grafik interfeys (UI) bo‘lishi va 1-2 oy texnik qo‘llab-quvvatlash (support) talab qilinsa."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "3. Mijozga ko‘rsatish uchun tayyor Smeta (Narxni asoslab berish)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "3. Mijozga ko‘rsatish uchun tayyor Smeta (Narxni asoslab berish)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Mijozga bitta umumiy raqam aytgandan ko‘ra, quyidagicha bo‘lib ko‘rsatsangiz, savdolashish oson bo‘ladi (Optimal variant misolida):"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "columnCount": 5,
+          "rowCount": 6,
+          "headers": [],
+          "rows": [
+            [
+              [
+                {
+                  "type": "text",
+                  "text": "№"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Bajariladigan ish qismi"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Vazifalar"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Narxi ($)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Narxi (so‘mda)"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "1"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "ESP32-S3 (Ko‘z va Servolar)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "GC9A01 ko‘z animatsiyalari (4 xil emotsiya) + Bo‘yin, qo‘llar va qisqichlar uchun ravon harakat (kinematika) kodlari"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "$200"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~2.6 mln so‘m"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "2"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Ovozli AI va Dialog (RPi 5)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "\"Xorazmiy\" kalit so‘zi, O‘zbekcha STT/TTS, PDFdagi maxsus dialoglar va AI integratsiyasi"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "$250"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~3.2 mln so‘m"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "3"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Kamera va Computer Vision"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Suhbatdoshni tanish (yuzga qarab boshni burish) va obyektlarni tanib aytib berish"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "$200"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~2.6 mln so‘m"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "4"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Integratsiya va Kalibrovka"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "RPi 5 va ESP32-S3 ni bog‘lash, ovozga mos qo‘l/bosh harakatlari ssenariysi va robotda jonli test qilish"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "$150"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~1.9 mln so‘m"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "JAMI:"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "To‘liq ishchi dasturiy ta’minot"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "$800"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "~10.3 mln so‘m"
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "(Agar mijoz \"qimmat\" desa, masalan, Kamera orqali murakkab obyektlarni tanishni soddalashtirib yoki ba’zi qo‘shimcha funksiyalarni qisqartirib, $600–$\n650 atrofida to‘xtashingiz mumkin)."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "4. Ishni boshlashdan oldin ALBATTA kelishib olish kerak bo‘lgan 4 ta muhim nuqta (Maslahat)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "4. Ishni boshlashdan oldin ALBATTA kelishib olish kerak bo‘lgan 4 ta muhim nuqta (Maslahat)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Robototexnikada dasturchilar ko‘pincha \"Hard\" (temir/elektronika) muammolari sababli zarar ko‘rishadi. Shuning uchun ishni olishdan oldin quyidagilarni shart qilib qo‘ying:"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "itemCount": 4,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Ko‘krakdagi ekran masalasi:"
+              },
+              {
+                "type": "text",
+                "text": " 3-rasmda robotning ko‘kragida to‘rtburchak ekran o‘rnatilganini ko‘rdim, lekin PDF faylda u haqida hech narsa yozilmagan. "
+              },
+              {
+                "type": "bold",
+                "text": "So‘rab oling:"
+              },
+              {
+                "type": "text",
+                "text": " u ekranda ham biror narsa (prezentatsiya, matn, video) chiqishi kerakmi? Agar kerak bo‘lsa, unga alohida "
+              },
+              {
+                "type": "bold",
+                "text": "+ "
+              },
+              {
+                "type": "text",
+                "text": "$100–$"
+              },
+              {
+                "type": "bold",
+                "text": "\n150"
+              },
+              {
+                "type": "text",
+                "text": " qo‘shing."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Pullik API xarajatlari:"
+              },
+              {
+                "type": "text",
+                "text": " O‘zbek tilini sifatli tushunish (STT) va gapirish (TTS) hamda OpenAI uchun internet va pullik API (masalan, MohirAI yoki OpenAI tokenlari) ishlatilsa, "
+              },
+              {
+                "type": "bold",
+                "text": "API to‘lovlarini mijozning o‘zi qoplashini"
+              },
+              {
+                "type": "text",
+                "text": " oldindan ayting."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Elektr va Tok (GND) muammosi:"
+              },
+              {
+                "type": "text",
+                "text": " PDFning 9-betida to‘g‘ri yozilgan: servolarga alohida kuchli quvvat kerak. Agar hardchilar quvvatni noto‘g‘ri ulasa, qo‘l qimirlaganda ESP32 o‘chib-yonib qolaveradi yoki servolar qaltiraydi. \"Tok yetishmasligi va mexanik qotib qolishlarni hardchilar tuzatib beradi\" deb oldindan kelishib oling."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Avans (Oldindan to‘lov):"
+              },
+              {
+                "type": "text",
+                "text": " Kamida "
+              },
+              {
+                "type": "bold",
+                "text": "30%–40% avans"
+              },
+              {
+                "type": "text",
+                "text": " oling. Qolganini bosqichma-bosqich (masalan, ovoz va ko‘z bitganda 30%, qo‘llar va kamera to‘liq robotga ulanib topshirilganda 30%) olishga kelishing."
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 86
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Okay, men minimal narxni aytishni oylayapman. Bir narsani aniq inobatga oldingmi robotni faqatgina beldan yuqori qismini ishlatamiz, oyoq qismi va harakatlanish qismlarini ozimiz quramiz deya takidlashgan, aytishicha boshidagi kozlar uchun ham allaqachon kodlari yozilgan, men qiladigan ish rpi 5 ichiga ai bn muloqot qismini qoshish servo lar bn kalibrovka ovozli asistant va komputer vision, bilishimcha kokragidagi displayda ham nimadir boladi balki komuter vision orqali aniqlagan narsasi haqida malumot shu yerda korinar boshqa vaqtda prezintatsiya yoki biror dinamic harakat tasvirlanadi. Shularni ham inobatga olib qayta baholashda yordamlash"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "role": "model",
+      "displayRole": "Gemini",
+      "stats": {
+        "paragraphCount": 5,
+        "headingCount": 3,
+        "codeBlockCount": 0,
+        "listCount": 3,
+        "tableCount": 1,
+        "blockquoteCount": 0,
+        "totalBlocks": 15,
+        "approximateWordCount": 503
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Ha, avvalgi hisob-kitobda ham "
+            },
+            {
+              "type": "bold",
+              "text": "oyoq va yurish qismini butunlay chiqarib tashlagan edim"
+            },
+            {
+              "type": "text",
+              "text": " (agar yurish va navigatsiya ham bo‘lganida, u alohida ROS2 tizim bo‘lib, narxi kamida + $600–$\n800 ga oshib ketardi)."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Yangi aytgan ma’lumotlaringiz bo‘yicha balans quyidagicha o‘zgardi:"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 2,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Kamaydi (-):"
+              },
+              {
+                "type": "text",
+                "text": " Ko‘zlarning (GC9A01) tayyor kodi borligi ishingizni yengillashtiradi (siz faqat RPi 5 dan \"hozir o‘ylash rejimiga o‘t\", \"hozir xursand bo‘l\" deb buyruq jo‘natasiz xolos)."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qo‘shildi (+):"
+              },
+              {
+                "type": "text",
+                "text": " Ko‘krakdagi displey (Ekran). Bu ekranda prezentatsiya aylanishi va kamera ko‘rib turgan narsani (Computer Vision natijasini) ekranga chiqarib ko‘rsatish — bu alohida grafik interfeys (GUI) yozish degani."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Demak, ko‘z kodi tayyor bo‘lgani bilan, ko‘krak ekrani qo‘shilgani hisobiga "
+            },
+            {
+              "type": "bold",
+              "text": "ish hajmi deyarli bir xil qoldi"
+            },
+            {
+              "type": "text",
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Agar siz mijozni qochirmaslik va Urganch sharoitida "
+            },
+            {
+              "type": "bold",
+              "text": "Minimal (lekin o‘zingiz ham kuyib qolmaydigan)"
+            },
+            {
+              "type": "text",
+              "text": " narx aytmoqchi bo‘lsangiz, quyidagi hisob-kitob eng to‘g‘risi bo‘ladi:"
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "Urganch uchun REAL MINIMAL SMETA (Faqat beldan yuqori qism + Ekran)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Urganch uchun REAL MINIMAL SMETA (Faqat beldan yuqori qism + Ekran)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Mijozga ishni "
+            },
+            {
+              "type": "bold",
+              "text": "so‘mda"
+            },
+            {
+              "type": "text",
+              "text": " aytganingiz qulayroq. Quyidagi jadvalni ko‘rsatib tushuntirishingiz mumkin:"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "columnCount": 4,
+          "rowCount": 6,
+          "headers": [],
+          "rows": [
+            [
+              [
+                {
+                  "type": "text",
+                  "text": "№"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Qilinadigan aniq ishlar (Faqat sizning qismingiz)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Narxi (so‘mda)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Narxi ($)"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "1"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Ovozli AI Assistent (RPi 5):"
+                },
+                {
+                  "type": "text",
+                  "text": " \"Xorazmiy\" kalit so‘zi, O‘zbekcha savol-javob (STT/TTS), PDFdagi maktab dialoglari"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "1 800 000 so‘m"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~$140"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "2"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Servolar kalibrovkasi va harakatlar:"
+                },
+                {
+                  "type": "text",
+                  "text": " Bo‘yin, ikki qo‘l va qisqichlarni gapga moslab silliq qimirlatish + tayyor ko‘z kodiga ulash"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "1 500 000 so‘m"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~$115"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "3"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Kamera (Computer Vision):"
+                },
+                {
+                  "type": "text",
+                  "text": " Odamga qarab boshni burish va obyektlarni tanish (RPi AI Camera orqali)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "1 300 000 so‘m"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~$100"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "4"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Ko‘krak ekrani (Display UI):"
+                },
+                {
+                  "type": "text",
+                  "text": " Bo‘sh vaqtda maktab prezentatsiyasi/animatsiya, kamera ishlaganda aniqlangan obyektni ekranda ko‘rsatish"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "1 000 000 so‘m"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "~$80"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "JAMI:"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "Tayyor holatga keltirib topshirish"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "5 600 000 so‘m"
+                }
+              ],
+              [
+                {
+                  "type": "bold",
+                  "text": "~$435"
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "Savdolashish strategiyasi (Qanday aytasiz?)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Savdolashish strategiyasi (Qanday aytasiz?)"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "itemCount": 3,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Boshlang‘ich aytadigan narxingiz:"
+              },
+              {
+                "type": "text",
+                "text": " "
+              },
+              {
+                "type": "bold",
+                "text": "5 500 000 – 6 000 000 so‘m ($430 – $470)"
+              },
+              {
+                "type": "text",
+                "text": " deb ayting."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Agar \"biroz tushib bering, maktab loyihasi\" deb savdolashsa:"
+              },
+              {
+                "type": "text",
+                "text": " Eng oxirgi tushadigan chegara sifatida "
+              },
+              {
+                "type": "bold",
+                "text": "4 500 000 – 5 000 000 so‘m ($350 – $400)"
+              },
+              {
+                "type": "text",
+                "text": " ga rozi bo‘ling."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Nima uchun 4.5 mln so‘mdan ($350) pastga tushmaslik kerak?"
+              },
+              {
+                "type": "text",
+                "text": "\nChunki bu yerda 4 ta alohida tizim (Ovoz + Kamera + Ekran + Servolar) bir vaqtda qotmasdan ishlashi kerak. Robotning ustida o‘tirib, har bir qo‘l burchagini gradusma-gradus kalibrovka qilishning o‘ziga bir necha kun vaqtingiz ketadi."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "Ishni oson bitirish uchun 2 ta juda muhim texnik maslahat (Tajribadan):",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Ishni oson bitirish uchun 2 ta juda muhim texnik maslahat (Tajribadan):"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "itemCount": 2,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "\"Ko‘zning kodi tayyor\" degan gapga ehtiyot bo‘ling:"
+              },
+              {
+                "type": "text",
+                "text": "\nKo‘pincha hardchilar yoki o‘quvchilar ESP32 da ko‘z animatsiyasini yozganda kod ichida delay(1000) kabi kutish funksiyalarini ishlatib qo‘yishadi. Agar servolar ham, ko‘z ham "
+              },
+              {
+                "type": "bold",
+                "text": "bitta ESP32-S3"
+              },
+              {
+                "type": "text",
+                "text": " ga ulangan bo‘lsa, ko‘z pirpirayotgan paytda servolar qotib qoladi!\nMaslahat: Ulardan so‘rang — ko‘z uchun alohida ESP32 bormi yoki servolar bilan bittadami? Agar bittada bo‘lsa, ularning tayyor kodini baribir o‘zgartirib, asinxron (millis() yoki FreeRTOS bilan) qilib chiqishingizga to‘g‘ri keladi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Ko‘krak ekranini eng oson va chiroyli qilish siri:"
+              },
+              {
+                "type": "text",
+                "text": "\nKo‘krakdagi ekran uchun Python’da murakkab dastur (PyQt/Tkinter) yozib qiynalmang. Eng oson yo‘li — "
+              },
+              {
+                "type": "bold",
+                "text": "HTML/CSS/JS"
+              },
+              {
+                "type": "text",
+                "text": " da bitta chiroyli lokal veb-sahifa qiling va Raspberry Pi 5 da brauzerni "
+              },
+              {
+                "type": "bold",
+                "text": "Kiosk rejimida"
+              },
+              {
+                "type": "text",
+                "text": " (chromium-browser --kiosk) to‘liq ekran qilib ochib qo‘ying. Python (FastAPI yoki Flask) orqali WebSocket bilan ekranga xohlagan vaqtda maktab slaydini, ovoz to‘lqinini yoki kameradan kelayotgan rasmni (obyekt nomi bilan) juda oson va chiroyli animatsiya bilan chiqara olasiz. Vaqtingiz 3 barobar tejaladi!"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 29
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "bu robot uchun kerak boladigan men sanagan yoki rasmini yuborgan barcha kompanentalarni yoz, aniq va qisqa qilib. agar ozgarish bolsa kiritamiz bolmasa arxitektura qurishni boshlaymiz. aniq va qisqa ayt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 2,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 2,
+        "approximateWordCount": 69
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "eye ozgardi, manabu boladi: ESP32-S3 AI Electronic Eye Development Doard DualEye TouchEye 1.28 inch TouchScreen LCD Round Display N16R8 Toy Doll Robot\nyana qoshimcha boladigan boldi, robot havo harorati, undagi namlik kabi qoshimcha parametrlarni ham aniqlashi kerak, bu uchun alohida qoshimcha qurilmalar boladi va displayda shularga mos animatsiyalar bn bolishi kerak. bular bilan muammo bolmaydiku togrimi? keyinchalik ham qoshimcha kampanenta sifatida qoshish mumkin? tog'rimi?"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "aniq va qisqaa javob ber"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "role": "model",
+      "displayRole": "Gemini",
+      "stats": {
+        "paragraphCount": 3,
+        "headingCount": 2,
+        "codeBlockCount": 0,
+        "listCount": 2,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 8,
+        "approximateWordCount": 209
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "bold",
+              "text": "Hech qanday muammo bo‘lmaydi, aksincha — bu o‘zgarishlar ishimizni ancha osonlashtiradi! Keyinchalik ham bemalol qo‘shimcha modul sifatida ulash mumkin."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Qisqa va aniq tahlil:"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "1. Yangi ko‘z: ESP32-S3 DualEye N16R8 (1.28\" TouchScreen)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "1. Yangi ko‘z: ESP32-S3 DualEye N16R8 (1.28\" TouchScreen)"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 3,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Afzalligi:"
+              },
+              {
+                "type": "text",
+                "text": " Bu tayyor zavod platasi (16MB Flash / 8MB PSRAM). Sim ulash xatolari bo‘lmaydi, tayyor ko‘z animatsiyalari juda silliq ishlaydi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Qanday ishlaydi:"
+              },
+              {
+                "type": "text",
+                "text": " Bu plata "
+              },
+              {
+                "type": "bold",
+                "text": "faqat ko‘z uchun"
+              },
+              {
+                "type": "text",
+                "text": " javob beradi. RPi 5 unga USB kabel (Serial) orqali qisqa buyruq (\"happy\", \"blink\", \"think\") yuboradi xolos."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Tavsiya:"
+              },
+              {
+                "type": "text",
+                "text": " Ko‘z platasi faqat o‘zining ishi bilan band bo‘lgani uchun, "
+              },
+              {
+                "type": "bold",
+                "text": "8 ta servoni"
+              },
+              {
+                "type": "text",
+                "text": " boshqa oddiy ESP32 ga (yoki to‘g‘ridan-to‘g‘ri RPi 5 ga "
+              },
+              {
+                "type": "bold",
+                "text": "PCA9685"
+              },
+              {
+                "type": "text",
+                "text": " servo drayveri orqali) ulagan ma’qul. Shunda ko‘z va servolar bir-biriga umuman xalaqit bermaydi."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "2. Harorat va Namlik datchiklari (masalan: BME280, DHT22 yoki SHT31)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "2. Harorat va Namlik datchiklari (masalan: BME280, DHT22 yoki SHT31)"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 3,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Ulash:"
+              },
+              {
+                "type": "text",
+                "text": " Juda oson. RPi 5 ning o‘ziga (I2C pinlariga) yoki servo-ESP32 ga 3-4 ta sim bilan ulanadi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Animatsiya:"
+              },
+              {
+                "type": "text",
+                "text": " Ko‘krak ekranidagi veb-interfeysda (UI) ob-havo vidjeti bo‘ladi (masalan: issiq bo‘lsa quyosh/qizil animatsiya, namlik oshsa tomchi animatsiyasi + ovozli aytib berish: \"Hozir xona harorati 24 daraja\")."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Keyinchalik qo‘shish masalasi:"
+              },
+              {
+                "type": "text",
+                "text": " Ha, "
+              },
+              {
+                "type": "bold",
+                "text": "100% mumkin"
+              },
+              {
+                "type": "text",
+                "text": ". Dastur arxitekturasini "
+              },
+              {
+                "type": "bold",
+                "text": "Modulli (Plug-and-Play)"
+              },
+              {
+                "type": "text",
+                "text": " qilib quramiz. Hozir datchik ulanmagan bo‘lsa ham, kodda uning funksiyasini va ekran animatsiyasini tayyorlab ketamiz — datchik qachon ulansa, dastur avtomatik ko‘rib, ishlab ketaveradi."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "bold",
+              "text": "Xulosa:"
+            },
+            {
+              "type": "text",
+              "text": " Hammasi juda to‘g‘ri ketmoqda. Dasturiy arxitekturani (tizim chizmasini) tuzishni boshlaymizmi?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "role": "user",
+      "displayRole": "User",
+      "stats": {
+        "paragraphCount": 1,
+        "headingCount": 0,
+        "codeBlockCount": 0,
+        "listCount": 0,
+        "tableCount": 0,
+        "blockquoteCount": 0,
+        "totalBlocks": 1,
+        "approximateWordCount": 32
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "unda ishni boshlashdan oldin toliq jarayon boyicha roadmap ishlab chiqaylik, unda agent qayerda nimalar qilishi qachon ish tugashini va qaysi qadamdan keyin nima qilishini aniq bilishi kerak. bu uchun nima qilsak boladi?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "role": "model",
+      "displayRole": "Gemini",
+      "stats": {
+        "paragraphCount": 6,
+        "headingCount": 3,
+        "codeBlockCount": 1,
+        "listCount": 2,
+        "tableCount": 1,
+        "blockquoteCount": 0,
+        "totalBlocks": 16,
+        "approximateWordCount": 675
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Agent (ham robotning ichidagi AI boshqaruvchi, ham biz kod yozishda ishlatadigan dasturiy tizim) adashib ketmasligi, bir ishni ikki marta qilmasligi va qachon ish boshlanib, qachon tugashini aniq bilishi uchun "
+            },
+            {
+              "type": "bold",
+              "text": "2 ta narsa"
+            },
+            {
+              "type": "text",
+              "text": " qilamiz:"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "itemCount": 2,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "Robot Agentining \"State Machine\" (Holatlar zanjiri) qoidasini"
+              },
+              {
+                "type": "text",
+                "text": " tasdiqlaymiz (Robot qaysi qadamdan keyin nima qiladi?)."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "Dasturlash Roadmap’ini (6 bosqichli reja)"
+              },
+              {
+                "type": "text",
+                "text": " tuzamiz (Har bir qadamning aniq \"Boshlanishi\" va \"Tugash nuqtasi — Definition of Done\" bo‘ladi)."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Quyida tayyor tizim:"
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "1-QISM: Robot Agentining Ishlash Zanjiri (Qaysi qadamdan keyin nima qiladi?)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "1-QISM: Robot Agentining Ishlash Zanjiri (Qaysi qadamdan keyin nima qiladi?)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Robot hech qachon tartibsiz ishlamaydi. U faqat quyidagi "
+            },
+            {
+              "type": "bold",
+              "text": "6 ta qadam (State)"
+            },
+            {
+              "type": "text",
+              "text": " bo‘yicha ketma-ket yuradi:"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "language": null,
+          "content": "[1. IDLE (Kutish)] ➔ [2. WAKE UP (Uyg‘onish)] ➔ [3. LISTEN (Eshitish)]\n       ▲                                                  │\n       └────── [6. FINISH (Yakunlash)] ◄── [5. ACT & SPEAK] ◄── [4. THINK & ROUTE]",
+          "lineCount": 3
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "itemCount": 6,
+          "items": [
+            [
+              {
+                "type": "bold",
+                "text": "1-Qadam: IDLE (Kutish rejimi — Boshlang‘ich holat)Ko‘zlar:"
+              },
+              {
+                "type": "text",
+                "text": " Oldinga qaraydi, vaqti-vaqti bilan pirpiraydi."
+              },
+              {
+                "type": "bold",
+                "text": "Ko‘krak ekrani:"
+              },
+              {
+                "type": "text",
+                "text": " Maktab haqida prezentatsiya + Harorat/Namlik animatsiyasi aylanib turadi."
+              },
+              {
+                "type": "bold",
+                "text": "Servolar:"
+              },
+              {
+                "type": "text",
+                "text": " Boshlang‘ich xavfsiz (Home) gradusda tinch turadi."
+              },
+              {
+                "type": "bold",
+                "text": "Mikrofon:"
+              },
+              {
+                "type": "text",
+                "text": " Faqat "
+              },
+              {
+                "type": "bold",
+                "text": "\"Xorazmiy\""
+              },
+              {
+                "type": "text",
+                "text": " so‘zini poylaydi. (Kalit so‘z aytilishi bilan ➔ 2-qadamga o‘tadi)."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "2-Qadam: WAKE_UP (Uyg‘onish)Kamera:"
+              },
+              {
+                "type": "text",
+                "text": " Gapirgan odamning yuzini topadi ➔ Bo‘yin servolari boshni o‘sha odamga buradi."
+              },
+              {
+                "type": "bold",
+                "text": "Ko‘zlar:"
+              },
+              {
+                "type": "text",
+                "text": " wakeup (quvnoq/diqqat) rejimiga o‘tadi."
+              },
+              {
+                "type": "bold",
+                "text": "Ovoz:"
+              },
+              {
+                "type": "text",
+                "text": " \"Labbay, eshitaman!\" deydi ➔ Darhol 3-qadamga o‘tadi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "3-Qadam: LISTEN (Savolni yozib olish)Ko‘krak ekrani:"
+              },
+              {
+                "type": "text",
+                "text": " Ovoz to‘lqini (tinglash) animatsiyasini ko‘rsatadi."
+              },
+              {
+                "type": "bold",
+                "text": "Mikrofon:"
+              },
+              {
+                "type": "text",
+                "text": " Odamning gapini yozib oladi (gap tugaguncha yoki maksimal 6 soniya).To‘xtash sharti: Agar 6 soniya hech kim gapirmasa ➔ ishni tugatib, "
+              },
+              {
+                "type": "bold",
+                "text": "1-Qadamga (IDLE) qaytadi"
+              },
+              {
+                "type": "text",
+                "text": ". Agar gapirsa ➔ ovozni matnga aylantirib (STT), 4-qadamga o‘tadi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "4-Qadam: THINK & ROUTE (O‘ylash va Yo‘naltirish — Agent Miyasi)Ko‘zlar:"
+              },
+              {
+                "type": "text",
+                "text": " thinking (tepaga/yonga qarash) animatsiyasiga o‘tadi."
+              },
+              {
+                "type": "bold",
+                "text": "Agent matnni tahlil qilib, 4 ta yo‘ldan birini tanlaydi:Maktab/Tanishuv savoli"
+              },
+              {
+                "type": "text",
+                "text": " (\"Seni kim yasagan?\" va h.k.) ➔ PDFdagi tayyor javob + tayyor qo‘l harakati tanlanadi."
+              },
+              {
+                "type": "bold",
+                "text": "Kamera savoli"
+              },
+              {
+                "type": "text",
+                "text": " (\"Oldingda nima bor?\") ➔ Kamera rasmga oladi, obyektni aniqlaydi, rasmni ko‘krak ekraniga tayyorlaydi."
+              },
+              {
+                "type": "bold",
+                "text": "Ob-havo/Datchik savoli"
+              },
+              {
+                "type": "text",
+                "text": " (\"Xona harorati necha?\") ➔ Harorat/namlik datchigidan raqamni oladi, ekranda ob-havo animatsiyasini ochadi."
+              },
+              {
+                "type": "bold",
+                "text": "Umumiy savol"
+              },
+              {
+                "type": "text",
+                "text": " (\"Al-Xorazmiy kim?\") ➔ AI (LLM) orqali qisqa (2-3 gaplik) javob oladi.Javob va harakat kodi tayyor bo‘lgach ➔ 5-qadamga o‘tadi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "5-Qadam: ACT & SPEAK (Bajarish va Gapirish — Sinxron)Muhim qoida:"
+              },
+              {
+                "type": "text",
+                "text": " Robot gapirayotganda mikrofon vaqtincha bloklanadi (o‘z ovozini o‘zi savol deb o‘ylamasligi uchun!)."
+              },
+              {
+                "type": "bold",
+                "text": "Bir vaqtda:"
+              },
+              {
+                "type": "text",
+                "text": "Karnaydan javob o‘qiladi (TTS).Servolar buyurilgan harakatni bajaradi (salom, ko'ksiga qo'l qo'yish, ikki qo'lni ochish, tushuntirish).Ko‘krak ekranida javobga mos tasvir (kamera rasmi, ob-havo yoki matn) chiqadi.Ovoz va harakat to‘liq tugagach ➔ 6-qadamga o‘tadi."
+              }
+            ],
+            [
+              {
+                "type": "bold",
+                "text": "6-Qadam: FINISH (Ishni tugatish)"
+              },
+              {
+                "type": "text",
+                "text": "Qo‘llar sekin boshlang‘ich (Home) joyiga qaytadi.Ko‘zlar oddiy holatga qaytadi.Ko‘krak ekrani 3 soniyadan keyin yana asosiy prezentatsiya rejimiga qaytadi."
+              },
+              {
+                "type": "bold",
+                "text": "Sikl yopiladi ➔ Robot 1-Qadam (IDLE) ga qaytadi."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "2-QISM: Dasturni Yozish Roadmap’i (Qaysi modul qachon yoziladi va qachon \"Tugadi\" hisoblanadi?)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "2-QISM: Dasturni Yozish Roadmap’i (Qaysi modul qachon yoziladi va qachon \"Tugadi\" hisoblanadi?)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Kod yozishda tartibsizlik bo‘lmasligi uchun ishni "
+            },
+            {
+              "type": "bold",
+              "text": "6 ta izolyatsiya qilingan bosqichda (Phase)"
+            },
+            {
+              "type": "text",
+              "text": " quramiz. Bir bosqich to‘liq ishlamaguncha keyingisiga o‘tilmaydi:"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "columnCount": 3,
+          "rowCount": 7,
+          "headers": [],
+          "rows": [
+            [
+              [
+                {
+                  "type": "text",
+                  "text": "Bosqich"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Nima qilinadi?"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Qachon ish tugagan hisoblanadi? (Definition of Done)"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 1: Kontrakt (JSON Protokol)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "RPi 5, Ko‘z ESP32, Servo ESP32 va Ekran o‘rtasidagi komandalar ro‘yxatini (protocol.json) tasdiqlash."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Barcha harakat va emotsiya nomlari bitta faylda aniq yozib bo‘linganda."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 2: Ko‘z va Servolar"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "RPi 5 dan Serial orqali \"wave\", \"happy\" deb yuborganda ko‘z o‘zgarishi va qo‘llarning silliq qimirlashi."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Terminaldan test buyruq berganda 8 ta servo va 2 ta ko‘z qotmasdan ishlaganda."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 3: Ko‘krak Ekrani + Datchik"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Web UI (Prezentatsiya + Harorat/Namlik animatsiyasi + Kamera oynasi) yaratish."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Brauzerda ekran to‘liq ochilib, test ma’lumot yuborilganda animatsiyalar almashganda."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 4: Kamera (Vision)"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "RPi AI Camera orqali odam yuzining markazini topish va obyekt nomini aniqlash funksiyasi."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Kamera odamni ko‘rganda bo‘yin servolari odam tomonga burilganda va obyekt nomini qaytarganda."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 5: Ovoz va AI Agent"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "\"Xorazmiy\" wake-word, O‘zbekcha STT, 4 yo‘nalishli Router va O‘zbekcha TTS modulini yozish."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Mikrofonga gapirganda to‘g‘ri JSON javob (text, gesture, eye_state, screen_mode) qaytarganda."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "type": "bold",
+                  "text": "Phase 6: Master Orchestrator"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Barcha 5 ta qismni yuqoridagi "
+                },
+                {
+                  "type": "bold",
+                  "text": "6 qadamli State Machine"
+                },
+                {
+                  "type": "text",
+                  "text": " (main.py) ichiga birlashtirish."
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "text": "Robot \"Xorazmiy\" deganda uyg‘onib, javob berib, harakat qilib, yana tinch IDLE rejimiga qaytganda."
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "level": 3,
+          "text": "Hoziroq nima qilamiz? (Keyingi aniq qadam)",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Hoziroq nima qilamiz? (Keyingi aniq qadam)"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Agar ushbu "
+            },
+            {
+              "type": "bold",
+              "text": "State Machine (6 qadam)"
+            },
+            {
+              "type": "text",
+              "text": " va "
+            },
+            {
+              "type": "bold",
+              "text": "Roadmap (6 bosqich)"
+            },
+            {
+              "type": "text",
+              "text": " sizga ma’qul bo‘lsa, hoziroq "
+            },
+            {
+              "type": "bold",
+              "text": "Phase 1 (Arxitektura va JSON Protokol)"
+            },
+            {
+              "type": "text",
+              "text": " ni yozib beraman."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "Unda loyihaning papkalar tuzilmasi (qaysi fayl qayerda turadi) va RPi 5 dan ESP32 larga hamda Ekranga boradigan aniq komandalar (JSON formati) bo‘ladi. "
+            },
+            {
+              "type": "bold",
+              "text": "Boshlaymizmi?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

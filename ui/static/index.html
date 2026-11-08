@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XORAZMIY AI ROBOT - Chest Display</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="screen-container">
+    <!-- Yuqori holat paneli (Status Bar) -->
+    <header class="status-bar">
+      <div class="robot-brand">
+        <div class="pulse-dot" id="system-status-dot"></div>
+        <span class="brand-title">XORAZMIY AI ROBOT</span>
+      </div>
+      <div class="system-time" id="clock-display">12:00:00</div>
+      <div class="weather-pill" id="mini-weather">
+        <span id="mini-temp">24°C</span>
+        <span class="pill-divider">|</span>
+        <span id="mini-hum">45% RH</span>
+      </div>
+    </header>
+
+    <!-- Asosiy Dinamik Oyna -->
+    <main class="main-display">
+      
+      <!-- 1. TAQDIMOT / IDLE REJIMI -->
+      <section id="view-idle" class="view-panel active">
+        <div class="school-hero">
+          <div class="badge-tag">MUHAMMAD AL-XORAZMIY MAKTABI</div>
+          <h1 class="main-headline">ILMDAN — KELAJAK SARI!</h1>
+          <p class="sub-headline">Aqlli texnologiyalar, sun'iy intellekt va robototexnika maskani</p>
+          
+          <div class="interactive-prompt">
+            <div class="mic-glow-icon">🎙️</div>
+            <div class="prompt-text">Muloqot qilish uchun: <strong>«XORAZMIY!»</strong> deng</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. TINGLASH REJIMI (Listening Waves) -->
+      <section id="view-listening" class="view-panel">
+        <div class="listening-card">
+          <div class="wave-container">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <h2 class="mode-title">Sizni tinglamoqdaman...</h2>
+          <p class="mode-sub">Savol yoki buyrug'ingizni ayting</p>
+        </div>
+      </section>
+
+      <!-- 3. O'YLASH REJIMI (AI Thinking) -->
+      <section id="view-thinking" class="view-panel">
+        <div class="thinking-card">
+          <div class="ai-orb">
+            <div class="orb-inner"></div>
+            <div class="orb-ring"></div>
+          </div>
+          <h2 class="mode-title">O'ylanmoqda...</h2>
+          <p class="mode-sub">Javob tahlil qilinmoqda</p>
+        </div>
+      </section>
+
+      <!-- 4. GAPIRISH REJIMI (Speaking / Subtitle) -->
+      <section id="view-speaking" class="view-panel">
+        <div class="speaking-card">
+          <div class="speech-avatar">🤖</div>
+          <div class="speech-bubble">
+            <div class="speech-text" id="spoken-text">Labbay, eshitaman!</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. KAMERA VA OBYEKTLARNI KO'RISH -->
+      <section id="view-vision" class="view-panel">
+        <div class="vision-card">
+          <h3 class="vision-title">AI Camera (Sony IMX500) Tahlili</h3>
+          <div class="camera-preview-box">
+            <img id="camera-snapshot" src="" alt="Camera Stream" />
+            <div class="scan-line"></div>
+          </div>
+          <div class="detected-tags" id="detected-tags-list">
+            <span class="tag">Inson</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. HARORAT VA NAMILIK METRIKALARI -->
+      <section id="view-weather" class="view-panel">
+        <div class="weather-card">
+          <h2 class="mode-title">Xona Iqlim Ko'rsatkichlari (BME280)</h2>
+          <div class="gauges-grid">
+            <div class="gauge-box">
+              <span class="gauge-val" id="full-temp">24.5°C</span>
+              <span class="gauge-label">Harorat</span>
+            </div>
+            <div class="gauge-box">
+              <span class="gauge-val" id="full-hum">46%</span>
+              <span class="gauge-label">Havo Namligi</span>
+            </div>
+            <div class="gauge-box">
+              <span class="gauge-val" id="full-press">1013 hPa</span>
+              <span class="gauge-label">Atmosfera Bosimi</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Dasturchi Test Paneli (Tezkor buyruqlar) -->
+    <div class="dev-dock">
+      <button class="dev-btn btn-wake" onclick="triggerWake()">🎙️ «Xorazmiy!»</button>
+      <button class="dev-btn" onclick="askQuestion('Seni kim yasagan?')">❓ Kim yasagan?</button>
+      <button class="dev-btn" onclick="askQuestion('Qayerda yasalgansan?')">🏫 Qayerda?</button>
+      <button class="dev-btn" onclick="askQuestion('Nima qila olasan?')">⚡ Nima qila olasan?</button>
+      <button class="dev-btn" onclick="askQuestion('Xona harorati necha?')">🌡️ Harorat?</button>
+      <button class="dev-btn" onclick="askQuestion('Oldingda nima bor?')">📷 Oldingda nima bor?</button>
+      <button class="dev-btn" onclick="triggerGesture('wave_hand')">🦾 Qo'l silkit</button>
+      <button class="dev-btn" onclick="setEye('happy')">😊 Quvnoq ko'z</button>
+    </div>
+
+    <!-- Pastki boshqaruv axborot paneli -->
+    <footer class="bottom-bar">
+      <span class="state-label">Holat: <strong id="current-state-tag">KUTISH (IDLE)</strong></span>
+      <span class="footer-credit">Muallif: Ali ustoz | Urganch</span>
+    </footer>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
+
