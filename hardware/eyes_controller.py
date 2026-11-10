@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import threading
 import time
 from typing import Optional
@@ -19,13 +20,36 @@ class EyesController:
     rejimida ishlaydi.
     """
 
-    def __init__(self, port: str = "/dev/ttyUSB0", baudrate: int = 115200):
+    def __init__(self, port: Optional[str] = None, baudrate: int = 115200):
         self.port = port
         self.baudrate = baudrate
         self.serial_conn: Optional[serial.Serial] = None
         self.current_state = "idle"
         self._lock = threading.Lock()
         self._connect()
+
+    def _find_port(self) -> Optional[str]:
+        """ESP32-S3 ko'z platasini avtomatik aniqlash."""
+        if self.port and os.path.exists(self.port):
+            return self.port
+
+        # 1. pyserial orqali VID=303A (Espressif) portini izlash
+        if serial and hasattr(serial, "tools") and hasattr(serial.tools, "list_ports"):
+            import serial.tools.list_ports
+            for p in serial.tools.list_ports.comports():
+                hwid = (p.hwid or "").upper()
+                desc = (p.description or "").upper()
+                if "303A" in hwid or "ESPRESSIF" in desc or "USB SERIAL" in desc:
+                    logger.info(f"ESP32-S3 avtomatik topildi: {p.device} ({p.description})")
+                    return p.device
+
+        # 2. Linux standart USB CDC portlarini tekshirish
+        for candidate in ["/dev/ttyACM0", "/dev/ttyACM1", "/dev/ttyUSB0", "/dev/ttyUSB1"]:
+            if os.path.exists(candidate):
+                logger.info(f"ESP32 porti mavjud nomzod bo'yicha topildi: {candidate}")
+                return candidate
+
+        return self.port or "/dev/ttyACM0"
 
     def _connect(self):
         if serial is None:
@@ -34,16 +58,22 @@ class EyesController:
             )
             return
 
+        target_port = self._find_port()
+        if not target_port:
+            logger.info("Ko'z porti topilmadi. Virtual/simulyatsiya rejimida ishlanmoqda.")
+            return
+
         try:
             self.serial_conn = serial.Serial(
-                self.port, self.baudrate, timeout=1.0
+                target_port, self.baudrate, timeout=1.0
             )
+            self.port = target_port
             logger.info(
-                f"ESP32-S3 ko'z platasiga muvaffaqiyatli ulandi ({self.port})"
+                f"ESP32-S3 ko'z platasiga muvaffaqiyatli ulandi ({target_port})"
             )
         except Exception as e:
             logger.info(
-                f"Ko'z portiga ({self.port}) ulanib bo'lmadi ({e}). Ko'z kontrolleri virtual/simulyatsiya rejimida faol."
+                f"Ko'z portiga ({target_port}) ulanib bo'lmadi ({e}). Ko'z kontrolleri virtual/simulyatsiya rejimida faol."
             )
             self.serial_conn = None
 

@@ -181,7 +181,7 @@ gantt
   3. PCA9685 uchun *Cosine S-Curve* kinematika modulini (`hardware/servo_controller.py`) ishlab chiqish.
   4. Apparat qismlarini tekshirish skriptini (`scripts/test_hardware.py`) tuzish.
 * **Definition of Done (Qachon tugagan hisoblanadi?):**
-  * Terminaldan test buyruq berilganda 8 ta servo silkinishsiz kerakli burchakka o'tishi va ESP32-S3 ekranlarida ko'z animatsiyalari qotmasdan almashishi kerak.
+  * Terminaldan test buyruq berilganda 2 ta bo'yin servosi (Pan/Tilt) silkinishsiz kerakli burchakka o'tishi va ESP32-S3 ekranlarida ko'z animatsiyalari qotmasdan almashishi kerak.
 
 ---
 
