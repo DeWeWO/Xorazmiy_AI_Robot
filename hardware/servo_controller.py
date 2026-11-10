@@ -74,6 +74,11 @@ class ServoController:
             self.current_angles[name] = float(lim.get("home", 90))
 
     def _init_hardware(self):
+        # 0. Agar foydalanuvchi servolarni vaqtincha o'chirgan bo'lsa
+        if self.driver_type in ["disabled", "none", "off", "mock", "virtual"]:
+            logger.info("Bo'yin servolari o'chirilgan (Simulyatsiya/Xavfsiz rejimda).")
+            return
+
         # 1. Agar foydalanuvchi to'g'ridan-to'g'ri RPi GPIO ni tanlagan bo'lsa (yoki auto)
         if self.driver_type in ["rpi_gpio", "gpio", "direct"]:
             if self._init_rpi_gpio():

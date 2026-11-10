@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import logging
 import math
@@ -9,7 +10,27 @@ import time
 from typing import Dict, List, Optional, Tuple
 
 # V4L2 ichki bildirishnomalarini tozalash
-os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
+os.environ["OPENCV_LOG_LEVEL"] = "OFF"
+os.environ["OPENCV_VIDEOIO_DEBUG"] = "0"
+
+
+@contextlib.contextmanager
+def suppress_c_stderr():
+    """C/C++ darajasidagi (V4L2 ioctl va FFMPEG) ogohlantirishlarni xavfsiz bostirish."""
+    try:
+        null_fd = os.open(os.devnull, os.O_WRONLY)
+        save_fd = os.dup(2)
+        os.dup2(null_fd, 2)
+        os.close(null_fd)
+        yield
+    except Exception:
+        yield
+    finally:
+        try:
+            os.dup2(save_fd, 2)
+            os.close(save_fd)
+        except Exception:
+            pass
 
 from core.config import settings
 
@@ -119,42 +140,43 @@ class CameraTracker:
         if cv2 is None:
             return None
 
-        cap = None
-        # Linux (Raspberry Pi) da V4L2 drayveri orqali ochishga urinish
-        if hasattr(cv2, "CAP_V4L2"):
-            try:
-                cap = cv2.VideoCapture(target, cv2.CAP_V4L2)
-                if not cap.isOpened():
-                    cap.release()
+        with suppress_c_stderr():
+            cap = None
+            # Linux (Raspberry Pi) da V4L2 drayveri orqali ochishga urinish
+            if hasattr(cv2, "CAP_V4L2"):
+                try:
+                    cap = cv2.VideoCapture(target, cv2.CAP_V4L2)
+                    if not cap.isOpened():
+                        cap.release()
+                        cap = None
+                except Exception:
                     cap = None
-            except Exception:
-                cap = None
 
-        if cap is None or not cap.isOpened():
-            try:
-                cap = cv2.VideoCapture(target)
-            except Exception:
-                cap = None
+            if cap is None or not cap.isOpened():
+                try:
+                    cap = cv2.VideoCapture(target)
+                except Exception:
+                    cap = None
 
-        if cap and cap.isOpened():
-            # HBV 150FPC / UVC kamerani yuqori tezlik (30 FPS, MJPG) rejimiga sozlash
-            try:
-                if hasattr(cv2, "VideoWriter_fourcc"):
-                    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-                cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.resolution[0])
-                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.resolution[1])
-                cap.set(cv2.CAP_PROP_FPS, 30)
-                if hasattr(cv2, "CAP_PROP_BUFFERSIZE"):
-                    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # 0-kechikish (buffer lag yo'q)
-            except Exception:
-                pass
+            if cap and cap.isOpened():
+                # HBV 150FPC / UVC kamerani yuqori tezlik (30 FPS, MJPG) rejimiga sozlash
+                try:
+                    if hasattr(cv2, "VideoWriter_fourcc"):
+                        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+                    cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.resolution[0])
+                    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.resolution[1])
+                    cap.set(cv2.CAP_PROP_FPS, 30)
+                    if hasattr(cv2, "CAP_PROP_BUFFERSIZE"):
+                        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # 0-kechikish (buffer lag yo'q)
+                except Exception:
+                    pass
 
-            # 1 ta kadr o'qib tekshirish
-            ret, test_frame = cap.read()
-            if ret and test_frame is not None and test_frame.size > 0:
-                return cap
-            else:
-                cap.release()
+                # 1 ta kadr o'qib tekshirish
+                ret, test_frame = cap.read()
+                if ret and test_frame is not None and test_frame.size > 0:
+                    return cap
+                else:
+                    cap.release()
         return None
 
     def _init_camera(self):
@@ -178,9 +200,17 @@ class CameraTracker:
             if self.cap is None:
                 self.cap = self._try_open_capture(self.camera_index)
 
-            # 3. Agar hali ham ochilmasa, barcha ehtimoliy indekslarni skanerlash
+            # 3. Faqat tizimda haqiqatda mavjud bo'lgan /dev/videoX qurilmalarini tekshirish
             if self.cap is None:
-                for candidate_idx in [0, 1, 2, 4, 16, 18, 20]:
+                existing_candidates = []
+                if os.name != "nt":
+                    for i in range(16):
+                        if os.path.exists(f"/dev/video{i}"):
+                            existing_candidates.append(i)
+                else:
+                    existing_candidates = [0, 1]
+
+                for candidate_idx in existing_candidates:
                     if candidate_idx == self.camera_index:
                         continue
                     candidate_cap = self._try_open_capture(candidate_idx)
@@ -199,7 +229,7 @@ class CameraTracker:
             if self.cap is not None and self.cap.isOpened():
                 logger.info(f"Kamera apparat moduli ishga tushirildi (Resolution: {self.resolution}, 30 FPS).")
             else:
-                logger.info("Kamera apparati topilmadi. Virtual kamera faollashtirildi.")
+                logger.info("Kamera apparati topilmadi (Virtual rejim faol).")
         except Exception as e:
             logger.info(
                 f"Kameraga ulanishda xabar ({e}). Virtual kamera faollashtirildi."

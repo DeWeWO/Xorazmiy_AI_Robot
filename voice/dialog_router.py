@@ -67,10 +67,13 @@ class DialogRouter:
         gemini_api_key = os.getenv("GEMINI_API_KEY")
         if gemini_api_key:
             try:
-                import google.generativeai as genai
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", category=FutureWarning)
+                    import google.generativeai as genai
 
-                genai.configure(api_key=gemini_api_key)
-                self.gemini_model = genai.GenerativeModel("gemini-1.5-flash")
+                    genai.configure(api_key=gemini_api_key)
+                    self.gemini_model = genai.GenerativeModel("gemini-1.5-flash")
                 logger.info("Google Gemini AI zaxira modeli ulandi.")
             except Exception as e:
                 logger.warning(f"Gemini AI yuklashda xato: {e}")

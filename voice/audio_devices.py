@@ -237,3 +237,4 @@ def resolve_output_device(configured_name: str = "") -> Tuple[Optional[int], str
             return idx, d["name"]
 
     return None, "Standart"
+

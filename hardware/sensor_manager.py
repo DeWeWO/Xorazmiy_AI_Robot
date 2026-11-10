@@ -29,9 +29,9 @@ class SensorManager:
             logger.info(
                 f"BME280 harorat/namlik datchigiga ulandi (Manzil: {i2c_address})"
             )
-        except Exception as e:
+        except Exception:
             logger.info(
-                f"BME280 datchigi topilmadi ({e}). Virtual datchik rejimiga o'tildi."
+                "BME280 apparat datchigi topilmadi. Virtual datchik ma'lumotlariga o'tildi."
             )
             self.sensor = None
 
