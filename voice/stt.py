@@ -106,7 +106,7 @@ class SpeechToText:
                             )
                             return
 
-            # 2. Avtomatik Bluetooth quloqchin/mikrofon qidirish
+            # 2. Avtomatik Bluetooth quloqchin/mikrofon qidirish (1-ustuvorlik)
             bt_keywords = [
                 "tf-t01",
                 "headset",
@@ -116,6 +116,8 @@ class SpeechToText:
                 "tws",
                 "buds",
                 "lenovo",
+                "wireless",
+                "bt",
             ]
             for idx, d in enumerate(devices):
                 if d["max_input_channels"] > 0:
@@ -128,7 +130,30 @@ class SpeechToText:
                         )
                         return
 
-            # 3. Tizim standarti
+            # 3. Avtomatik USB mikrofon / audio karta qidirish (2-ustuvorlik)
+            usb_keywords = [
+                "usb",
+                "pnp",
+                "c-media",
+                "respeaker",
+                "array",
+                "mic",
+                "webcam",
+                "camera",
+                "audio",
+            ]
+            for idx, d in enumerate(devices):
+                if d["max_input_channels"] > 0:
+                    d_name = d["name"].lower()
+                    if any(k in d_name for k in usb_keywords):
+                        self.device_index = idx
+                        self.device_name = d["name"]
+                        logger.info(
+                            f"🎙️ USB mikrofon avtomatik aniqlandi: [{idx}] {self.device_name}"
+                        )
+                        return
+
+            # 4. Tizim standarti
             default_in = sd.default.device[0]
             if default_in >= 0:
                 self.device_index = default_in
@@ -287,5 +312,6 @@ class SpeechToText:
                 return None
 
         except Exception as e:
-            logger.error(f"Mikrofon orqali yozib olishda xatolik: {e}")
+            logger.error(f"Mikrofon orqali yozib olishda xatolik: {e}. Qurilma qayta tekshiriladi...")
+            self._resolve_input_device()
             return None

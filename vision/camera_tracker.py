@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import base64
 import json
 import logging
@@ -69,6 +71,46 @@ class CameraTracker:
         self._init_camera()
         self._init_groq()
 
+    def _try_open_capture(self, index: int):
+        """Kamera indeksini ochish va HBV 150FPC UVC sozlamalarini qo'llash."""
+        if cv2 is None:
+            return None
+
+        # Linux (Raspberry Pi) da V4L2 drayveri orqali ochishga urinish
+        cap = None
+        if hasattr(cv2, "CAP_V4L2"):
+            try:
+                cap = cv2.VideoCapture(index, cv2.CAP_V4L2)
+                if not cap.isOpened():
+                    cap.release()
+                    cap = None
+            except Exception:
+                cap = None
+
+        if cap is None or not cap.isOpened():
+            cap = cv2.VideoCapture(index)
+
+        if cap and cap.isOpened():
+            # HBV 150FPC / UVC kamerani yuqori tezlik (30 FPS, MJPG) rejimiga sozlash
+            try:
+                if hasattr(cv2, "VideoWriter_fourcc"):
+                    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.resolution[0])
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.resolution[1])
+                cap.set(cv2.CAP_PROP_FPS, 30)
+                if hasattr(cv2, "CAP_PROP_BUFFERSIZE"):
+                    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # 0-kechikish (buffer lag yo'q)
+            except Exception:
+                pass
+
+            # 1 ta kadr o'qib tekshirish
+            ret, test_frame = cap.read()
+            if ret and test_frame is not None and test_frame.size > 0:
+                return cap
+            else:
+                cap.release()
+        return None
+
     def _init_camera(self):
         if cv2 is None:
             logger.warning(
@@ -77,16 +119,31 @@ class CameraTracker:
             return
 
         try:
-            self.cap = cv2.VideoCapture(self.camera_index)
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.resolution[0])
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.resolution[1])
+            # 1. Sozlangan kamera indeksini tekshirish
+            self.cap = self._try_open_capture(self.camera_index)
+
+            # 2. Agar ko'rsatilgan indeks ishlamasa, HBV 150FPC uchun boshqa portlarni avtomatik skanerlash (0, 1, 2, 4)
+            if self.cap is None:
+                for candidate_idx in [0, 1, 2, 4]:
+                    if candidate_idx == self.camera_index:
+                        continue
+                    candidate_cap = self._try_open_capture(candidate_idx)
+                    if candidate_cap is not None:
+                        self.camera_index = candidate_idx
+                        self.cap = candidate_cap
+                        logger.info(f"HBV 150FPC kamera avtomatik aniqlandi: index {candidate_idx}")
+                        break
 
             if hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades"):
                 cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
                 self.face_cascade = cv2.CascadeClassifier(cascade_path)
             else:
                 self.face_cascade = None
-            logger.info("Kamera apparat moduli ishga tushirildi.")
+
+            if self.cap is not None and self.cap.isOpened():
+                logger.info(f"Kamera apparat moduli ishga tushirildi (Index: {self.camera_index}, Resolution: {self.resolution}, 30 FPS).")
+            else:
+                logger.info("Kamera apparati topilmadi. Virtual kamera faollashtirildi.")
         except Exception as e:
             logger.info(
                 f"Kameraga ulanishda xabar ({e}). Virtual kamera faollashtirildi."

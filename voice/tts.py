@@ -86,7 +86,7 @@ class TTSManager:
                             )
                             return
 
-            # 2. Avtomatik Bluetooth quloqchin/dinamik qidirish
+            # 2. Avtomatik Bluetooth quloqchin/dinamik qidirish (1-ustuvorlik)
             bt_keywords = [
                 "tf-t01",
                 "headphone",
@@ -96,6 +96,9 @@ class TTSManager:
                 "tws",
                 "buds",
                 "lenovo",
+                "wireless",
+                "speaker",
+                "bt",
             ]
             for idx, d in enumerate(devices):
                 if d["max_output_channels"] > 0:
@@ -108,7 +111,28 @@ class TTSManager:
                         )
                         return
 
-            # 3. Tizim standarti
+            # 3. Avtomatik USB dinamik / audio karta qidirish (2-ustuvorlik)
+            usb_keywords = [
+                "usb",
+                "pnp",
+                "c-media",
+                "dac",
+                "uac",
+                "audio",
+                "speaker",
+            ]
+            for idx, d in enumerate(devices):
+                if d["max_output_channels"] > 0:
+                    d_name = d["name"].lower()
+                    if any(k in d_name for k in usb_keywords):
+                        self.device_index = idx
+                        self.device_name = d["name"]
+                        logger.info(
+                            f"🔊 USB audio dinamigi aniqlandi: [{idx}] {self.device_name}"
+                        )
+                        return
+
+            # 4. Tizim standarti
             default_out = sd.default.device[1]
             if default_out >= 0:
                 self.device_index = default_out
@@ -352,7 +376,8 @@ class TTSManager:
             if self._stop_requested:
                 sd.stop()
         except Exception as e_sd:
-            logger.debug(f"sounddevice ijrosida xabar ({e_sd}), pygame orqali ijro qilinmoqda.")
+            logger.debug(f"sounddevice ijrosida xabar ({e_sd}), qurilma qayta qidirilmoqda va pygame orqali urinib ko'riladi.")
+            self._resolve_output_device()
             try:
                 import pygame
                 sound = pygame.sndarray.make_sound(final_audio)

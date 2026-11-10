@@ -7,6 +7,7 @@ from typing import Optional
 
 try:
     import serial
+    import serial.tools.list_ports
 except ImportError:
     serial = None
 
@@ -26,6 +27,7 @@ class EyesController:
         self.serial_conn: Optional[serial.Serial] = None
         self.current_state = "idle"
         self._lock = threading.Lock()
+        self._last_reconnect_time = 0.0
         self._connect()
 
     def _find_port(self) -> Optional[str]:
@@ -35,7 +37,6 @@ class EyesController:
 
         # 1. pyserial orqali VID=303A (Espressif) portini izlash
         if serial and hasattr(serial, "tools") and hasattr(serial.tools, "list_ports"):
-            import serial.tools.list_ports
             for p in serial.tools.list_ports.comports():
                 hwid = (p.hwid or "").upper()
                 desc = (p.description or "").upper()
@@ -104,6 +105,13 @@ class EyesController:
         cmd = json.dumps({"type": "eye", "state": emotion}) + "\n"
 
         with self._lock:
+            # Agar serial ulanmagan bo'lsa, qayta ulanib ko'rish (hot-plug qo'llab-quvvatlash)
+            if self.serial_conn is None or not self.serial_conn.is_open:
+                now = time.time()
+                if (now - self._last_reconnect_time) > 2.0:
+                    self._last_reconnect_time = now
+                    self._connect()
+
             if self.serial_conn and self.serial_conn.is_open:
                 try:
                     self.serial_conn.write(cmd.encode("utf-8"))
@@ -111,11 +119,30 @@ class EyesController:
                     logger.debug(f"Ko'zga buyruq jo'natildi: {emotion}")
                     return True
                 except Exception as e:
-                    logger.error(f"Ko'zga yozishda xato: {e}")
+                    logger.warning(f"Ko'zga yozishda uzilish: {e}. Port qayta ulanadi.")
+                    try:
+                        self.serial_conn.close()
+                    except Exception:
+                        pass
+                    self.serial_conn = None
                     return False
             else:
                 logger.debug(f"[VIRTUAL KO'Z] Holat o'zgardi -> {emotion}")
                 return True
+
+    def send_raw_command(self, raw_cmd: str) -> bool:
+        """ESP32 ga to'g'ridan-to'g'ri matn yoki maxsus buyruq uzatish (rotate, style, demo)."""
+        line = raw_cmd.strip() + "\n"
+        with self._lock:
+            if self.serial_conn and self.serial_conn.is_open:
+                try:
+                    self.serial_conn.write(line.encode("utf-8"))
+                    self.serial_conn.flush()
+                    return True
+                except Exception as e:
+                    logger.error(f"Xom buyruq uzatishda xato: {e}")
+                    return False
+        return False
 
     def close(self):
         with self._lock:

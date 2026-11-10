@@ -10,14 +10,20 @@
     "wake_reply": "Labbay, eshitaman!"
   },
   "hardware": {
-    "esp32_eyes_port": "/dev/ttyUSB0",
+    "esp32_eyes_port": "/dev/ttyACM0",
     "esp32_eyes_baudrate": 115200,
-    "servo_driver_type": "PCA9685",
+    "servo_driver_type": "rpi_gpio",
+    "gpio_pins": {
+      "neck_pan": 18,
+      "neck_tilt": 13
+    },
     "pca9685_i2c_bus": 1,
     "pca9685_i2c_address": "0x40",
     "pca9685_frequency": 50,
-    "camera_type": "rpi_ai_camera_imx500",
+    "camera_type": "hbv_150fpc_uvc",
+    "camera_index": 0,
     "camera_resolution": [640, 480],
+    "camera_fps": 30,
     "sensors": {
       "bme280_enabled": true,
       "bme280_i2c_address": "0x76",
@@ -59,4 +65,3 @@
     "auto_launch_kiosk": true
   }
 }
-

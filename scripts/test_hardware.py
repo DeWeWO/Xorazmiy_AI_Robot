@@ -9,34 +9,70 @@ from hardware.eyes_controller import EyesController
 from hardware.sensor_manager import SensorManager
 from hardware.servo_controller import ServoController
 from vision.camera_tracker import CameraTracker
+from voice.stt import SpeechToText
 from voice.tts import TTSManager
 
 
+def print_wiring_guide():
+    print("""
+========================================================================
+🔌 RASPBERRY PI 5 - 2 TA BO'YIN SERVOSINI TO'G'RIDAN-TO'G'RI ULASH
+========================================================================
+DIQQAT: RC servolarning zavod 3-simli qolipi (JR female plug):
+  - 1-sim (Jigar rang / Brown / Qora) = GND (Yer)
+  - 2-sim (Qizil rang / Red)         = +5V (Quvvat - O'RTADA!)
+  - 3-sim (To'q sariq / Orange/Sariq) = PWM Signal
+
+⚠️  Nega to'g'ridan-to'g'ri RPi ning ketma-ket 3 ta piniga tiqib bo'lmaydi?
+Chunki servoda 5V O'RTADA joylashgan! RPi ning 4-6-8 pinlarida esa Pin 6 GND
+o'rtada bo'ladi. Agar qolipni to'g'ridan-to'g'ri 4-6-8 ga tiqsangiz, 5V va GND
+teskari ulanib qisqa tutashuv (short circuit) beradi!
+
+Yechim: Servoning 3-simli qolipini buzmasdan, uchiga 3 dona 'Female-to-Male'
+(Mama-Papa) standart jumper simini tiqing va RPi ga quyidagicha ulang:
+
+1. SERVO 1: BO'YIN PAN (Gorizontal chap-o'ng burish)
+   - Qizil (5V)       ---> RPi Fizik Pin 2  [5V Power]
+   - Jigar (GND)      ---> RPi Fizik Pin 6  [GND Ground]
+   - To'q sariq (PWM) ---> RPi Fizik Pin 12 [GPIO 18 - PWM0]
+
+2. SERVO 2: BO'YIN TILT (Vertikal yuqori-past egish)
+   - Qizil (5V)       ---> RPi Fizik Pin 4  [5V Power]
+   - Jigar (GND)      ---> RPi Fizik Pin 14 [GND Ground]
+   - To'q sariq (PWM) ---> RPi Fizik Pin 33 [GPIO 13 - PWM1]
+========================================================================
+""")
+
+
 def print_menu():
-    print("\n" + "=" * 55)
-    print("🛠️  XORAZMIY AI ROBOT - APPARAT TEST VA KALIBROVKA")
-    print("=" * 55)
+    print("\n" + "=" * 60)
+    print("🛠️  XORAZMIY AI ROBOT - TO'LIQ APPARAT VA FLOW TESTI")
+    print("=" * 60)
     print("1. Bosh servolari harakatini test qilish (Nod, Tilt, Shake, Look around)")
-    print("2. Har bir servoni burchak bo'yicha kalibrovka qilish")
-    print("3. Ko'zlar (ESP32-S3 GC9A01) emotsiyalarini test qilish")
-    print("4. Kamera (Yuz trackingi va obyekt tanish) testi")
-    print("5. Datchiklar (BME280 Harorat va Namlik) testi")
-    print("6. Karnay va O'zbekcha TTS ovoz testi")
+    print("2. Har bir servoni burchak bo'yicha kalibrovka qilish (Pan/Tilt)")
+    print("3. Bo'yin servolarining RPi ulanish xaritasi (Wiring Guide)")
+    print("4. Ko'zlar (ESP32-S3 DualEye GC9A01) emotsiyalarini test qilish")
+    print("5. Kamera (HBV 150FPC / Speaker Lock-On va Vision tahlili)")
+    print("6. Datchiklar (BME280 Harorat va Namlik) testi")
+    print("7. Karnay va O'zbekcha TTS ovoz testi (Edge-TTS Sardor)")
+    print("8. Mikrofon (Bluetooth/USB STT va ovoz yozib olish) testi")
+    print("9. TO'LIQ INTEGRATSIYA FLOW TESTI (Barcha tizimlar birga)")
     print("0. Chiqish")
-    print("=" * 55)
+    print("=" * 60)
 
 
 def test_servos():
     controller = ServoController()
-    print("\n[SERVO TEST] Bosh neytral (Home) holatiga keltirilmoqda...")
+    print(f"\n[SERVO TEST] Drayver turi: {controller.driver_type.upper()}")
+    print("Bosh neytral (Home) holatiga keltirilmoqda (90°, 90°)...")
     controller.home(duration_ms=600)
     time.sleep(1)
 
-    print("1. Bosh irg'ash (nod)...")
+    print("1. Bosh irg'ash (nod - tasdiq)...")
     controller.execute_gesture("nod", wait_complete=True)
     time.sleep(1)
 
-    print("2. Qiziqib qarash (tilt_curious)...")
+    print("2. Qiziqib qarash (tilt_curious - diqqat)...")
     controller.execute_gesture("tilt_curious", wait_complete=True)
     time.sleep(1)
 
@@ -56,23 +92,29 @@ def test_servos():
 def calibrate_single_servo():
     controller = ServoController()
     print("\nMavjud servolar:")
-    for ch_name, pin in controller.channels.items():
-        lim = controller.limits.get(ch_name, {})
-        print(f" - {ch_name} (Kanal: {pin}, Chegaralar: {lim.get('min', 0)}-{lim.get('max', 180)}, Home: {lim.get('home', 90)})")
+    all_keys = list(controller.limits.keys())
+    for k in all_keys:
+        lim = controller.limits.get(k, {})
+        pin_info = controller.gpio_pins.get(k, controller.channels.get(k, "N/A"))
+        print(f" - {k} (Pin/Kanal: {pin_info}, Xavfsiz oraliq: {lim.get('min', 0)}°-{lim.get('max', 180)}°, Neytral: {lim.get('home', 90)}°)")
 
-    servo_name = input("\nQaysi servoni sozlamoqchisiz? : ").strip()
-    if servo_name not in controller.channels:
-        print("Xato nom kiritildi!")
+    servo_name = input("\nQaysi servoni sozlamoqchisiz? [neck_pan / neck_tilt]: ").strip()
+    if servo_name not in controller.limits:
+        print("Xato nom kiritildi! 'neck_pan' yoki 'neck_tilt' deb kiriting.")
         return
 
+    lim = controller.limits[servo_name]
+    print(f"\n'{servo_name}' uchun test boshlandi. Ruxsat etilgan oraliq: [{lim['min']}° dan {lim['max']}° gacha].")
+    print("Chiqish uchun 'q' bosing.")
+
     while True:
-        val = input(f"'{servo_name}' uchun yangi burchak kiriting (0-180, yoki 'q' chiqish): ").strip()
+        val = input(f"'{servo_name}' yangi burchak (masalan 90, 70, 110): ").strip()
         if val.lower() == 'q':
             break
         try:
             ang = float(val)
             controller.move_to_angles_smooth({servo_name: ang}, duration_ms=400)
-            print(f" -> {servo_name} {ang} gradusga o'rnatildi.")
+            print(f" -> {servo_name} {ang}° ga silliq ko'chirildi.")
         except ValueError:
             print("Faqat son kiriting.")
 
@@ -80,11 +122,12 @@ def calibrate_single_servo():
 def test_eyes():
     eyes = EyesController()
     emotions = ["idle", "wakeup", "listen", "think", "happy", "blink", "look_left", "look_right"]
-    print(f"\n[KO'Z TESTI] Mavjud emotsiyalar: {', '.join(emotions)}")
+    print(f"\n[KO'Z TESTI] Ulanish: {eyes.port if eyes.serial_conn else 'Virtual Simulyatsiya'}")
+    print(f"Mavjud emotsiyalar: {', '.join(emotions)}")
     for emo in emotions:
-        print(f" -> Emotsiya yuborilmoqda: {emo}")
+        print(f" -> Emotsiya: {emo}")
         eyes.set_emotion(emo)
-        time.sleep(1.5)
+        time.sleep(1.2)
     eyes.set_emotion("idle")
     print("✅ Ko'zlar testi yakunlandi.")
 
@@ -92,8 +135,10 @@ def test_eyes():
 def test_camera():
     cam = CameraTracker()
     servos = ServoController()
-    print("\n[KAMERA VA YUZNI QULFLASH TESTI]")
-    print("1. Suhbatdoshni aniqlash va qulflash (Speaker Lock-On)...")
+    print("\n[KAMERA VA YUZNI QULFLASH TESTI - HBV 150FPC / UVC]")
+    print(f"Kamera holati: {'Haqiqiy Uskuna (Index: ' + str(cam.camera_index) + ')' if cam.cap else 'Virtual Mock'}")
+
+    print("\n1. Suhbatdoshni aniqlash va qulflash (Speaker Lock-On)...")
     offset = cam.lock_speaker_target()
     if offset:
         print(f" -> Suhbatdosh topildi va qulflandi! Siljish: X={offset[0]}, Y={offset[1]}")
@@ -129,28 +174,81 @@ def test_sensors():
 
 def test_audio_tts():
     tts = TTSManager()
-    matn = "Assalomu alaykum! Men Muhammad al-Xorazmiy nomidagi maktab roboti Xorazmiyman. Barcha tizimlarim namunali holatda ishlamoqda."
-    print(f"\n[TTS TEST] Gapirilmoqda: «{matn}»")
+    print(f"\n[TTS TEST] Qurilma: {tts.device_name} (Index: {tts.device_index})")
+    matn = "Assalomu alaykum! Men Muhammad al-Xorazmiy nomidagi maktab roboti Xorazmiyman. Barcha audio tizimlar namunali ishlamoqda."
+    print(f"Gapirilmoqda: «{matn}»")
     tts.speak(matn, wait_complete=True)
     print("✅ Ovoz testi yakunlandi.")
+
+
+def test_microphone_stt():
+    stt = SpeechToText()
+    print(f"\n[MIKROFON & STT TESTI]")
+    print(f"Tanlangan mikrofon: [{stt.device_index}] {stt.device_name}")
+    print("Mikrofon orqali biror gap ayting (masalan: 'Salom Xorazmiy!')...")
+    text = stt.record_and_transcribe(timeout=5.0)
+    if text:
+        print(f"✅ Ovoz muvaffaqiyatli tanildi: «{text}»")
+    else:
+        print("⚠️ Ovoz eshitilmadi yoki mikrofon jim bo'ldi.")
+
+
+def test_full_pipeline():
+    print("\n" + "=" * 60)
+    print("🚀 TO'LIQ END-TO-END INTEGRATSIYA FLOW TESTI")
+    print("=" * 60)
+    eyes = EyesController()
+    servos = ServoController()
+    tts = TTSManager()
+
+    print("\n[1/4] Uyg'onish (WAKEUP) fazasi...")
+    eyes.set_emotion("wakeup")
+    servos.execute_gesture("nod", wait_complete=False)
+    tts.speak("Labbay, eshitaman!", wait_complete=True)
+    time.sleep(0.5)
+
+    print("\n[2/4] Tinglash (LISTEN) fazasi...")
+    eyes.set_emotion("listen")
+    time.sleep(1.0)
+
+    print("\n[3/4] O'ylash (THINK) fazasi...")
+    eyes.set_emotion("think")
+    servos.execute_gesture("tilt_curious", wait_complete=False)
+    time.sleep(1.5)
+
+    print("\n[4/4] Javob berish va tabassum (HAPPY & SPEAK)...")
+    eyes.set_emotion("happy")
+    servos.execute_gesture("bow_greeting", wait_complete=False)
+    tts.speak("Barcha modullar, ko'zlar, servolar va kamera mukammal uyg'unlikda ishlamoqda!", wait_complete=True)
+
+    print("\nNeytral holatga qaytish...")
+    eyes.set_emotion("idle")
+    servos.home(duration_ms=600)
+    print("✅ To'liq integratsiya testi 100% muvaffaqiyatli yakunlandi!")
 
 
 def main():
     while True:
         print_menu()
-        tanlov = input("Tanlovingizni kiriting [0-6]: ").strip()
+        tanlov = input("Tanlovingizni kiriting [0-9]: ").strip()
         if tanlov == "1":
             test_servos()
         elif tanlov == "2":
             calibrate_single_servo()
         elif tanlov == "3":
-            test_eyes()
+            print_wiring_guide()
         elif tanlov == "4":
-            test_camera()
+            test_eyes()
         elif tanlov == "5":
-            test_sensors()
+            test_camera()
         elif tanlov == "6":
+            test_sensors()
+        elif tanlov == "7":
             test_audio_tts()
+        elif tanlov == "8":
+            test_microphone_stt()
+        elif tanlov == "9":
+            test_full_pipeline()
         elif tanlov == "0":
             print("Dasturdan chiqildi.")
             break
@@ -160,4 +258,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

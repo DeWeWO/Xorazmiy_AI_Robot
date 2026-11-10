@@ -90,7 +90,7 @@ class WakeWordDetector:
                         self.device_index = idx
                         return
 
-            # 2. Bluetooth avtomatik
+            # 2. Bluetooth avtomatik aniqlash (1-ustuvorlik)
             bt_keywords = [
                 "tf-t01",
                 "headset",
@@ -98,16 +98,43 @@ class WakeWordDetector:
                 "hands-free",
                 "airpods",
                 "tws",
+                "buds",
+                "lenovo",
+                "wireless",
+                "bt",
             ]
             for idx, d in enumerate(devices):
                 if d["max_input_channels"] > 0 and any(
                     k in d["name"].lower() for k in bt_keywords
                 ):
                     self.device_index = idx
+                    logger.info(f"🎧 [WAKE] Bluetooth mikrofon topildi: [{idx}] {d['name']}")
+                    return
+
+            # 3. USB mikrofon / tashqi audio karta (2-ustuvorlik)
+            usb_keywords = [
+                "usb",
+                "pnp",
+                "c-media",
+                "respeaker",
+                "array",
+                "mic",
+                "webcam",
+                "camera",
+                "audio",
+            ]
+            for idx, d in enumerate(devices):
+                if d["max_input_channels"] > 0 and any(
+                    k in d["name"].lower() for k in usb_keywords
+                ):
+                    self.device_index = idx
+                    logger.info(f"🎙️ [WAKE] USB mikrofon topildi: [{idx}] {d['name']}")
                     return
 
             self.device_index = sd.default.device[0]
-        except Exception:
+            logger.info(f"🎙️ [WAKE] Standart tizim mikrofoni tanlandi: [{self.device_index}]")
+        except Exception as e:
+            logger.warning(f"[WAKE] Mikrofonni aniqlashda xato: {e}")
             self.device_index = None
 
     def start_listening(self):
@@ -189,7 +216,9 @@ class WakeWordDetector:
                             pre_roll.append(data)
 
             except Exception as e:
-                time.sleep(0.5)
+                logger.warning(f"[WAKE] Audio oqimida uzilish ({e}). Qurilma qayta qidirilmoqda...")
+                self._resolve_device()
+                time.sleep(1.0)
 
     def _check_wake_word(self, audio_data: np.ndarray) -> bool:
         if not self.groq_client:
