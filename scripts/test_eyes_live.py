@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 ==============================================================================
-🤖 XORAZMIY AI ROBOT - ESP32-S3 DualEye Jonli Test va Boshqaruv Dasturi
-Vazifasi: Kompyuterga ulangan ko'z platasiga (COM7) buyruqlarni yuborish,
-          barcha robot emotsiyalarini test qilish, gorizontal pirpirash va
-          displey burilish burchagini (rotation) sinab ko'rish.
+🤖 XORAZMIY AI ROBOT - ESP32-S3 DualEye Jonli Test va Demo Boshqaruvchisi
+Vazifasi: Kompyuterga ulangan ko'z platasiga (COM7) turli emotsiyalarni yuborish,
+          barcha animatsiyalarni ko'rish, gorizontal pirpirash va ekran burilishini
+          real vaqtda sinab ko'rish.
 ==============================================================================
 """
 
@@ -15,7 +15,7 @@ try:
     import serial
     import serial.tools.list_ports
 except ImportError:
-    print("Xatolik: pyserial kutubxonasi topilmadi. O'rnatish uchun: pip install pyserial")
+    print("Xatolik: pyserial kutubxonasi topilmadi.")
     sys.exit(1)
 
 
@@ -31,9 +31,9 @@ def find_esp32_port() -> str:
 
 def main():
     target_port = find_esp32_port()
-    print("=" * 68)
-    print("🤖 XORAZMIY AI ROBOT - ESP32-S3 ROBOT KO'ZLARI TESTI")
-    print("=" * 68)
+    print("=" * 65)
+    print("🤖 XORAZMIY AI ROBOT - ESP32-S3 KO'Z ANIMATSIYALARI TESTI")
+    print("=" * 65)
     print(f" -> Tanlangan port: {target_port} (Baudrate: 115200)")
 
     try:
@@ -41,7 +41,7 @@ def main():
         time.sleep(1.0)
     except Exception as e:
         print(f"❌ Portga ulanib bo'lmadi ({target_port}): {e}")
-        print("Iltimos, plata USB orqali ulanganini tekshiring.")
+        print("Iltimos, plata ulanganini va boshqa dastur portni band qilmaganini tekshiring.")
         return
 
     def send_cmd(cmd: str):
@@ -50,20 +50,24 @@ def main():
         ser.flush()
         print(f" -> [YUBORILDI]: '{cmd}'")
 
-    print("\nANIMATSIYALAR RO'YXATI:")
-    print(" [1] - HAPPY      (Tabassum - Rasmdagi quvnoq qoshlar va kuluvchi yoy ^_^)")
-    print(" [2] - IDLE       (Sokin kiber nigoh, nafas tebranishi va kiber qorachiq)")
-    print(" [3] - WAKEUP     ('Xorazmiy!' deganda chaqnab uyg'onish)")
-    print(" [4] - LISTEN     ('Labbay!' - diqqat bilan oldinga qarash va neon aura)")
-    print(" [5] - THINK      (O'ylash - asimmetrik qoshlar, kahrabo rang va yuqoriga qarash)")
-    print(" [6] - LEFT       (Chapga qarash - inson tomon burilish)")
-    print(" [7] - RIGHT      (O'ngga qarash - inson tomon burilish)")
-    print(" [8] - BLINK      (Bir martalik gorizontal pirpirash —)")
-    print(" [D] - DEMO       (Barcha animatsiyalarni navbatma-navbat avto-ko'rsatish)")
-    print(" [S] - STOP       (Demo rejimini to'xtatish)")
-    print(" [R] - ROTATE     (Displeyni 90° ga burish: 0, 1, 2, 3)")
+    print("\nBUYRUQLAR RO'YXATI:")
+    print(" [1] - WAKEUP (Uyg'onish chaqnashi)")
+    print(" [2] - LISTEN (Tinglash diqqati va nafas oluvchi aura)")
+    print(" [3] - THINK  (O'ylash va aylanuvchi Sci-Fi HUD orbita)")
+    print(" [4] - HAPPY  (Kulgi ^_^)")
+    print(" [5] - LEFT   (Chapga qarash)")
+    print(" [6] - RIGHT  (O'ngga qarash)")
+    print(" [7] - BLINK  (Bir martalik pirpirash)")
+    print(" [8] - IDLE   (Sokin kutish va sakkadalar)")
+    print(" [D] - DEMO   (Barcha animatsiyalarni navbat bilan avto-shou qilish)")
+    print(" [H] - GORIZONTAL pirpirashga o'tkazish (Chap-O'ng)")
+    print(" [V] - VERTIKAL pirpirashga o'tkazish (Yuqori-Past)")
+    print(" [R] - ROTATE (Ekranni 90° ga burish: rotate 0, 1, 2, 3)")
+    print(" [C] - STYLE CYBER (Futuristic AI kiber ko'z)")
+    print(" [U] - STYLE HUMAN (Realistik inson ko'zi)")
+    print(" [P] - STYLE PIXAR (Pixar robot ko'zi)")
     print(" [Q] - Chiqish")
-    print("=" * 68)
+    print("=" * 65)
 
     current_rot = 0
 
@@ -73,49 +77,49 @@ def main():
             if not choice:
                 continue
 
-            if choice in ("q", "exit", "quit"):
+            if choice == "q" or choice == "exit":
                 print("Dastur yakunlandi.")
                 break
 
-            elif choice in ("1", "happy"):
-                send_cmd("happy")
-            elif choice in ("2", "idle"):
-                send_cmd("idle")
-            elif choice in ("3", "wakeup"):
+            elif choice == "1" or choice == "wakeup":
                 send_cmd("wakeup")
-            elif choice in ("4", "listen"):
+            elif choice == "2" or choice == "listen":
                 send_cmd("listen")
-            elif choice in ("5", "think"):
+            elif choice == "3" or choice == "think":
                 send_cmd("think")
-            elif choice in ("6", "left"):
+            elif choice == "4" or choice == "happy":
+                send_cmd("happy")
+            elif choice == "5" or choice == "left":
                 send_cmd("left")
-            elif choice in ("7", "right"):
+            elif choice == "6" or choice == "right":
                 send_cmd("right")
-            elif choice in ("8", "blink"):
+            elif choice == "7" or choice == "blink":
                 send_cmd("blink")
-            elif choice in ("d", "demo"):
+            elif choice == "8" or choice == "idle":
+                send_cmd("idle")
+            elif choice == "d" or choice == "demo":
                 send_cmd("demo")
-            elif choice in ("s", "stop"):
-                send_cmd("stop")
-            elif choice in ("r", "rotate"):
+            elif choice == "h" or choice == "horiz":
+                send_cmd("blink horiz")
+            elif choice == "v" or choice == "vert":
+                send_cmd("blink vert")
+            elif choice == "r" or choice == "rotate":
                 current_rot = (current_rot + 1) % 4
                 send_cmd(f"rotate {current_rot}")
-            elif choice.startswith("rot"):
-                send_cmd(choice)
+            elif choice == "c" or choice == "cyber":
+                send_cmd("style cyber")
+            elif choice == "u" or choice == "human":
+                send_cmd("style human")
+            elif choice == "p" or choice == "pixar":
+                send_cmd("style pixar")
             else:
+                # To'g'ridan-to'g'ri matnni jo'natish
                 send_cmd(choice)
 
-        except KeyboardInterrupt:
-            print("\nDastur to'xtatildi.")
-            break
-        except Exception as e:
-            print(f"Xatolik: {e}")
+        except (KeyboardInterrupt, EOFError):
             break
 
-    try:
-        ser.close()
-    except Exception:
-        pass
+    ser.close()
 
 
 if __name__ == "__main__":
