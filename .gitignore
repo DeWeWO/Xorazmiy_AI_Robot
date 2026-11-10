@@ -33,6 +33,7 @@ tmp/
 *.swo
 *.bin
 *.elf
+compile_commands.json
 
 # Operatsion tizim kesh fayllari
 .DS_Store

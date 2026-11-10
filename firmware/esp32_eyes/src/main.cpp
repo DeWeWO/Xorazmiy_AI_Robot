@@ -25,14 +25,26 @@ void setup() {
   Serial.println("\n=======================================================");
   Serial.println("🤖 XORAZMIY AI ROBOT - ESP32-S3 DUAL EYE ISHGA TUSHDI");
   Serial.println("=======================================================");
+  Serial.println("Buyruqlar ro'yxati (Serial orqali yuborish mumkin):");
+  Serial.println("  'demo'         -> Avtomatik barcha animatsiyalarni navbat bilan ko'rsatish");
+  Serial.println("  'happy'        -> Kulgu (^ _ ^)");
+  Serial.println("  'think'        -> O'ylash (Orbital HUD)");
+  Serial.println("  'wakeup'       -> Uyg'onish chaqnashi");
+  Serial.println("  'listen'       -> Tinglash diqqati");
+  Serial.println("  'idle'         -> Sokin kutish va sakkadalar");
+  Serial.println("  'left'/'right' -> Yonga qarash");
+  Serial.println("  'blink'        -> Bir martalik pirpirash");
+  Serial.println("  'blink horiz'  -> Gorizontal pirpirash (Chap-O'ng)");
+  Serial.println("  'blink vert'   -> Vertikal pirpirash (Yuqori-Past)");
+  Serial.println("  'rotate 0..3'  -> Ekranni 90 gradusga burish");
+  Serial.println("  'style cyber/human/pixar' -> Ko'z dizaynini almashtirish");
+  Serial.println("=======================================================\n");
 
   // Ekranlarni va PSRAM grafik dvigatelini initsializatsiya qilish
   eyeEngine.init();
 
-  // Boshlang'ich uyg'onish animatsiyasi
-  eyeEngine.setState(STATE_WAKEUP);
-
-  Serial.println("[ESP32-S3 DualEye] Tayyor! Buyruqlar kutilmoqda...");
+  // Dastlab avtomatik demo rejimi yoqiladi (barcha animatsiyalar navbatma-navbat ko'rinadi)
+  eyeEngine.setDemoMode(true);
 }
 
 void loop() {
@@ -95,7 +107,16 @@ void handleCommand(const String& cmd) {
   String lowerCmd = cmd;
   lowerCmd.toLowerCase();
 
-  if (lowerCmd.indexOf("idle") >= 0) {
+  if (lowerCmd == "demo" || lowerCmd == "eye_demo") {
+    eyeEngine.setDemoMode(true);
+  } else if (lowerCmd.indexOf("blink horiz") >= 0) {
+    eyeEngine.setHorizontalBlink(true);
+  } else if (lowerCmd.indexOf("blink vert") >= 0) {
+    eyeEngine.setHorizontalBlink(false);
+  } else if (lowerCmd.startsWith("rotate ")) {
+    int r = lowerCmd.substring(7).toInt();
+    eyeEngine.setRotation((uint8_t)r);
+  } else if (lowerCmd.indexOf("idle") >= 0) {
     eyeEngine.setState(STATE_IDLE);
   } else if (lowerCmd.indexOf("wakeup") >= 0) {
     eyeEngine.setState(STATE_WAKEUP);

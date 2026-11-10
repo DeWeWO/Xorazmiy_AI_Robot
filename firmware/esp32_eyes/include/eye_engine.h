@@ -140,6 +140,15 @@ public:
   EyeState currentState = STATE_IDLE;
   EyeStyle currentStyle = STYLE_CYBER_ROBOT;
 
+  // Qovoq yo'nalishi: true = Gorizontal (Chap va O'ngdan markazga), false = Vertikal
+  bool horizontalBlink = true;
+
+  // Avtomatik Demo rejimi (barcha animatsiyalarni navbat bilan ko'rsatish)
+  bool demoMode = true;
+  unsigned long lastDemoTime = 0;
+  int demoStep = 0;
+  const unsigned long DEMO_STEP_INTERVAL = 3500; // Har 3.5 soniyada keyingi animatsiya
+
   // Qorachiq koordinatalari va silliq siljish
   float pupilX = LCD_CENTER_X;
   float pupilY = LCD_CENTER_Y;
@@ -179,9 +188,11 @@ public:
     randomSeed(analogRead(0));
     lastBlinkTime = millis();
     lastSaccadeTime = millis();
+    lastDemoTime = millis();
   }
 
   void setState(EyeState state) {
+    demoMode = false; // Aniq buyruq kelganda avto-demo to'xtatiladi
     currentState = state;
     if (state == STATE_BLINK) {
       triggerBlink();
@@ -217,6 +228,31 @@ public:
     currentStyle = style;
   }
 
+  void setDemoMode(bool enable) {
+    demoMode = enable;
+    lastDemoTime = millis();
+    if (enable) {
+      Serial.println("[EYES] Avtomatik Demo Shou rejimi yoqildi!");
+    } else {
+      Serial.println("[EYES] Demo rejimi o'chirildi (qo'lda boshqaruv).");
+    }
+  }
+
+  void setHorizontalBlink(bool enable) {
+    horizontalBlink = enable;
+    if (enable) {
+      Serial.println("[EYES] Pirpirash yo'nalishi: GORIZONTAL");
+    } else {
+      Serial.println("[EYES] Pirpirash yo'nalishi: VERTIKAL");
+    }
+  }
+
+  void setRotation(uint8_t rot) {
+    eyeLeft.setRotation(rot % 4);
+    eyeRight.setRotation(rot % 4);
+    Serial.printf("[EYES] Ekran burilish burchagi (Rotation): %d\n", rot % 4);
+  }
+
   void triggerBlink() {
     isBlinking = true;
     blinkAmount = 0.0f;
@@ -224,6 +260,75 @@ public:
 
   void update() {
     unsigned long now = millis();
+
+    // 0. Avtomatik Demo Showcase (Barcha animatsiyalarni navbat bilan ko'rsatish)
+    if (demoMode && (now - lastDemoTime > DEMO_STEP_INTERVAL)) {
+      lastDemoTime = now;
+      demoStep = (demoStep + 1) % 9;
+
+      switch (demoStep) {
+        case 0:
+          currentState = STATE_WAKEUP;
+          currentStyle = STYLE_CYBER_ROBOT;
+          targetPupilX = LCD_CENTER_X;
+          targetPupilY = LCD_CENTER_Y;
+          triggerBlink();
+          Serial.println(">>> [DEMO 1/9] WAKEUP (Uyg'onish chaqnashi)");
+          break;
+        case 1:
+          currentState = STATE_LISTEN;
+          Serial.println(">>> [DEMO 2/9] LISTEN (Tinglash va aura)");
+          break;
+        case 2:
+          currentState = STATE_THINK;
+          targetPupilX = LCD_CENTER_X + 28.0f;
+          targetPupilY = LCD_CENTER_Y - 32.0f;
+          Serial.println(">>> [DEMO 3/9] THINK (O'ylash va aylanuvchi HUD)");
+          break;
+        case 3:
+          currentState = STATE_HAPPY;
+          targetPupilX = LCD_CENTER_X;
+          targetPupilY = LCD_CENTER_Y;
+          Serial.println(">>> [DEMO 4/9] HAPPY (Kulgu ^_^)");
+          break;
+        case 4:
+          currentState = STATE_LOOK_LEFT;
+          targetPupilX = LCD_CENTER_X - 40.0f;
+          targetPupilY = LCD_CENTER_Y;
+          Serial.println(">>> [DEMO 5/9] LOOK_LEFT (Chapga qarash)");
+          break;
+        case 5:
+          currentState = STATE_LOOK_RIGHT;
+          targetPupilX = LCD_CENTER_X + 40.0f;
+          targetPupilY = LCD_CENTER_Y;
+          Serial.println(">>> [DEMO 6/9] LOOK_RIGHT (O'ngga qarash)");
+          break;
+        case 6:
+          currentState = STATE_IDLE;
+          currentStyle = STYLE_HUMAN_ORGANIC;
+          targetPupilX = LCD_CENTER_X;
+          targetPupilY = LCD_CENTER_Y;
+          triggerBlink();
+          Serial.println(">>> [DEMO 7/9] STYLE HUMAN (Inson ko'zi)");
+          break;
+        case 7:
+          currentState = STATE_IDLE;
+          currentStyle = STYLE_PIXAR_EMOTIVE;
+          targetPupilX = LCD_CENTER_X;
+          targetPupilY = LCD_CENTER_Y;
+          triggerBlink();
+          Serial.println(">>> [DEMO 8/9] STYLE PIXAR (Pixar robot ko'zi)");
+          break;
+        case 8:
+          currentState = STATE_IDLE;
+          currentStyle = STYLE_CYBER_ROBOT;
+          targetPupilX = LCD_CENTER_X;
+          targetPupilY = LCD_CENTER_Y;
+          triggerBlink();
+          Serial.println(">>> [DEMO 9/9] IDLE (Kutish, sakkadalar va gorizontal pirpirash)");
+          break;
+      }
+    }
 
     // 1. Avtomatik tabiiy pirpirash (Blinking)
     if (!isBlinking && (now - lastBlinkTime > nextBlinkInterval)) {
@@ -408,21 +513,37 @@ private:
   }
 
   // ==========================================================================
-  // Qovoqlar (Eyelids)
+  // Qovoqlar (Eyelids - Gorizontal va Vertikal moslashuvchan)
   // ==========================================================================
   void drawEyelids(float amount) {
-    // amount: 0.0 (ochiq) -> 1.0 (to'liq yumuq)
-    int coverH = (int)(LCD_HEIGHT * 0.52f * amount);
+    if (horizontalBlink) {
+      // GORIZONTAL YOPILISH (Chap va O'ng tomondan markazga qarab)
+      int coverW = (int)(LCD_WIDTH * 0.52f * amount);
 
-    // Yuqori qovoq
-    sprite.fillRect(0, 0, LCD_WIDTH, coverH, TFT_BLACK);
-    // Pastki qovoq
-    sprite.fillRect(0, LCD_HEIGHT - coverH, LCD_WIDTH, coverH, TFT_BLACK);
+      // Chap qovoq
+      sprite.fillRect(0, 0, coverW, LCD_HEIGHT, TFT_BLACK);
+      // O'ng qovoq
+      sprite.fillRect(LCD_WIDTH - coverW, 0, coverW, LCD_HEIGHT, TFT_BLACK);
 
-    // Qovoq cheti yumshoq chizig'i
-    if (coverH > 0 && coverH < LCD_HEIGHT / 2) {
-      sprite.drawFastHLine(0, coverH, LCD_WIDTH, lgfx::color565(25, 45, 70));
-      sprite.drawFastHLine(0, LCD_HEIGHT - coverH, LCD_WIDTH, lgfx::color565(25, 45, 70));
+      // Qovoq cheti silliq chizig'i
+      if (coverW > 0 && coverW < LCD_WIDTH / 2) {
+        sprite.drawFastVLine(coverW, 0, LCD_HEIGHT, lgfx::color565(30, 60, 95));
+        sprite.drawFastVLine(LCD_WIDTH - coverW, 0, LCD_HEIGHT, lgfx::color565(30, 60, 95));
+      }
+    } else {
+      // VERTIKAL YOPILISH (Yuqori va Pastdan markazga qarab)
+      int coverH = (int)(LCD_HEIGHT * 0.52f * amount);
+
+      // Yuqori qovoq
+      sprite.fillRect(0, 0, LCD_WIDTH, coverH, TFT_BLACK);
+      // Pastki qovoq
+      sprite.fillRect(0, LCD_HEIGHT - coverH, LCD_WIDTH, coverH, TFT_BLACK);
+
+      // Qovoq cheti yumshoq chizig'i
+      if (coverH > 0 && coverH < LCD_HEIGHT / 2) {
+        sprite.drawFastHLine(0, coverH, LCD_WIDTH, lgfx::color565(30, 60, 95));
+        sprite.drawFastHLine(0, LCD_HEIGHT - coverH, LCD_WIDTH, lgfx::color565(30, 60, 95));
+      }
     }
   }
 

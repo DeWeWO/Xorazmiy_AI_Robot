@@ -27,14 +27,14 @@ void setup() {
   Serial.println("\n=======================================================");
   Serial.println("🤖 XORAZMIY AI ROBOT - ESP32-S3 DUAL EYE ISHGA TUSHDI");
   Serial.println("=======================================================");
+  Serial.println("Buyruqlar: demo, happy, think, wakeup, listen, idle, left, right, blink horiz/vert, rotate 0..3");
+  Serial.println("=======================================================\n");
 
   // Ekranlarni va PSRAM grafik buferini ishga tushirish
   eyeEngine.init();
 
-  // Dastlabki uyg'onish animatsiyasi
-  eyeEngine.setState(STATE_WAKEUP);
-
-  Serial.println("[ESP32-S3 DualEye] Tayyor! Serial buyruqlar kutilmoqda...");
+  // Dastlab avtomatik demo rejimi yoqiladi
+  eyeEngine.setDemoMode(true);
 }
 
 void loop() {
@@ -97,7 +97,16 @@ void handleCommand(const String& cmd) {
   String lowerCmd = cmd;
   lowerCmd.toLowerCase();
 
-  if (lowerCmd.indexOf("idle") >= 0) {
+  if (lowerCmd == "demo" || lowerCmd == "eye_demo") {
+    eyeEngine.setDemoMode(true);
+  } else if (lowerCmd.indexOf("blink horiz") >= 0) {
+    eyeEngine.setHorizontalBlink(true);
+  } else if (lowerCmd.indexOf("blink vert") >= 0) {
+    eyeEngine.setHorizontalBlink(false);
+  } else if (lowerCmd.startsWith("rotate ")) {
+    int r = lowerCmd.substring(7).toInt();
+    eyeEngine.setRotation((uint8_t)r);
+  } else if (lowerCmd.indexOf("idle") >= 0) {
     eyeEngine.setState(STATE_IDLE);
   } else if (lowerCmd.indexOf("wakeup") >= 0) {
     eyeEngine.setState(STATE_WAKEUP);
