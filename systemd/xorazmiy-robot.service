@@ -1,0 +1,25 @@
+[Unit]
+Description=XORAZMIY AI ROBOT - Asosiy Boshqaruv Markazi va Web Server
+Documentation=https://github.com/dewew/Xorazmiy_AI_Robot
+After=network-online.target sound.target bluetooth.target
+Wants=network-online.target sound.target bluetooth.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/Xorazmiy_AI_Robot
+EnvironmentFile=-/home/pi/Xorazmiy_AI_Robot/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=PULSE_SERVER=unix:/run/user/1000/pulse/native
+ExecStart=/home/pi/Xorazmiy_AI_Robot/.venv/bin/python3 main.py
+Restart=always
+RestartSec=4s
+KillSignal=SIGINT
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

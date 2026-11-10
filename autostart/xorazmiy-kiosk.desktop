@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Xorazmiy AI Robot Kiosk Display
+Comment=Raspberry Pi Ko'krak Ekrani Kiosk Rejimi
+Exec=/bin/bash /home/pi/Xorazmiy_AI_Robot/scripts/start_kiosk.sh
+Terminal=false
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

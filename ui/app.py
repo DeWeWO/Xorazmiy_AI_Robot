@@ -78,6 +78,16 @@ async def get_index():
     return FileResponse("ui/static/index.html")
 
 
+@app.get("/health")
+async def health_check():
+    """Tizim sog'ligini tekshirish uchun yengil endpoint (Kiosk va Systemd uchun)."""
+    return {
+        "status": "ok",
+        "robot": "XORAZMIY AI ROBOT",
+        "robot_attached": _robot_instance is not None,
+    }
+
+
 @app.get("/api/status")
 async def get_status():
     return {
@@ -198,7 +208,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             ).start()
                     elif action == "gesture":
                         _robot_instance.servos.execute_gesture(
-                            data.get("name", "wave_hand"), wait_complete=False
+                            data.get("name", "nod"), wait_complete=False
                         )
                     elif action == "eye":
                         _robot_instance.eyes.set_emotion(

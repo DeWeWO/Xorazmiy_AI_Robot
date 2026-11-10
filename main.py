@@ -22,7 +22,12 @@ def run_interactive_cli(robot: RobotStateMachine):
     """Dasturchi uchun qulay terminal interfeysi.
 
     Robotni klaviaturadan turib ham to'liq test qilish imkonini beradi.
+    Systemd xizmatida (fon/headless rejimida) avtomatik o'chadi.
     """
+    if not sys.stdin or not sys.stdin.isatty():
+        logger.info("Interaktiv terminal aniqlanmadi (fon/systemd rejim). CLI o'chirildi.")
+        return
+
     time.sleep(2)  # Server ko'tarilishini kutish
     print("\n" + "=" * 60)
     print("🤖 XORAZMIY AI ROBOT - BOSHQARUV TERMINALI")

@@ -48,12 +48,12 @@ stateDiagram-v2
 2. **`WAKEUP` (Uyg'onish):** "Xorazmiy!" so'zi aytilishi bilan kamera odam yuzini topib, bo'yin boshni odamga buradi. Ko'zlar diqqat rejimiga o'tadi, robot "Labbay, eshitaman!" deb javob beradi.
 3. **`LISTEN` (Tinglash):** Ko'krak ekranida chiroyli audio to'lqin animatsiyasi paydo bo'ladi. Foydalanuvchining gapi yozib olinadi va o'zbekcha matnga aylantiriladi.
 4. **`THINK & ROUTE` (O'ylash va Marshrutlash):** Ko'zlar o'ylash animatsiyasiga o'tadi. Dialog Router matnni tahlil qilib, 4 yo'ldan birini tanlaydi:
-   - *Maktab / Tanishuv:* PDF bo'yicha rasmiy kafolatlangan javob va qo'l harakati.
+   - *Maktab / Tanishuv:* PDF bo'yicha rasmiy kafolatlangan javob va bosh harakati (`nod`, `tilt_curious`).
    - *Datchik:* BME280 dan harorat va namlik o'qiladi.
    - *Kamera:* Kadr olinib, obyektlar aniqlanadi.
-   - *Umumiy AI:* Gemini API orqali 2-3 gaplik muloyim javob shakllantiriladi.
-5. **`ACT & SPEAK` (Bajarish va Gapirish - Sinxron):** Karnaydan javob o'qiladi, bir vaqtning o'zida servolar mos harakatni silliq bajaradi, ko'krak ekranida tegishli ma'lumot aks etadi. O'z ovozini o'zi qayta yozib olmasligi uchun mikrofon vaqtincha bloklanadi.
-6. **`FINISH` (Yakunlash):** Qo'llar va bosh sekin boshlang'ich tinch holatga qaytadi, ko'zlar odatiy holatga o'tadi va robot yana `IDLE` rejimiga o'tadi.
+   - *Umumiy AI:* Groq Qwen/Llama orqali 2-3 gaplik muloyim o'zbekcha javob shakllantiriladi.
+5. **`ACT & SPEAK` (Bajarish va Gapirish - Sinxron):** Karnaydan javob o'qiladi, bir vaqtning o'zida bo'yin servolari mos bosh harakatini silliq bajaradi, ko'krak ekranida tegishli ma'lumot aks etadi. O'z ovozini o'zi qayta yozib olmasligi uchun mikrofon vaqtincha bloklanadi.
+6. **`FINISH` (Yakunlash):** Bosh servolari sekin boshlang'ich tinch (Home: 90°, 90°) holatga qaytadi, ko'zlar odatiy holatga o'tadi va robot yana `IDLE` rejimiga o'tadi.
 
 ---
 
@@ -113,6 +113,16 @@ Xorazmiy_AI_Robot/
 
 ## 🚀 6. Ishga Tushirish
 
+### 🍓 A) Raspberry Pi 5 da 1-Click Avtomatik O'rnatish (Tavsiya etiladi):
+```bash
+git clone https://github.com/dewew/Xorazmiy_AI_Robot.git
+cd Xorazmiy_AI_Robot
+chmod +x scripts/*.sh
+sudo ./scripts/install_rpi.sh
+```
+*To'liq qo'llanma: [Raspberry Pi 5 Deployment Qo'llanmasi](docs/RPI_DEPLOYMENT_GUIDE.md)*
+
+### 💻 B) Kompyuterda (Windows / Linux) Dasturchi Rejimida Ishga Tushirish:
 1. Kutubxonalarni o'rnatish:
    ```bash
    pip install -r requirements.txt
@@ -124,5 +134,5 @@ Xorazmiy_AI_Robot/
 3. Ko'krak ekrani interfeysi:
    Brauzerda `http://localhost:8080` manzilini oching (Raspberry Pi 5 da avtomatik Kiosk rejimida ishlaydi).
 4. Terminaldan test qilish:
-   `wake` (uyg'otish), `savol seni kim yasagan?`, `gesture wave_hand`, `eye happy` kabi buyruqlarni kiritish mumkin.
+   `wake` (uyg'otish), `savol seni kim yasagan?`, `head nod`, `eye happy` kabi buyruqlarni kiritish mumkin.
 

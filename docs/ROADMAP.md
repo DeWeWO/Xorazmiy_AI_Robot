@@ -157,7 +157,7 @@ gantt
     Phase 3 (Ko'krak Ekrani Kiosk + Datchik)  :done, 2026-11-06, 3d
     Phase 4 (Kamera Yuz Tracking va Vision)   :done, 2026-11-09, 3d
     Phase 5 (Ovoz Wake-word, STT, Router, TTS):done, 2026-11-12, 4d
-    Phase 6 (Master Orchestrator va Testlar)  :active, 2026-11-16, 3d
+    Phase 6 (Master Orchestrator va RPi 5 Deploy):done, 2026-11-16, 3d
 ```
 
 ---
@@ -229,15 +229,30 @@ gantt
 
 ---
 
-### 🟢 Phase 6: Master Orchestrator va Tizimli Integratsiya
+### 🟢 Phase 6: Master Orchestrator, RPi 5 1-Click O'rnatish va Systemd Deploy
 * **Boshlanish nuqtasi:** Barcha 5 ta mustaqil modul sinovdan o'tgach.
-* **Bajariladigan ishlar:**
-  1. Barcha modullarni 6 bosqichli State Machine (`core/state_machine.py`) ichiga birlashtirish.
-  2. Asosiy dasturni (`main.py`) va ishlab chiquvchi uchun qulay interaktiv CLI boshqaruvini ishga tushirish.
-  3. Raspberry Pi 5 yuklanganda dasturni va Kioskni avtomatik ochuvchi skriptlarni (`scripts/run_robot.sh`, `scripts/start_kiosk.sh`) yozish.
-  4. Barcha modullarni avtotest qilish skriptini (`tests/test_components.py`) yakunlash.
+* **Bajarilgan senior-darajadagi ishlar:**
+  1. **6 Bosqichli Markaziy State Machine (`core/state_machine.py`):** Barcha apparat (bo'yin servolari, ESP32 ko'zlar, datchik) va dasturiy (Wake-word, STT, Groq Qwen router, Edge-TTS, Kiosk Web UI) modullarni yagona zanjirga birlashtirish.
+  2. **Interaktiv CLI Boshqaruvi (`main.py`):** Dasturchi uchun qulay terminal interfeysi, fonda (headless/systemd) ishlaganda avtomatik o'chish himoyasi bilan.
+  3. **RPi 5 1-Click Avtomatik O'rnatish Skripti (`scripts/install_rpi.sh`):**
+     * Debian Bookworm 64-bit da PEP 668 talablariga mos `.venv` yaratish.
+     * I2C (`dtparam=i2c_arm=on`), Kamera (`camera_auto_detect=1`) va audio drayverlarini faollashtirish.
+     * Foydalanuvchini `audio`, `video`, `i2c`, `dialout`, `bluetooth`, `gpio` guruhlariga bir zumda qo'shish.
+     * PortAudio, PyAudio, BlueZ, OpenCV, PulseAudio va Chromium bog'liqliklarini to'liq o'rnatish.
+  4. **Systemd Avtomatik Xizmati (`systemd/xorazmiy-robot.service`):**
+     * Raspberry Pi 5 yoqilganda avtomatik ishga tushish (`Restart=always`, `RestartSec=4s`).
+     * `XDG_RUNTIME_DIR` va `PULSE_SERVER` soketlarini to'g'ri ko'rsatib, fonda audio va mikrofondan uzilishlarsiz foydalanish.
+  5. **Ko'krak Ekrani Kiosk Avto-Start (`scripts/start_kiosk.sh` va `autostart/xorazmiy-kiosk.desktop`):**
+     * FastAPI serveri tayyor bo'lishini kutib, so'ng Chromiumni Wayland/X11 da to'liq ekranga ochish.
+     * Kursorni yashirish va ekran o'chib qolishining (screensaver blanking) oldini olish.
+  6. **Bluetooth va Audio Avtomatizatsiyasi (`scripts/pair_bluetooth.sh`, `scripts/setup_audio.sh`):**
+     * Quloqchin/karnay va mikrofonni avtomatik skanerlash, juftlash va 100% balandlik bilan asosiy audio qurilma qilib belgilash.
+  7. **To'liq Tizim Diagnostikasi (`scripts/diagnostics_rpi.sh`):**
+     * 8 bosqichli tezkor apparat va dasturiy holat auditini o'tkazish.
+  8. **O'rnatish va Foydalanish Qo'llanmasi (`docs/RPI_DEPLOYMENT_GUIDE.md`):**
+     * RPi 5 uskunalar pinout jadvali, ulanish qoidalari va muammolarni bartaraf etish yo'riqnomasi.
 * **Definition of Done (Qachon tugagan hisoblanadi?):**
-  * Robot "Xorazmiy" deganda uyg'onib, odamga qarab boshini burishi, savolni tinglab, o'zbekcha javob berishi, javob aytayotganda mos bosh harakatini (nod/tilt) qilishi, ko'krak ekranida slaydlarni yangilab, yana sokin `IDLE` holatiga qaytishi lozim.
+  * Tizim RPi 5 da bitta buyruq (`sudo ./scripts/install_rpi.sh`) orqali o'rnatilishi, Raspberry Pi 5 yoqilganda fon xizmati va ko'krak ekrani avtomatik ko'tarilishi, odam chaqirganda nishonni qulflab javob berishi va barcha testlar (`tests/test_components.py`) 100% muvaffaqiyatli o'tishi shart.
 
 ---
 
