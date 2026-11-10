@@ -89,6 +89,10 @@ void handleCommand(const String& cmd) {
         else if (st == "human") eyeEngine.setStyle(STYLE_HUMAN_ORGANIC);
         else if (st == "pixar") eyeEngine.setStyle(STYLE_PIXAR_EMOTIVE);
       }
+
+      if (!doc["rotate"].isNull()) {
+        eyeEngine.setRotation((uint8_t)doc["rotate"].as<int>());
+      }
       return;
     }
   }
@@ -97,7 +101,20 @@ void handleCommand(const String& cmd) {
   String lowerCmd = cmd;
   lowerCmd.toLowerCase();
 
-  if (lowerCmd.indexOf("idle") >= 0) {
+  if (lowerCmd.startsWith("rotate ") || lowerCmd.startsWith("rot ")) {
+    int spaceIdx = lowerCmd.indexOf(' ');
+    String args = lowerCmd.substring(spaceIdx + 1);
+    args.trim();
+    int secondSpace = args.indexOf(' ');
+    if (secondSpace > 0) {
+      int lRot = args.substring(0, secondSpace).toInt();
+      int rRot = args.substring(secondSpace + 1).toInt();
+      eyeEngine.setRotation((uint8_t)lRot, (uint8_t)rRot);
+    } else {
+      int r = args.toInt();
+      eyeEngine.setRotation((uint8_t)r);
+    }
+  } else if (lowerCmd.indexOf("idle") >= 0) {
     eyeEngine.setState(STATE_IDLE);
   } else if (lowerCmd.indexOf("wakeup") >= 0) {
     eyeEngine.setState(STATE_WAKEUP);

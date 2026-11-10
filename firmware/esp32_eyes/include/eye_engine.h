@@ -160,6 +160,37 @@ public:
   float hudAngle = 0.0f;
   float pulseScale = 1.0f;
 
+  // Variant A: Waveshare DualEye platasida shleyflar gorizontal ko'prikka ulangan (180° qarama-qarshi)
+  // Shuning uchun qovoqlar va harakatlar 90° farq qilmasligi uchun rotatsiyani apparatga moslaymiz:
+  uint8_t leftRotation = 1;
+  uint8_t rightRotation = 3;
+  uint8_t boardOrientation = 0; // 0: USB Yuqorida, 1: 90° soat strelkasi, 2: USB Pastda, 3: 90° teskari
+
+  void setBoardOrientation(uint8_t mode) {
+    boardOrientation = mode % 4;
+    switch (boardOrientation) {
+      case 0: leftRotation = 1; rightRotation = 3; break; // USB port yuqorida (12 o'clock)
+      case 1: leftRotation = 2; rightRotation = 0; break; // 90° soat strelkasi
+      case 2: leftRotation = 3; rightRotation = 1; break; // USB port pastda (6 o'clock)
+      case 3: leftRotation = 0; rightRotation = 2; break; // 90° soat strelkasiga teskari
+    }
+    eyeLeft.setRotation(leftRotation);
+    eyeRight.setRotation(rightRotation);
+    Serial.printf("[EYES] Rotatsiya: Mode=%d (Left=%d, Right=%d)\n", boardOrientation, leftRotation, rightRotation);
+  }
+
+  void setRotation(uint8_t mode) {
+    setBoardOrientation(mode);
+  }
+
+  void setRotation(uint8_t lRot, uint8_t rRot) {
+    leftRotation = lRot % 4;
+    rightRotation = rRot % 4;
+    eyeLeft.setRotation(leftRotation);
+    eyeRight.setRotation(rightRotation);
+    Serial.printf("[EYES] Qo'lda rotatsiya: Left=%d, Right=%d\n", leftRotation, rightRotation);
+  }
+
   void init() {
     // 1. Ekranlarni initsializatsiya qilish
     eyeLeft.init();
@@ -167,6 +198,9 @@ public:
 
     eyeLeft.setBrightness(240);
     eyeRight.setBrightness(240);
+
+    // Variant A: 90 graduslik siljishni to'g'irlash uchun apparat rotatsiyasini o'rnatamiz
+    setBoardOrientation(0);
 
     eyeLeft.fillScreen(TFT_BLACK);
     eyeRight.fillScreen(TFT_BLACK);
