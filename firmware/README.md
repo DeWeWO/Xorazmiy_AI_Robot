@@ -83,3 +83,4 @@ Robotning Raspberry Pi 5 boshqaruv moduli (`hardware/eyes_controller.py`) ushbu 
 {"type": "eye", "state": "think"}
 ```
 Plata ushbu JSON xabarlarni mikrosoniyalarda tahlil qilib, ekranda mos animatsiyaga silliq o'tadi.
+
