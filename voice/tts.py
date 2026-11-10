@@ -5,12 +5,16 @@ import json
 import logging
 import os
 import re
+import shutil
+import subprocess
 import threading
 import time
 from typing import Dict, List, Optional
+import wave
 
 import numpy as np
 from core.config import settings
+from voice.audio_devices import resolve_output_device
 
 logger = logging.getLogger("TTS")
 
@@ -55,99 +59,8 @@ class TTSManager:
 
     def _resolve_output_device(self):
         """Bluetooth yoki sozlangan audio chiqish qurilmasini avtomatik aniqlash."""
-        try:
-            import sounddevice as sd
-
-            devices = sd.query_devices()
-            configured = settings.AUDIO_OUTPUT_DEVICE.strip()
-
-            # 1. Foydalanuvchi .env da ko'rsatgan bo'lsa
-            if configured:
-                if configured.isdigit():
-                    idx = int(configured)
-                    if idx < len(devices) and devices[idx]["max_output_channels"] > 0:
-                        self.device_index = idx
-                        self.device_name = devices[idx]["name"]
-                        logger.info(
-                            f"Ko'rsatilgan audio chiqish qurilmasi: [{idx}] {self.device_name}"
-                        )
-                        return
-                else:
-                    conf_lower = configured.lower()
-                    for idx, d in enumerate(devices):
-                        if (
-                            d["max_output_channels"] > 0
-                            and conf_lower in d["name"].lower()
-                        ):
-                            self.device_index = idx
-                            self.device_name = d["name"]
-                            logger.info(
-                                f"Mos audio chiqish qurilmasi: [{idx}] {self.device_name}"
-                            )
-                            return
-
-            # 2. Avtomatik Bluetooth quloqchin/dinamik qidirish (1-ustuvorlik)
-            bt_keywords = [
-                "tf-t01",
-                "headphone",
-                "headset",
-                "bluetooth",
-                "airpods",
-                "tws",
-                "buds",
-                "lenovo",
-                "wireless",
-                "speaker",
-                "bt",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_output_channels"] > 0:
-                    d_name = d["name"].lower()
-                    if any(k in d_name for k in bt_keywords):
-                        self.device_index = idx
-                        self.device_name = d["name"]
-                        logger.info(
-                            f"🎧 Bluetooth audio chiqishi aniqlandi: [{idx}] {self.device_name}"
-                        )
-                        return
-
-            # 3. Avtomatik USB dinamik / audio karta qidirish (2-ustuvorlik)
-            usb_keywords = [
-                "usb",
-                "pnp",
-                "c-media",
-                "dac",
-                "uac",
-                "audio",
-                "speaker",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_output_channels"] > 0:
-                    d_name = d["name"].lower()
-                    if any(k in d_name for k in usb_keywords):
-                        self.device_index = idx
-                        self.device_name = d["name"]
-                        logger.info(
-                            f"🔊 USB audio dinamigi aniqlandi: [{idx}] {self.device_name}"
-                        )
-                        return
-
-            # 4. Tizim standarti
-            default_out = sd.default.device[1]
-            if default_out >= 0:
-                self.device_index = default_out
-                self.device_name = devices[default_out]["name"]
-                logger.info(
-                    f"Standart audio chiqish: [{default_out}] {self.device_name}"
-                )
-            else:
-                self.device_index = None
-                self.device_name = "Standart"
-
-        except Exception as e:
-            logger.warning(f"Audio chiqish qurilmasini qidirishda xatolik: {e}")
-            self.device_index = None
-            self.device_name = "Standart"
+        self.device_index, self.device_name = resolve_output_device(settings.AUDIO_OUTPUT_DEVICE)
+        logger.info(f"🔊 [TTS] Tanlangan karnay: [{self.device_index}] {self.device_name}")
 
     def _init_mixer(self):
         """Pygame mixerini 44.1 kHz va 2048 xavfsiz bufer bilan tayyorlash."""
@@ -376,8 +289,24 @@ class TTSManager:
             if self._stop_requested:
                 sd.stop()
         except Exception as e_sd:
-            logger.debug(f"sounddevice ijrosida xabar ({e_sd}), qurilma qayta qidirilmoqda va pygame orqali urinib ko'riladi.")
+            logger.debug(f"sounddevice ijrosida xabar ({e_sd}), zaxira usullari orqali ijro qilinmoqda.")
             self._resolve_output_device()
+            # 1-Zaxira: Linux paplay (PipeWire/PulseAudio Bluetooth karnayiga to'g'ridan-to'g'ri oqim)
+            if os.name != "nt" and shutil.which("paplay"):
+                try:
+                    wav_buf = io.BytesIO()
+                    with wave.open(wav_buf, "wb") as wf:
+                        wf.setnchannels(target_channels)
+                        wf.setsampwidth(2)
+                        wf.setframerate(sample_rate)
+                        wf.writeframes(final_audio.tobytes())
+                    proc = subprocess.Popen(["paplay"], stdin=subprocess.PIPE)
+                    proc.communicate(input=wav_buf.getvalue(), timeout=15)
+                    return
+                except Exception:
+                    pass
+
+            # 2-Zaxira: pygame mixer
             try:
                 import pygame
                 sound = pygame.sndarray.make_sound(final_audio)

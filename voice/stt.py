@@ -9,6 +9,7 @@ from typing import Optional
 import numpy as np
 import sounddevice as sd
 from core.config import settings
+from voice.audio_devices import resolve_input_device
 
 logger = logging.getLogger("STT")
 
@@ -73,101 +74,9 @@ class SpeechToText:
             logger.info("GROQ_API_KEY topilmadi.")
 
     def _resolve_input_device(self):
-        """Bluetooth yoki sozlangan mikrofon qurilmasini avtomatik aniqlash."""
-        try:
-            devices = sd.query_devices()
-            configured = settings.AUDIO_INPUT_DEVICE.strip()
-
-            # 1. Foydalanuvchi .env da ko'rsatgan bo'lsa
-            if configured:
-                if configured.isdigit():
-                    idx = int(configured)
-                    if (
-                        idx < len(devices)
-                        and devices[idx]["max_input_channels"] > 0
-                    ):
-                        self.device_index = idx
-                        self.device_name = devices[idx]["name"]
-                        logger.info(
-                            f"Ko'rsatilgan mikrofon tanlandi: [{idx}] {self.device_name}"
-                        )
-                        return
-                else:
-                    conf_lower = configured.lower()
-                    for idx, d in enumerate(devices):
-                        if (
-                            d["max_input_channels"] > 0
-                            and conf_lower in d["name"].lower()
-                        ):
-                            self.device_index = idx
-                            self.device_name = d["name"]
-                            logger.info(
-                                f"Mos mikrofon topildi: [{idx}] {self.device_name}"
-                            )
-                            return
-
-            # 2. Avtomatik Bluetooth quloqchin/mikrofon qidirish (1-ustuvorlik)
-            bt_keywords = [
-                "tf-t01",
-                "headset",
-                "bluetooth",
-                "hands-free",
-                "airpods",
-                "tws",
-                "buds",
-                "lenovo",
-                "wireless",
-                "bt",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_input_channels"] > 0:
-                    d_name = d["name"].lower()
-                    if any(k in d_name for k in bt_keywords):
-                        self.device_index = idx
-                        self.device_name = d["name"]
-                        logger.info(
-                            f"🎧 Bluetooth mikrofon avtomatik aniqlandi: [{idx}] {self.device_name}"
-                        )
-                        return
-
-            # 3. Avtomatik USB mikrofon / audio karta qidirish (2-ustuvorlik)
-            usb_keywords = [
-                "usb",
-                "pnp",
-                "c-media",
-                "respeaker",
-                "array",
-                "mic",
-                "webcam",
-                "camera",
-                "audio",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_input_channels"] > 0:
-                    d_name = d["name"].lower()
-                    if any(k in d_name for k in usb_keywords):
-                        self.device_index = idx
-                        self.device_name = d["name"]
-                        logger.info(
-                            f"🎙️ USB mikrofon avtomatik aniqlandi: [{idx}] {self.device_name}"
-                        )
-                        return
-
-            # 4. Tizim standarti
-            default_in = sd.default.device[0]
-            if default_in >= 0:
-                self.device_index = default_in
-                self.device_name = devices[default_in]["name"]
-                logger.info(
-                    f"Standart tizim mikrofoni tanlandi: [{default_in}] {self.device_name}"
-                )
-            else:
-                self.device_index = None
-                self.device_name = "Noma'lum"
-
-        except Exception as e:
-            logger.warning(f"Audio qurilmalarni qidirishda xato: {e}")
-            self.device_index = None
+        """Bluetooth, Petlichka yoki sozlangan mikrofon qurilmasini avtomatik aniqlash."""
+        self.device_index, self.device_name = resolve_input_device(settings.AUDIO_INPUT_DEVICE)
+        logger.info(f"🎙️ [STT] Tanlangan mikrofon: [{self.device_index}] {self.device_name}")
 
     def record_and_transcribe(self, timeout: Optional[float] = None) -> Optional[str]:
         """Inson ovozini yuqori aniqlik va 0-uzilish bilan yozib olib,
@@ -193,6 +102,12 @@ class SpeechToText:
         dynamic_threshold = self.base_energy_threshold
 
         try:
+            if self.device_index is None:
+                self._resolve_input_device()
+                if self.device_index is None:
+                    logger.warning("[STT] Hech qanday faol mikrofon topilmadi!")
+                    return None
+
             # Karnay ovozi to'liq so'nib, mikrofon drayveri barqarorlashishi uchun 80ms
             time.sleep(0.08)
 

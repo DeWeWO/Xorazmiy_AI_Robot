@@ -9,6 +9,7 @@ from typing import Callable, List, Optional
 import numpy as np
 import sounddevice as sd
 from core.config import settings
+from voice.audio_devices import resolve_input_device
 
 logger = logging.getLogger("WakeWord")
 
@@ -71,71 +72,8 @@ class WakeWordDetector:
                 self.groq_client = None
 
     def _resolve_device(self):
-        try:
-            devices = sd.query_devices()
-            # 1. Konfiguratsiya
-            if (
-                settings.AUDIO_INPUT_DEVICE
-                and settings.AUDIO_INPUT_DEVICE.strip()
-            ):
-                conf = settings.AUDIO_INPUT_DEVICE.strip()
-                if conf.isdigit() and int(conf) < len(devices):
-                    self.device_index = int(conf)
-                    return
-                for idx, d in enumerate(devices):
-                    if (
-                        d["max_input_channels"] > 0
-                        and conf.lower() in d["name"].lower()
-                    ):
-                        self.device_index = idx
-                        return
-
-            # 2. Bluetooth avtomatik aniqlash (1-ustuvorlik)
-            bt_keywords = [
-                "tf-t01",
-                "headset",
-                "bluetooth",
-                "hands-free",
-                "airpods",
-                "tws",
-                "buds",
-                "lenovo",
-                "wireless",
-                "bt",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_input_channels"] > 0 and any(
-                    k in d["name"].lower() for k in bt_keywords
-                ):
-                    self.device_index = idx
-                    logger.info(f"🎧 [WAKE] Bluetooth mikrofon topildi: [{idx}] {d['name']}")
-                    return
-
-            # 3. USB mikrofon / tashqi audio karta (2-ustuvorlik)
-            usb_keywords = [
-                "usb",
-                "pnp",
-                "c-media",
-                "respeaker",
-                "array",
-                "mic",
-                "webcam",
-                "camera",
-                "audio",
-            ]
-            for idx, d in enumerate(devices):
-                if d["max_input_channels"] > 0 and any(
-                    k in d["name"].lower() for k in usb_keywords
-                ):
-                    self.device_index = idx
-                    logger.info(f"🎙️ [WAKE] USB mikrofon topildi: [{idx}] {d['name']}")
-                    return
-
-            self.device_index = sd.default.device[0]
-            logger.info(f"🎙️ [WAKE] Standart tizim mikrofoni tanlandi: [{self.device_index}]")
-        except Exception as e:
-            logger.warning(f"[WAKE] Mikrofonni aniqlashda xato: {e}")
-            self.device_index = None
+        self.device_index, name = resolve_input_device(settings.AUDIO_INPUT_DEVICE)
+        logger.info(f"🎙️ [WAKE] Tanlangan mikrofon: [{self.device_index}] {name}")
 
     def start_listening(self):
         """Fon rejimida 'Xorazmiy' so'zini kutishni boshlaydi."""
@@ -179,6 +117,12 @@ class WakeWordDetector:
             if self.is_paused:
                 time.sleep(0.15)
                 continue
+
+            if self.device_index is None:
+                self._resolve_device()
+                if self.device_index is None:
+                    time.sleep(1.0)
+                    continue
 
             try:
                 with sd.InputStream(

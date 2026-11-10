@@ -10,6 +10,7 @@ from hardware.sensor_manager import SensorManager
 from hardware.servo_controller import ServoController
 from scripts.calibrate_neck import run_calibration
 from vision.camera_tracker import CameraTracker
+from voice.audio_devices import sync_linux_audio_system
 from voice.stt import SpeechToText
 from voice.tts import TTSManager
 
@@ -188,6 +189,7 @@ def test_sensors():
 
 
 def test_audio_tts():
+    sync_linux_audio_system()
     tts = TTSManager()
     print(f"\n[TTS TEST] Qurilma: {tts.device_name} (Index: {tts.device_index})")
     matn = "Assalomu alaykum! Men Muhammad al-Xorazmiy nomidagi maktab roboti Xorazmiyman. Barcha audio tizimlar namunali ishlamoqda."
@@ -197,15 +199,24 @@ def test_audio_tts():
 
 
 def test_microphone_stt():
+    sync_linux_audio_system()
     stt = SpeechToText()
     print(f"\n[MIKROFON & STT TESTI]")
     print(f"Tanlangan mikrofon: [{stt.device_index}] {stt.device_name}")
+
+    if stt.device_index is None:
+        print("⚠️ Tizimda hech qanday mikrofon kanali topilmadi!")
+        print("Iltimos, Petlichka yoki Bluetooth mikrofon ulanganligini tekshiring:")
+        print("  1. USB Petlichka dongle RPi USB portiga ulanganmi?")
+        print("  2. Bluetooth quloqchin ulanganmi? (Ulash uchun: ./scripts/pair_bluetooth.sh)")
+        return
+
     print("Mikrofon orqali biror gap ayting (masalan: 'Salom Xorazmiy!')...")
     text = stt.record_and_transcribe(timeout=5.0)
     if text:
         print(f"✅ Ovoz muvaffaqiyatli tanildi: «{text}»")
     else:
-        print("⚠️ Ovoz eshitilmadi yoki mikrofon jim bo'ldi.")
+        print("⚠️ Ovoz eshitilmadi yoki mikrofon signali past bo'ldi.")
 
 
 def test_full_pipeline():

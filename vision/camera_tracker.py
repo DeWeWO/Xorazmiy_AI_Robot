@@ -8,6 +8,9 @@ import os
 import time
 from typing import Dict, List, Optional, Tuple
 
+# V4L2 ichki bildirishnomalarini tozalash
+os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
+
 from core.config import settings
 
 try:
@@ -71,16 +74,56 @@ class CameraTracker:
         self._init_camera()
         self._init_groq()
 
-    def _try_open_capture(self, index: int):
-        """Kamera indeksini ochish va HBV 150FPC UVC sozlamalarini qo'llash."""
+    def _find_usb_cameras(self) -> List[any]:
+        """Raspberry Pi 5 va Linux tizimlarida faqat haqiqiy USB UVC (HBV 150FPC)
+        kameralarni aniqlash. PiSP va bcm2835 ichki drayverlarini tashlab o'tadi.
+        """
+        candidates = []
+
+        # 1. /dev/v4l/by-id/ (Eng ishonchli Linux UDEV yo'li)
+        by_id_dir = "/dev/v4l/by-id"
+        if os.path.isdir(by_id_dir):
+            try:
+                for entry in sorted(os.listdir(by_id_dir)):
+                    full_p = os.path.join(by_id_dir, entry)
+                    if "index0" in entry:
+                        candidates.insert(0, full_p)
+                    elif "video" in entry:
+                        candidates.append(full_p)
+            except Exception:
+                pass
+
+        # 2. /sys/class/video4linux orqali USB qurilmalarini aniqlash
+        v4l_sys = "/sys/class/video4linux"
+        if os.path.isdir(v4l_sys):
+            try:
+                for vdir in sorted(os.listdir(v4l_sys)):
+                    vpath = os.path.join(v4l_sys, vdir)
+                    device_link = os.path.join(vpath, "device")
+                    if os.path.exists(device_link):
+                        try:
+                            link = os.readlink(device_link)
+                            if "usb" in link.lower():
+                                dev_path = f"/dev/{vdir}"
+                                if dev_path not in candidates:
+                                    candidates.append(dev_path)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+
+        return candidates
+
+    def _try_open_capture(self, target):
+        """Kamera manzilini (indeks yoki fayl yo'li) ochish va HBV 150FPC UVC sozlamalarini qo'llash."""
         if cv2 is None:
             return None
 
-        # Linux (Raspberry Pi) da V4L2 drayveri orqali ochishga urinish
         cap = None
+        # Linux (Raspberry Pi) da V4L2 drayveri orqali ochishga urinish
         if hasattr(cv2, "CAP_V4L2"):
             try:
-                cap = cv2.VideoCapture(index, cv2.CAP_V4L2)
+                cap = cv2.VideoCapture(target, cv2.CAP_V4L2)
                 if not cap.isOpened():
                     cap.release()
                     cap = None
@@ -88,7 +131,10 @@ class CameraTracker:
                 cap = None
 
         if cap is None or not cap.isOpened():
-            cap = cv2.VideoCapture(index)
+            try:
+                cap = cv2.VideoCapture(target)
+            except Exception:
+                cap = None
 
         if cap and cap.isOpened():
             # HBV 150FPC / UVC kamerani yuqori tezlik (30 FPS, MJPG) rejimiga sozlash
@@ -119,12 +165,22 @@ class CameraTracker:
             return
 
         try:
-            # 1. Sozlangan kamera indeksini tekshirish
-            self.cap = self._try_open_capture(self.camera_index)
+            # 1. Linux UDEV orqali USB kameralarni (HBV 150FPC) aniqlash
+            usb_sources = self._find_usb_cameras()
+            for src in usb_sources:
+                cap = self._try_open_capture(src)
+                if cap is not None:
+                    self.cap = cap
+                    logger.info(f"HBV 150FPC USB kamera ochildi: {src}")
+                    break
 
-            # 2. Agar ko'rsatilgan indeks ishlamasa, HBV 150FPC uchun boshqa portlarni avtomatik skanerlash (0, 1, 2, 4)
+            # 2. Agar UDEV orqali topilmasa yoki Windows da bo'lsa, sozlangan indeksni tekshirish
             if self.cap is None:
-                for candidate_idx in [0, 1, 2, 4]:
+                self.cap = self._try_open_capture(self.camera_index)
+
+            # 3. Agar hali ham ochilmasa, barcha ehtimoliy indekslarni skanerlash
+            if self.cap is None:
+                for candidate_idx in [0, 1, 2, 4, 16, 18, 20]:
                     if candidate_idx == self.camera_index:
                         continue
                     candidate_cap = self._try_open_capture(candidate_idx)
@@ -141,7 +197,7 @@ class CameraTracker:
                 self.face_cascade = None
 
             if self.cap is not None and self.cap.isOpened():
-                logger.info(f"Kamera apparat moduli ishga tushirildi (Index: {self.camera_index}, Resolution: {self.resolution}, 30 FPS).")
+                logger.info(f"Kamera apparat moduli ishga tushirildi (Resolution: {self.resolution}, 30 FPS).")
             else:
                 logger.info("Kamera apparati topilmadi. Virtual kamera faollashtirildi.")
         except Exception as e:
