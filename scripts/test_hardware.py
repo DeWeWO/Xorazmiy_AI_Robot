@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from hardware.eyes_controller import EyesController
 from hardware.sensor_manager import SensorManager
 from hardware.servo_controller import ServoController
+from scripts.calibrate_neck import run_calibration
 from vision.camera_tracker import CameraTracker
 from voice.stt import SpeechToText
 from voice.tts import TTSManager
@@ -49,7 +50,7 @@ def print_menu():
     print("🛠️  XORAZMIY AI ROBOT - TO'LIQ APPARAT VA FLOW TESTI")
     print("=" * 60)
     print("1. Bosh servolari harakatini test qilish (Nod, Tilt, Shake, Look around)")
-    print("2. Har bir servoni burchak bo'yicha kalibrovka qilish (Pan/Tilt)")
+    print("2. Bo'yin servolarini kalibrovka qilish (Strelkalar bilan parallel yoki qo'lda)")
     print("3. Bo'yin servolarining RPi ulanish xaritasi (Wiring Guide)")
     print("4. Ko'zlar (ESP32-S3 DualEye GC9A01) emotsiyalarini test qilish")
     print("5. Kamera (HBV 150FPC / Speaker Lock-On va Vision tahlili)")
@@ -90,6 +91,20 @@ def test_servos():
 
 
 def calibrate_single_servo():
+    print("\n" + "=" * 60)
+    print("🛠️  BO'YIN SERVOSI KALIBROVKASI VA KOORDINATALARINI QOTIRISH")
+    print("=" * 60)
+    print("1. 🕹️  Klaviaturadagi strelkalar orqali jonli (real-time) parallel kalibrovka qilish va qotirish (Tavsiya etiladi)")
+    print("2. 🔢 Qo'lda bitta servoni burchak kiritib sinash")
+    print("0. Orqaga qaytish")
+    print("=" * 60)
+    tanlov = input("Tanlovingizni kiriting [1/2/0]: ").strip()
+    if tanlov == "1":
+        run_calibration()
+        return
+    elif tanlov == "0":
+        return
+
     controller = ServoController()
     print("\nMavjud servolar:")
     all_keys = list(controller.limits.keys())

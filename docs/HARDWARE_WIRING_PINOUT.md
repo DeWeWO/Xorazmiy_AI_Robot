@@ -116,3 +116,36 @@ Menyudan quyidagilarni tanlang:
 - **`7`** -> Edge-TTS Sardor o'zbekcha ovozini tekshirish
 - **`8`** -> Mikrofon va STT orqali o'zbekcha gapirib ko'rish
 - **`9`** -> Barcha tizimlarning to'liq integratsiya oqimi (End-to-End Flow)
+
+---
+
+## 6. Bo'yin Servolarini Klaviaturadagi Strelkalar Bilan Jonli Kalibrovka Qilish va Qotirish
+
+Bo'yinning 2 ta servosini (Pan va Tilt) real vaqtda birgalikda boshqarib, ularning xavfsiz chegaralarini aniqlash va **bir umrga robot_config.json ga qotirib qo'yish** uchun:
+
+```bash
+python scripts/calibrate_neck.py
+```
+
+### Boshqaruv Tugmalari:
+- ◀️ **[CHAPGA Strelka]**: Pan servoni chapga burish (`-` qadam)
+- ▶️ **[O'NGGA Strelka]**: Pan servoni o'ngga burish (`+` qadam)
+- ▲ **[TEPAGA Strelka]**: Tilt servoni yuqoriga ko'tarish (`+` qadam)
+- ▼ **[PASTGA Strelka]**: Tilt servoni pastga egish (`-` qadam)
+- **`[SPACE]` yoki `[H]`**: Boshni markaziy (Home) holatga qaytarish
+- **`[+]` yoki `[-]`**: Qadam o'lchamini almashtirish (`1.0°`, `2.0°`, `5.0°`, `10.0°`)
+
+### Chegaralarni Qotirib Qo'yish (Belgilash):
+- **`[1]`**: Hozirgi Pan burchagini **MIN (Eng chap)** chegara deb qotirish
+- **`[2]`**: Hozirgi Pan burchagini **MAX (Eng o'ng)** chegara deb qotirish
+- **`[3]`**: Hozirgi Pan burchagini **HOME (To'g'ri qarash markazi)** deb qotirish
+- **`[4]`**: Hozirgi Tilt burchagini **MIN (Eng past)** chegara deb qotirish
+- **`[5]`**: Hozirgi Tilt burchagini **MAX (Eng yuqori)** chegara deb qotirish
+- **`[6]`**: Hozirgi Tilt burchagini **HOME (To'g'ri qarash markazi)** deb qotirish
+
+### Sinash va Saqlash:
+- **`[T]`**: Belgilangan chegaralar bo'ylab silliq test (Sweep) harakatini amalga oshirish
+- **`[S]` yoki `[ENTER]`**: Barcha koordinatalarni `config/robot_config.json` ga **bir umrga doimiy saqlash va qotirish** (avtomatik ravishda `.bak` zaxira nusxasi ham yaratiladi)
+- **`[Q]` yoki `[ESC]`**: Chiqish
+
+

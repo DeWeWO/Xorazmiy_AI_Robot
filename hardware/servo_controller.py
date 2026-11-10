@@ -1,6 +1,7 @@
 import json
 import logging
 import math
+import os
 import threading
 import time
 from typing import Dict, List, Optional
@@ -174,11 +175,16 @@ class ServoController:
         duty = int((pulse_us / 20000.0) * 65535)
         return max(0, min(65535, duty))
 
-    def _apply_raw_angle(self, name: str, angle: float):
-        if name not in self.limits:
-            return
-        lim = self.limits[name]
-        clamped = max(lim["min"], min(lim["max"], angle))
+    def _apply_raw_angle(self, name: str, angle: float, clamp_limits: bool = True):
+        if clamp_limits:
+            if name not in self.limits:
+                return
+            lim = self.limits[name]
+            clamped = max(float(lim["min"]), min(float(lim["max"]), float(angle)))
+        else:
+            # Kalibrovka paytida servoning to'liq 0-180 gradus apparat chegarasiga ruxsat berish
+            clamped = max(0.0, min(180.0, float(angle)))
+
         self.current_angles[name] = clamped
 
         # 1. pigpio orqali boshqarish
@@ -209,6 +215,49 @@ class ServoController:
                 return
             except Exception as e:
                 logger.error(f"PCA9685 orqali servo {name} xatosi: {e}")
+
+    def set_angle_direct(self, name: str, angle: float, clamp_limits: bool = True):
+        """Bitta servoni to'g'ridan-to'g'ri (kechikishsiz) kerakli burchakka burish."""
+        with self._lock:
+            self._apply_raw_angle(name, angle, clamp_limits=clamp_limits)
+
+    def set_angles_direct(self, targets: Dict[str, float], clamp_limits: bool = True):
+        """Bir nechta (Pan va Tilt) servolarni parallel ravishda to'g'ridan-to'g'ri yangilash."""
+        with self._lock:
+            for name, angle in targets.items():
+                self._apply_raw_angle(name, angle, clamp_limits=clamp_limits)
+
+    def save_limits(
+        self, new_limits: Dict[str, Dict[str, int]], config_path: str = "config/robot_config.json"
+    ) -> bool:
+        """Yangi kalibrovka qilingan burchak chegaralarini xotiraga va robot_config.json fayliga saqlash."""
+        try:
+            for name, lim in new_limits.items():
+                self.limits[name] = {
+                    "min": int(lim["min"]),
+                    "max": int(lim["max"]),
+                    "home": int(lim["home"]),
+                }
+
+            cfg = {}
+            if os.path.exists(config_path):
+                with open(config_path, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+
+            cfg["servo_limits"] = self.limits
+
+            with open(config_path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2, ensure_ascii=False)
+
+            logger.info(f"Yangi servo koordinatalari doimiy saqlandi: {self.limits}")
+            return True
+        except Exception as e:
+            logger.error(f"Servo chegaralarini saqlashda xato: {e}")
+            return False
+
+    def reload_config(self, config_path: str = "config/robot_config.json"):
+        """Fayldan yangi konfiguratsiyani qayta yuklash."""
+        self._load_config(config_path)
 
     def move_to_angles_smooth(
         self, targets: Dict[str, float], duration_ms: int = 600, steps: int = 25
@@ -248,27 +297,33 @@ class ServoController:
     ) -> Dict[str, float]:
         """Kamerada aniqlangan suhbatdosh inson koordinatalari (-1.0 dan +1.0 gacha)
         bo'yicha bo'yin servolarini (pan/tilt) silliq va xavfsiz burish.
-
-        Kinematik Xususiyatlar:
-        1. Pan (gorizontal): 90 - (offset_x * 45) -> Xavfsiz oraliq: [35°, 145°]
-        2. Tilt (vertikal): 90 + (offset_y * 22) -> Xavfsiz oraliq: [75°, 115°]
-        3. Deadband filtri: 2.0° dan kam o'zgarishlarda servolarni bezovta qilmaydi (Zero Chatter).
+        Kalibrovka qilingan chegaralar (robot_config.json) ga dinamik moslashadi.
         """
-        pan_angle = 90.0 - (float(offset_x) * 45.0)
-        tilt_angle = 90.0 + (float(offset_y) * 22.0)
+        pan_lim = self.limits.get("neck_pan", {"min": 35, "max": 145, "home": 90})
+        tilt_lim = self.limits.get("neck_tilt", {"min": 75, "max": 115, "home": 90})
 
-        # Xavfsiz chegaralarga qisish
-        pan_clamped = max(35.0, min(145.0, pan_angle))
-        tilt_clamped = max(75.0, min(115.0, tilt_angle))
+        pan_home = float(pan_lim.get("home", 90.0))
+        tilt_home = float(tilt_lim.get("home", 90.0))
+
+        # Oraliq kengligiga qarab burchak hisoblash
+        pan_range = float(pan_lim.get("max", 145)) - float(pan_lim.get("min", 35))
+        tilt_range = float(tilt_lim.get("max", 115)) - float(tilt_lim.get("min", 75))
+
+        pan_angle = pan_home - (float(offset_x) * (pan_range * 0.45))
+        tilt_angle = tilt_home + (float(offset_y) * (tilt_range * 0.40))
+
+        # Kalibrovka qilingan xavfsiz chegaralarga qisish
+        pan_clamped = max(float(pan_lim["min"]), min(float(pan_lim["max"]), pan_angle))
+        tilt_clamped = max(float(tilt_lim["min"]), min(float(tilt_lim["max"]), tilt_angle))
 
         targets = {
             "neck_pan": round(pan_clamped, 1),
             "neck_tilt": round(tilt_clamped, 1),
         }
 
-        # Deadband tekshiruvi: kichik titrashlarda servoni qo'zg'atmaslik
-        cur_pan = self.current_angles.get("neck_pan", 90.0)
-        cur_tilt = self.current_angles.get("neck_tilt", 90.0)
+        # Deadband tekshiruvi: kichik titrashlarda servoni bezovta qilmaslik
+        cur_pan = self.current_angles.get("neck_pan", pan_home)
+        cur_tilt = self.current_angles.get("neck_tilt", tilt_home)
 
         if abs(targets["neck_pan"] - cur_pan) < 2.0 and abs(targets["neck_tilt"] - cur_tilt) < 1.5:
             return {"neck_pan": cur_pan, "neck_tilt": cur_tilt}
