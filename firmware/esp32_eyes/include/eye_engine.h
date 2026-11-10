@@ -112,18 +112,18 @@ public:
 // 3. Robot Ko'z Emotsiyalari
 // ==============================================================================
 enum EyeState {
-  STATE_IDLE,        // Sokin kiber nigoh (jonli nafas, mayin qarash va tabiiy pirpirash)
-  STATE_HAPPY,       // Quvnoq tabassum (Rasmdek: qoshlar yuqorida, ko'zlar kuluvchi yoy ^_^)
-  STATE_WAKEUP,      // Uyg'onish ("Xorazmiy!" deganda chaqnab uyg'onish)
-  STATE_LISTEN,      // Tinglash ("Labbay!" - diqqat bilan oldinga qarash va neon aura)
-  STATE_THINK,       // O'ylash (Asimmetrik qoshlar, kahrabo rang va yuqoriga qarash)
+  STATE_IDLE,        // Rasmdagi asosiy kiber nigoh (gumbaz qovoq, nur qorachiq, qosh)
+  STATE_HAPPY,       // Quvnoq tabassum (qoshlar baland, qovoq jilmayuvchi yarim oy)
+  STATE_WAKEUP,      // Uyg'onish ("Xorazmiy!" - chaqnab uyg'onish)
+  STATE_LISTEN,      // Tinglash ("Labbay!" - oldinga qarash va nafas aurosi)
+  STATE_THINK,       // O'ylash (asimmetrik qoshlar, kahrabo rang va yuqoriga qarash)
   STATE_LOOK_LEFT,   // Chapga qarash (suhbatdoshga ergashish)
   STATE_LOOK_RIGHT,  // O'ngga qarash (suhbatdoshga ergashish)
   STATE_BLINK        // Bir martalik gorizontal pirpirash (—)
 };
 
 // ==============================================================================
-// 4. Premium Robot Ko'z Animatsiya Dvigateli (Qoshlar + Kulgu Yoyi + Nur Qorachiq)
+// 4. Premium Robot Ko'z Dvigateli (User Rasmiga 100% Mos Gumbaz + Nur Qorachiq)
 // ==============================================================================
 class EyeEngine {
 public:
@@ -132,40 +132,45 @@ public:
   LGFX_Sprite sprite;
 
   EyeState currentState = STATE_IDLE;
-  uint8_t leftRotation = 0;
-  uint8_t rightRotation = 0;
 
-  // Avtomatik Demo Rejimi (Barcha animatsiyalarni navbatma-navbat ko'rsatish)
+  // Waveshare DualEye platasida shleyflar 180° qarama-qarshi ulangan:
+  // USB port yuqorida turganda: Left=1 (90° CW), Right=3 (270° CW)
+  uint8_t leftRotation = 1;
+  uint8_t rightRotation = 3;
+  uint8_t boardOrientation = 0; // 0: USB Up, 1: 90° CW, 2: USB Down, 3: 90° CCW
+
+  // Avtomatik Demo Rejimi
   bool demoMode = true;
   unsigned long lastDemoSwitchTime = 0;
   uint8_t demoStep = 0;
 
-  // Gaze / Qarash koordinatalari (Silliq lerp uchun)
+  // Qarash koordinatalari (Silliq lerp)
   float gazeX = 0.0f;
   float gazeY = 0.0f;
   float targetGazeX = 0.0f;
   float targetGazeY = 0.0f;
 
-  // Qoshlar holati
+  // Qosh balandligi
   float browOffsetY = 0.0f;
   float targetBrowOffsetY = 0.0f;
 
-  // Pirpirash (Squash & Stretch: qovoqlar gorizontal chiziqqacha yumiladi)
+  // Gorizontal pirpirash
   bool isBlinking = false;
-  float blinkProgress = 0.0f; // 0.0 (ochiq) -> 1.0 (to'liq yumuq gorizontal chiziq)
+  float blinkProgress = 0.0f;
   unsigned long lastBlinkTime = 0;
-  unsigned long nextBlinkInterval = 3600;
+  unsigned long nextBlinkInterval = 3800;
 
-  // Saccade (Tirik robotdek atrofga mayin nazar tashlash)
+  // Sokin holatda tabiiy kichik sakkadalar
   unsigned long lastGlanceTime = 0;
-  unsigned long nextGlanceInterval = 3200;
+  unsigned long nextGlanceInterval = 3400;
 
-  // Ranglar (User rasmiga 100% mos elektr moviy va kahrabo palitrasi)
-  uint16_t COLOR_CYAN_HI   = lgfx::color565(190, 248, 255); // Markaziy oq-moviy nur
-  uint16_t COLOR_CYAN_MAIN = lgfx::color565(0, 215, 255);   // Yorqin elektr kiber havorang
-  uint16_t COLOR_CYAN_GLOW = lgfx::color565(0, 70, 140);    // Yumshoq neon aura
+  // Ranglar (User rasmiga 100% mos elektr kiber moviy va kahrabo palitrasi)
+  uint16_t COLOR_CYAN_HI   = lgfx::color565(225, 252, 255); // Markaziy oq-moviy nur
+  uint16_t COLOR_CYAN_MAIN = lgfx::color565(0, 220, 255);   // Yorqin elektr havorang
+  uint16_t COLOR_CYAN_GLOW = lgfx::color565(0, 75, 145);    // Yumshoq neon aura
   uint16_t COLOR_AMBER_MAIN= lgfx::color565(255, 195, 30);  // O'ylash iliq kahrabo
   uint16_t COLOR_AMBER_GLOW= lgfx::color565(140, 85, 10);
+  uint16_t COLOR_AMBER_HI  = lgfx::color565(255, 240, 180);
 
   void init() {
     eyeLeft.init();
@@ -174,7 +179,7 @@ public:
     eyeLeft.setBrightness(255);
     eyeRight.setBrightness(255);
 
-    setRotation(leftRotation, rightRotation);
+    applyOrientation(boardOrientation);
 
     eyeLeft.fillScreen(TFT_BLACK);
     eyeRight.fillScreen(TFT_BLACK);
@@ -190,12 +195,26 @@ public:
     lastDemoSwitchTime = millis();
   }
 
-  void setRotation(uint8_t rot) {
-    leftRotation = rot % 4;
-    rightRotation = rot % 4;
+  void setBoardOrientation(uint8_t mode) {
+    boardOrientation = mode % 4;
+    applyOrientation(boardOrientation);
+  }
+
+  void applyOrientation(uint8_t mode) {
+    // 4 xil montaj holati (USB Yuqorida / Pastda / Yonboshda)
+    switch (mode % 4) {
+      case 0: leftRotation = 1; rightRotation = 3; break; // USB Yuqorida (Standart)
+      case 1: leftRotation = 2; rightRotation = 0; break; // 90° soat strelkasi
+      case 2: leftRotation = 3; rightRotation = 1; break; // USB Pastda (180°)
+      case 3: leftRotation = 0; rightRotation = 2; break; // 90° teskari
+    }
     eyeLeft.setRotation(leftRotation);
     eyeRight.setRotation(rightRotation);
-    Serial.printf("[EYES] Ikkala ekran burilishi: L=%d, R=%d\n", leftRotation, rightRotation);
+    Serial.printf("[EYES] Plata orientatsiyasi: Mode=%d (Left=%d, Right=%d)\n", mode, leftRotation, rightRotation);
+  }
+
+  void setRotation(uint8_t rot) {
+    setBoardOrientation(rot);
   }
 
   void setRotation(uint8_t lRot, uint8_t rRot) {
@@ -203,12 +222,11 @@ public:
     rightRotation = rRot % 4;
     eyeLeft.setRotation(leftRotation);
     eyeRight.setRotation(rightRotation);
-    Serial.printf("[EYES] Ekran burilishlari: Left=%d, Right=%d\n", leftRotation, rightRotation);
+    Serial.printf("[EYES] Qo'lda burilish: Left=%d, Right=%d\n", leftRotation, rightRotation);
   }
 
   void setHorizontalBlink(bool horiz) {
-    // Gorizontal pirpirash o'rnatish
-    Serial.printf("[EYES] Pirpirash rejimi: %s\n", horiz ? "Gorizontal" : "Standart");
+    Serial.printf("[EYES] Gorizontal pirpirash rejimi: %s\n", horiz ? "HA" : "YO'Q");
   }
 
   void setDemoMode(bool enable) {
@@ -237,28 +255,28 @@ public:
     if (state == STATE_HAPPY) {
       targetGazeX = 0.0f;
       targetGazeY = 0.0f;
-      targetBrowOffsetY = -12.0f; // Qoshlar quvonchdan yuqoriga ko'tariladi
+      targetBrowOffsetY = -10.0f;
     } else if (state == STATE_THINK) {
-      targetGazeX = 26.0f;  // O'ngga
-      targetGazeY = -22.0f; // Yuqoriga o'ylanib qarash
-      targetBrowOffsetY = -6.0f;
+      targetGazeX = 18.0f;
+      targetGazeY = -12.0f;
+      targetBrowOffsetY = -4.0f;
     } else if (state == STATE_WAKEUP) {
       targetGazeX = 0.0f;
       targetGazeY = 0.0f;
-      targetBrowOffsetY = -18.0f; // Uyg'onishda qoshlar baland ko'tariladi
+      targetBrowOffsetY = -16.0f;
       triggerBlink();
     } else if (state == STATE_LISTEN) {
       targetGazeX = 0.0f;
       targetGazeY = 0.0f;
-      targetBrowOffsetY = -8.0f;
+      targetBrowOffsetY = -6.0f;
     } else if (state == STATE_LOOK_LEFT) {
-      targetGazeX = -42.0f;
+      targetGazeX = -32.0f;
       targetGazeY = 0.0f;
-      targetBrowOffsetY = -4.0f;
+      targetBrowOffsetY = -2.0f;
     } else if (state == STATE_LOOK_RIGHT) {
-      targetGazeX = 42.0f;
+      targetGazeX = 32.0f;
       targetGazeY = 0.0f;
-      targetBrowOffsetY = -4.0f;
+      targetBrowOffsetY = -2.0f;
     } else { // IDLE
       targetGazeX = 0.0f;
       targetGazeY = 0.0f;
@@ -274,16 +292,16 @@ public:
   void update() {
     unsigned long now = millis();
 
-    // 0. Demo Rejimi (Har 3.2 soniyada navbatdagi emotsiyani namoyish etish)
+    // 0. Demo Rejimi (Har 3.5 soniyada yangi ifoda ko'rsatish)
     if (demoMode) {
-      unsigned long stepDuration = (demoStep == 1 || demoStep == 2) ? 3500 : 3000;
+      unsigned long stepDuration = (demoStep == 1 || demoStep == 2) ? 3600 : 3000;
       if (now - lastDemoSwitchTime > stepDuration) {
         lastDemoSwitchTime = now;
         demoStep = (demoStep + 1) % 7;
 
         switch (demoStep) {
-          case 0: setState(STATE_HAPPY); break;      // Rasmdagi quvnoq jilmayish
-          case 1: setState(STATE_IDLE); break;       // Sokin kiber nigoh
+          case 0: setState(STATE_IDLE); break;       // Rasmdagi asosiy kiber nigoh
+          case 1: setState(STATE_HAPPY); break;      // Quvnoq jilmayish
           case 2: setState(STATE_WAKEUP); break;     // Uyg'onish
           case 3: setState(STATE_LISTEN); break;     // Tinglash aurosi
           case 4: setState(STATE_THINK); break;      // O'ylash (asimmetrik qosh)
@@ -293,14 +311,14 @@ public:
       }
     }
 
-    // 1. Avtomatik tabiiy pirpirash
+    // 1. Avtomatik tabiiy pirpirash (har 3.5 - 5.5s)
     if (!isBlinking && (now - lastBlinkTime > nextBlinkInterval)) {
       triggerBlink();
       lastBlinkTime = now;
-      nextBlinkInterval = random(3200, 5800);
+      nextBlinkInterval = random(3500, 5600);
     }
 
-    // 2. Gorizontal Pirpirash Animatsiyasi
+    // 2. Gorizontal Pirpirash Animatsiyasi (Squash to horizontal bar)
     if (isBlinking) {
       static bool closing = true;
       if (blinkProgress == 0.0f) closing = true;
@@ -320,14 +338,14 @@ public:
       }
     }
 
-    // 3. IDLE holatida tabiiy kichik sakkadalar
+    // 3. IDLE paytidagi mayin kiber harakatlar (Saccade)
     if (currentState == STATE_IDLE && !isBlinking) {
       if (now - lastGlanceTime > nextGlanceInterval) {
         lastGlanceTime = now;
-        nextGlanceInterval = random(2400, 4800);
+        nextGlanceInterval = random(2500, 4800);
 
         float ang = random(0, 360) * 0.0174533f;
-        float dist = (float)random(0, 16);
+        float dist = (float)random(0, 10);
         targetGazeX = cos(ang) * dist;
         targetGazeY = sin(ang) * dist * 0.5f;
       }
@@ -341,22 +359,22 @@ public:
 
   void render() {
     // Chap ko'zni chizish
-    drawSingleEye(true);
+    drawRobotEye(true);
     sprite.pushSprite(&eyeLeft, 0, 0);
 
     // O'ng ko'zni chizish
-    drawSingleEye(false);
+    drawRobotEye(false);
     sprite.pushSprite(&eyeRight, 0, 0);
   }
 
 private:
-  void drawSingleEye(bool isLeft) {
+  void drawRobotEye(bool isLeft) {
     sprite.fillScreen(TFT_BLACK);
 
     unsigned long now = millis();
-    float breath = sin(now * 0.0035f) * 2.5f; // Nafas tebranishi
+    float breath = sin(now * 0.0035f) * 2.0f;
 
-    // Ranglarni holatga qarab tanlash
+    // Ranglarni belgilash
     uint16_t mainCol = COLOR_CYAN_MAIN;
     uint16_t glowCol = COLOR_CYAN_GLOW;
     uint16_t hiCol   = COLOR_CYAN_HI;
@@ -364,7 +382,7 @@ private:
     if (currentState == STATE_THINK) {
       mainCol = COLOR_AMBER_MAIN;
       glowCol = COLOR_AMBER_GLOW;
-      hiCol   = lgfx::color565(255, 240, 180);
+      hiCol   = COLOR_AMBER_HI;
     } else if (currentState == STATE_WAKEUP) {
       mainCol = TFT_WHITE;
       glowCol = COLOR_CYAN_MAIN;
@@ -372,69 +390,62 @@ private:
     }
 
     // ========================================================================
-    // 1. QOSH (EYEBROW) CHIZISH
+    // 1. TINGLASH REJIMI (AURA RING PULSE)
+    // ========================================================================
+    if (currentState == STATE_LISTEN) {
+      float pulse = (sin(now * 0.009f) + 1.0f) * 0.5f;
+      uint16_t auraCol = lgfx::color565(0, (uint8_t)(140 + 115 * pulse), 255);
+      sprite.drawCircle(LCD_CENTER_X, LCD_CENTER_Y, 104, auraCol);
+      sprite.drawCircle(LCD_CENTER_X, LCD_CENTER_Y, 105, auraCol);
+    }
+
+    // ========================================================================
+    // 2. QOSH (EYEBROW) CHIZISH
     // ========================================================================
     float browX = 120.0f + gazeX * 0.35f;
-    float browY = 62.0f + browOffsetY + breath * 0.5f;
-    float browTilt = isLeft ? -5.0f : 5.0f; // Sokin holatda tabiiy qosh qiyaligi
-    float browArch = 13.0f;
+    float browY = 60.0f + browOffsetY + breath * 0.5f;
+    float browTilt = isLeft ? -5.0f : 5.0f;
+    float browArch = 17.0f;
 
     if (currentState == STATE_HAPPY) {
       browY -= 8.0f;
-      browArch = 18.0f; // Quvnoq baland egilgan qosh
-      browTilt = isLeft ? -7.0f : 7.0f;
+      browArch = 20.0f;
+      browTilt = isLeft ? -8.0f : 8.0f;
     } else if (currentState == STATE_THINK) {
-      // Qiziqarli asimmetrik qosh: Bir tomoni pastga tushadi, ikkinchi tomoni o'ylanib baland ko'tariladi
       if (isLeft) {
-        browTilt = -14.0f;
+        browTilt = -12.0f;
         browY += 6.0f;
       } else {
         browTilt = 22.0f;
         browY -= 12.0f;
-        browArch = 18.0f;
+        browArch = 20.0f;
       }
     } else if (currentState == STATE_WAKEUP) {
       browY -= 12.0f;
-      browArch = 16.0f;
+      browArch = 18.0f;
     }
 
-    // Pirpirashda qosh biroz pastga engashadi
+    // Pirpirashda qosh ham pastga biroz tushadi
     if (blinkProgress > 0.0f) {
-      browY += blinkProgress * 12.0f;
+      browY += blinkProgress * 14.0f;
     }
 
-    drawEyebrow(browX, browY, browTilt, browArch, 82.0f, mainCol, glowCol, hiCol);
+    drawEyebrow(browX, browY, browTilt, browArch, 86.0f, mainCol, glowCol, hiCol);
 
     // ========================================================================
-    // 2. TINGLASH REJIMI (LISTEN AURA AYLANA PULSI)
-    // ========================================================================
-    if (currentState == STATE_LISTEN) {
-      float pulse = (sin(now * 0.009f) + 1.0f) * 0.5f; // 0..1
-      uint16_t auraCol = lgfx::color565(0, (uint8_t)(140 + 115 * pulse), 255);
-      sprite.drawCircle(LCD_CENTER_X, LCD_CENTER_Y, 102, auraCol);
-      sprite.drawCircle(LCD_CENTER_X, LCD_CENTER_Y, 103, auraCol);
-    }
-
-    // ========================================================================
-    // 3. ASOSIY KO'Z TANASI
+    // 3. ASOSIY KO'Z GUMBAZI (EYE DOME ARCH)
     // ========================================================================
     float eyeCX = 120.0f + gazeX;
-    float eyeCY = 142.0f + gazeY * 0.8f + breath;
+    float eyeCY = 136.0f + gazeY * 0.8f + breath;
 
-    // A) Agar to'liq yumilish bo'lsa (Horizontal Blink Squash)
+    // A) To'liq yumuq gorizontal pirpirash chizig'i
     if (blinkProgress > 0.85f) {
       drawClosedBlinkLine(eyeCX, eyeCY, mainCol, glowCol, hiCol);
       return;
     }
 
-    // B) HAPPY HOLATI (User rasmiga 100% mos kuluvchi qalin yoy + nur qorachiq)
-    if (currentState == STATE_HAPPY) {
-      drawHappyEyeArc(eyeCX, eyeCY, isLeft, mainCol, glowCol, hiCol);
-      return;
-    }
-
-    // C) OCHIQ KO'Z (IDLE, WAKEUP, LISTEN, THINK, LOOK_LEFT, LOOK_RIGHT)
-    drawOpenRobotEye(eyeCX, eyeCY, isLeft, mainCol, glowCol, hiCol);
+    // B) Asosiy Ko'z (Rasmdagi Gumbaz + Bo'shliq + Nur Qorachiq)
+    drawUserReferenceEye(eyeCX, eyeCY, isLeft, mainCol, glowCol, hiCol);
   }
 
   // ==========================================================================
@@ -446,11 +457,11 @@ private:
     float cosA = cos(rad);
     float sinA = sin(rad);
 
-    const int STEPS = 25;
+    const int STEPS = 28;
     for (int i = 0; i < STEPS; i++) {
-      float t = -1.0f + 2.0f * (float)i / (float)(STEPS - 1); // -1.0 .. +1.0
+      float t = -1.0f + 2.0f * (float)i / (float)(STEPS - 1);
       float lx = t * (len * 0.5f);
-      float ly = -(1.0f - t * t) * archH; // Yuqoriga egilgan arch
+      float ly = -(1.0f - t * t) * archH;
 
       float rx = lx * cosA - ly * sinA;
       float ry = lx * sinA + ly * cosA;
@@ -458,106 +469,111 @@ private:
       int px = (int)(cx + rx);
       int py = (int)(cy + ry);
 
-      // 1. Tashqi yumshoq neon aura
+      // Tashqi aura
       sprite.fillCircle(px, py, 5, glowCol);
-      // 2. Asosiy yorqin qosh tanasi
+      // Asosiy qosh
       sprite.fillCircle(px, py, 3, mainCol);
-      // 3. Markaziy oq nur jilosi
-      if (i >= 4 && i <= STEPS - 5) {
+      // Oq nur jilosi
+      if (i >= 5 && i <= STEPS - 6) {
         sprite.fillCircle(px, py, 1, hiCol);
       }
     }
   }
 
   // ==========================================================================
-  // Quvnoq Kulgu Yoyi (Happy Eye Arc - User rasmidek go'zal qalin yarim oy)
+  // Rasmdagi Aniq Ko'z (Thick Solid Dome + Hollow Cutout + Pupil Bead)
   // ==========================================================================
-  void drawHappyEyeArc(float cx, float cy, bool isLeft, uint16_t mainCol, uint16_t glowCol, uint16_t hiCol) {
-    // Pirpirash omili
-    float squash = 1.0f - blinkProgress;
+  void drawUserReferenceEye(float cx, float cy, bool isLeft,
+                            uint16_t mainCol, uint16_t glowCol, uint16_t hiCol) {
+    float openFactor = 1.0f - blinkProgress * 0.92f;
 
-    // Yoy parametrlari: Yuqoriga egilgan qalin yarim oy (Crescent)
-    float R = 48.0f * squash;
-    int strokeR = 10; // Qalinlik radiusi (~20px qalin nurli yoy)
+    int R_ox = 64;
+    int R_oy = (int)(48.0f * openFactor);
+    int bottom_h = (int)(36.0f * openFactor);
 
-    const int ARC_STEPS = 36;
-    float startAng = 200.0f * 0.0174533f;
-    float endAng   = 340.0f * 0.0174533f;
-
-    for (int i = 0; i < ARC_STEPS; i++) {
-      float a = startAng + (endAng - startAng) * ((float)i / (float)(ARC_STEPS - 1));
-      float px = cx + cos(a) * R;
-      float py = (cy + 18.0f) + sin(a) * (R * 0.88f); // Screen koordinatasida manfiy sin yuqoriga chiqadi
-
-      // 1. Tashqi aura
-      sprite.fillCircle((int)px, (int)py, strokeR + 3, glowCol);
-      // 2. Asosiy elektr kiber tanasi
-      sprite.fillCircle((int)px, (int)py, strokeR, mainCol);
-      // 3. Oq-moviy yorqin markaz
-      sprite.fillCircle((int)px, (int)py, strokeR - 4, hiCol);
+    if (currentState == STATE_HAPPY) {
+      // Quvnoq jilmayishda pastdan biroz yuqoriga qisqaradi (Smile squint)
+      bottom_h = (int)(24.0f * openFactor);
+      R_oy = (int)(42.0f * openFactor);
     }
 
-    // Rasmdagi ko'z ostidagi kichik quvnoq nur-qorachiq (Sparkle bead)
-    float pupilX = cx + (isLeft ? 14.0f : -14.0f);
-    float pupilY = cy - 2.0f;
+    // 1. Tashqi yumshoq jilo (Glow)
+    sprite.fillEllipse((int)cx, (int)cy, R_ox + 3, R_oy + 3, glowCol);
+    sprite.fillRect((int)cx - R_ox - 3, (int)cy, (R_ox + 3) * 2, bottom_h + 3, glowCol);
 
-    if (squash > 0.5f) {
-      sprite.fillCircle((int)pupilX, (int)pupilY, 8, glowCol);
-      sprite.fillCircle((int)pupilX, (int)pupilY, 6, mainCol);
-      sprite.fillCircle((int)pupilX + 1, (int)pupilY - 1, 3, TFT_WHITE);
-    }
-  }
+    // 2. Asosiy yorqin gumbaz (Main Cyan Dome)
+    sprite.fillEllipse((int)cx, (int)cy, R_ox, R_oy, mainCol);
+    sprite.fillRect((int)cx - R_ox, (int)cy, R_ox * 2, bottom_h, mainCol);
 
-  // ==========================================================================
-  // Ochiq Robot Ko'zi (Expressive Visor Arch + Glowing Pupil Bead)
-  // ==========================================================================
-  void drawOpenRobotEye(float cx, float cy, bool isLeft, uint16_t mainCol, uint16_t glowCol, uint16_t hiCol) {
-    float openFactor = 1.0f - blinkProgress;
-    float w = 104.0f;
-    float h = 106.0f * openFactor;
-    int r = min(36, (int)(h * 0.40f));
-
-    int rx = (int)(cx - w * 0.5f);
-    int ry = (int)(cy - h * 0.5f);
-    int iw = (int)w;
-    int ih = (int)h;
-
-    // 1. Tashqi yumshoq neon kontur
-    sprite.drawRoundRect(rx - 3, ry - 3, iw + 6, ih + 6, r + 3, glowCol);
-    sprite.drawRoundRect(rx - 2, ry - 2, iw + 4, ih + 4, r + 2, glowCol);
-    sprite.drawRoundRect(rx - 1, ry - 1, iw + 2, ih + 2, r + 1, mainCol);
-
-    // 2. Yuqori qalin qovoq arki (Visor Hood)
-    if (ih > 30) {
-      int hoodH = min(26, (int)(ih * 0.38f));
-      sprite.fillRoundRect(rx, ry, iw, hoodH, r, mainCol);
-      sprite.fillRoundRect(rx + 4, ry + 3, iw - 8, hoodH - 6, max(4, r - 3), hiCol);
-
-      // Pastki ingichka qavariq chegara
-      sprite.drawRoundRect(rx, ry + ih - 10, iw, 10, 5, mainCol);
+    // Asimmetriya: Tashqi tomon pastroq tushadi, ichki tomon biroz balandroq qirqiladi
+    if (isLeft) {
+      // Chap ko'zda o'ng tomon ichki, chap tomon tashqi
+      sprite.fillRect((int)cx + R_ox - 16, (int)cy + bottom_h - 10, 20, 20, TFT_BLACK);
+      sprite.fillCircle((int)cx - R_ox + 13, (int)cy + bottom_h - 2, 13, mainCol);
+    } else {
+      // O'ng ko'zda chap tomon ichki, o'ng tomon tashqi
+      sprite.fillRect((int)cx - R_ox - 4, (int)cy + bottom_h - 10, 20, 20, TFT_BLACK);
+      sprite.fillCircle((int)cx + R_ox - 13, (int)cy + bottom_h - 2, 13, mainCol);
     }
 
-    // 3. Markazdagi Lojik Nur-Qorachiq (Expressive Pupil Gem)
-    if (ih > 28) {
-      // Qorachiq qarash yo'nalishiga qarab siljiydi
-      float px = cx + (targetGazeX - gazeX) * 0.4f;
-      float py = cy + 4.0f + (targetGazeY - gazeY) * 0.4f;
+    // 3. Ichki bo'shliq (Hollow Cutout - Qora rang bilan o'yish)
+    int R_ix = 34;
+    int R_iy = (int)(26.0f * openFactor);
+    int hollow_ox = isLeft ? 10 : -10; // Ichki tomonga biroz surilgan
+    int hollow_oy = (int)(14.0f * openFactor);
+    int hcx = (int)cx + hollow_ox;
+    int hcy = (int)cy + hollow_oy;
 
-      // Agar LOOK_LEFT / LOOK_RIGHT bo'lsa
-      if (currentState == STATE_LOOK_LEFT) px -= 18.0f;
-      else if (currentState == STATE_LOOK_RIGHT) px += 18.0f;
+    sprite.fillEllipse(hcx, hcy, R_ix, R_iy, TFT_BLACK);
+    sprite.fillRect(hcx - R_ix, hcy, R_ix * 2, bottom_h + 40, TFT_BLACK);
+
+    // Bo'shliq ichki chegarasiga mayin neon chegara
+    sprite.drawEllipse(hcx, hcy, R_ix, R_iy, glowCol);
+
+    // 4. Yuqori gumbaz nur jilosi (Specular highlight curve)
+    if (R_oy > 20) {
+      sprite.drawEllipse((int)cx, (int)cy, R_ox - 6, R_oy - 4, hiCol);
+      // Pastki yarmini qora bilan tozalash
+      sprite.fillRect((int)cx - R_ox, (int)cy, R_ox * 2, bottom_h + 10, TFT_BLACK);
+      // Hollow qayta tozalash
+      sprite.fillEllipse(hcx, hcy, R_ix, R_iy, TFT_BLACK);
+      sprite.fillRect(hcx - R_ix, hcy, R_ix * 2, bottom_h + 40, TFT_BLACK);
+      // Gumbaz tanasini qayta mustahkamlash
+      sprite.fillEllipse((int)cx, (int)cy - 4, R_ox - 10, R_oy - 8, mainCol);
+      sprite.fillEllipse(hcx, hcy, R_ix, R_iy, TFT_BLACK);
+      sprite.fillRect(hcx - R_ix, hcy, R_ix * 2, bottom_h + 40, TFT_BLACK);
+    }
+
+    // 5. Rasmdagi Dumaloq Nur-Qorachiq (Luminous Pupil Bead)
+    if (R_iy > 10) {
+      float pupil_x = cx + (isLeft ? 18.0f : -18.0f);
+      float pupil_y = cy + 4.0f;
+
+      // Agar LOOK_LEFT / LOOK_RIGHT yoki THINK bo'lsa
+      if (currentState == STATE_LOOK_LEFT) pupil_x -= 14.0f;
+      else if (currentState == STATE_LOOK_RIGHT) pupil_x += 14.0f;
       else if (currentState == STATE_THINK) {
-        px += 14.0f;
-        py -= 14.0f;
+        pupil_x += 12.0f;
+        pupil_y -= 8.0f;
       }
 
-      int pupR = 14;
-      sprite.fillCircle((int)px, (int)py, pupR + 4, glowCol);
-      sprite.fillCircle((int)px, (int)py, pupR, mainCol);
-      sprite.fillCircle((int)px, (int)py, pupR - 5, hiCol);
+      int px = (int)pupil_x;
+      int py = (int)pupil_y;
 
-      // Zamonaviy specular jilo nuqtasi (Glint)
-      sprite.fillCircle((int)px + 4, (int)py - 4, 3, TFT_WHITE);
+      // Tashqi halo
+      sprite.fillCircle(px, py, 14, glowCol);
+      // Asosiy sfera
+      sprite.fillCircle(px, py, 10, mainCol);
+      // Oq yorqin yadro
+      sprite.fillCircle(px, py, 6, hiCol);
+      // Specular yaltiroq nuqta
+      sprite.fillCircle(px + 2, py - 3, 3, TFT_WHITE);
+
+      // Rasmdagi o'ng ko'zdagi ikkinchi yumshoq linza nuri (Depth lens flare)
+      if (!isLeft && currentState == STATE_IDLE) {
+        sprite.fillCircle(px - 14, py + 3, 5, lgfx::color565(0, 60, 120));
+        sprite.fillCircle(px - 13, py + 4, 3, lgfx::color565(0, 130, 190));
+      }
     }
   }
 
@@ -565,7 +581,7 @@ private:
   // Gorizontal Yumilgan Pirpirash Chizig'i (—)
   // ==========================================================================
   void drawClosedBlinkLine(float cx, float cy, uint16_t mainCol, uint16_t glowCol, uint16_t hiCol) {
-    int lineW = 98;
+    int lineW = 104;
     int lineH = 6;
     int rx = (int)(cx - lineW * 0.5f);
     int ry = (int)(cy - lineH * 0.5f);

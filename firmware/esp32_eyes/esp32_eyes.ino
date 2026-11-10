@@ -81,8 +81,8 @@ void handleCommand(const String& cmd) {
 
         eyeEngine.setDemoMode(false);
 
-        if (s == "happy" || s == "eye_happy") eyeEngine.setState(STATE_HAPPY);
-        else if (s == "idle" || s == "eye_idle") eyeEngine.setState(STATE_IDLE);
+        if (s == "idle" || s == "eye_idle") eyeEngine.setState(STATE_IDLE);
+        else if (s == "happy" || s == "eye_happy") eyeEngine.setState(STATE_HAPPY);
         else if (s == "wakeup" || s == "eye_wakeup") eyeEngine.setState(STATE_WAKEUP);
         else if (s == "listen" || s == "eye_listen") eyeEngine.setState(STATE_LISTEN);
         else if (s == "think" || s == "eye_think") eyeEngine.setState(STATE_THINK);
@@ -119,12 +119,12 @@ void handleCommand(const String& cmd) {
       int r = args.toInt();
       eyeEngine.setRotation((uint8_t)r);
     }
-  } else if (lowerCmd.indexOf("happy") >= 0) {
-    eyeEngine.setDemoMode(false);
-    eyeEngine.setState(STATE_HAPPY);
   } else if (lowerCmd.indexOf("idle") >= 0) {
     eyeEngine.setDemoMode(false);
     eyeEngine.setState(STATE_IDLE);
+  } else if (lowerCmd.indexOf("happy") >= 0) {
+    eyeEngine.setDemoMode(false);
+    eyeEngine.setState(STATE_HAPPY);
   } else if (lowerCmd.indexOf("wakeup") >= 0) {
     eyeEngine.setDemoMode(false);
     eyeEngine.setState(STATE_WAKEUP);
