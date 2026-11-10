@@ -63,3 +63,4 @@ if command -v pactl >/dev/null 2>&1; then
 fi
 
 echo -e "\n🎉 Bluetooth ulanishi muvaffaqiyatli yakunlandi!"
+

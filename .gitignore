@@ -28,8 +28,11 @@ tmp/
 # IDE va muharrir sozlamalari
 .idea/
 .vscode/
+.pio/
 *.swp
 *.swo
+*.bin
+*.elf
 
 # Operatsion tizim kesh fayllari
 .DS_Store

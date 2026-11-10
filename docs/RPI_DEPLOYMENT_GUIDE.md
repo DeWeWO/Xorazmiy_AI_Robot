@@ -144,3 +144,4 @@ Qo'lda sinab ko'rish uchun:
 | **Kamera ochilmayapti** | Shleyf teskari ulangan yoki lenta mahkam emas | RPi 5 quvvatini uzib, kamera shleyfini tekshiring; `rpicam-hello` orqali tekshiring. |
 | **Bluetooth qayta ulanganda ovoz chiqmayapti** | PulseAudio sink yangilanmagan | `./scripts/setup_audio.sh` ni ishga tushiring (avtomatik 100% ga ko'taradi). |
 | **PortAudio xatosi (-9998)** | Mikrofon chastotasi mos emas | `.env` da `MIC_SAMPLE_RATE=16000` deb belgilanganini tekshiring. |
+

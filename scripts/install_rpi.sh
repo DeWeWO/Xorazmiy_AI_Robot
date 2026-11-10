@@ -243,3 +243,4 @@ echo -e " 3. ${CYAN}Tizim datchik va apparatlarini tekshiring:${NC} bash $PROJEC
 echo -e " 4. ${CYAN}Xizmatni qo'lda ishga tushirish:${NC} sudo systemctl start xorazmiy-robot"
 echo -e " 5. ${CYAN}Loglarni kuzatish:${NC} journalctl -u xorazmiy-robot -f"
 echo -e " 6. ${YELLOW}Yangi I2C va ruxsatlar to'liq kuchga kirishi uchun qayta yuklash tavsiya etiladi: sudo reboot${NC}\n"
+
