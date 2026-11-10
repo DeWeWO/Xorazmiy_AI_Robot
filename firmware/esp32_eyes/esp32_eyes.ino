@@ -27,13 +27,13 @@ void setup() {
   Serial.println("\n=======================================================");
   Serial.println("🤖 XORAZMIY AI ROBOT - ESP32-S3 DUAL EYE ISHGA TUSHDI");
   Serial.println("=======================================================");
-  Serial.println("Buyruqlar: demo, idle, wakeup, listen, think, happy, left, right, blink, blink horiz/vert, rotate 0..3");
+  Serial.println("Buyruqlar: demo, idle, happy, wakeup, listen, think, left, right, blink, rotate 0..3");
   Serial.println("=======================================================\n");
 
   // Ekranlarni va PSRAM grafik buferini ishga tushirish
   eyeEngine.init();
 
-  // Dastlab avtomatik demo rejimi yoqiladi
+  // Dastlab avtomatik demo rejimi yoqiladi (barcha emotsiyalarni ko'rsatish)
   eyeEngine.setDemoMode(true);
 }
 
@@ -81,11 +81,11 @@ void handleCommand(const String& cmd) {
 
         eyeEngine.setDemoMode(false);
 
-        if (s == "idle" || s == "eye_idle") eyeEngine.setState(STATE_IDLE);
+        if (s == "happy" || s == "eye_happy") eyeEngine.setState(STATE_HAPPY);
+        else if (s == "idle" || s == "eye_idle") eyeEngine.setState(STATE_IDLE);
         else if (s == "wakeup" || s == "eye_wakeup") eyeEngine.setState(STATE_WAKEUP);
         else if (s == "listen" || s == "eye_listen") eyeEngine.setState(STATE_LISTEN);
         else if (s == "think" || s == "eye_think") eyeEngine.setState(STATE_THINK);
-        else if (s == "happy" || s == "eye_happy") eyeEngine.setState(STATE_HAPPY);
         else if (s == "blink" || s == "eye_blink") eyeEngine.setState(STATE_BLINK);
         else if (s == "look_left" || s == "left") eyeEngine.setState(STATE_LOOK_LEFT);
         else if (s == "look_right" || s == "right") eyeEngine.setState(STATE_LOOK_RIGHT);
@@ -119,6 +119,9 @@ void handleCommand(const String& cmd) {
       int r = args.toInt();
       eyeEngine.setRotation((uint8_t)r);
     }
+  } else if (lowerCmd.indexOf("happy") >= 0) {
+    eyeEngine.setDemoMode(false);
+    eyeEngine.setState(STATE_HAPPY);
   } else if (lowerCmd.indexOf("idle") >= 0) {
     eyeEngine.setDemoMode(false);
     eyeEngine.setState(STATE_IDLE);
@@ -131,9 +134,6 @@ void handleCommand(const String& cmd) {
   } else if (lowerCmd.indexOf("think") >= 0) {
     eyeEngine.setDemoMode(false);
     eyeEngine.setState(STATE_THINK);
-  } else if (lowerCmd.indexOf("happy") >= 0) {
-    eyeEngine.setDemoMode(false);
-    eyeEngine.setState(STATE_HAPPY);
   } else if (lowerCmd.indexOf("blink") >= 0) {
     eyeEngine.setState(STATE_BLINK);
   } else if (lowerCmd.indexOf("left") >= 0) {

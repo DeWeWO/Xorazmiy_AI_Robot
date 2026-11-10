@@ -31,9 +31,9 @@ def find_esp32_port() -> str:
 
 def main():
     target_port = find_esp32_port()
-    print("=" * 65)
+    print("=" * 68)
     print("🤖 XORAZMIY AI ROBOT - ESP32-S3 ROBOT KO'ZLARI TESTI")
-    print("=" * 65)
+    print("=" * 68)
     print(f" -> Tanlangan port: {target_port} (Baudrate: 115200)")
 
     try:
@@ -41,7 +41,7 @@ def main():
         time.sleep(1.0)
     except Exception as e:
         print(f"❌ Portga ulanib bo'lmadi ({target_port}): {e}")
-        print("Iltimos, plata ulanganini va boshqa dastur portni band qilmaganini tekshiring.")
+        print("Iltimos, plata USB orqali ulanganini tekshiring.")
         return
 
     def send_cmd(cmd: str):
@@ -50,22 +50,20 @@ def main():
         ser.flush()
         print(f" -> [YUBORILDI]: '{cmd}'")
 
-    print("\nANIMAТSIYALAR RO'YXATI:")
-    print(" [1] - IDLE       (Sokin kutish, tirik nafas va tabiiy kiber nigoh)")
-    print(" [2] - WAKEUP     ('Xorazmiy!' deganda yorqin uyg'onish chaqnashi)")
-    print(" [3] - LISTEN     ('Labbay!' - diqqat bilan tinglash va neon aura)")
-    print(" [4] - THINK      (O'ylash - iliq kahrabo/sariq nigoh yuqoriga qarash)")
-    print(" [5] - HAPPY      (Tabassum - Eve/Wall-E uslubidagi quvnoq ^_^ yoy)")
+    print("\nANIMATSIYALAR RO'YXATI:")
+    print(" [1] - HAPPY      (Tabassum - Rasmdagi quvnoq qoshlar va kuluvchi yoy ^_^)")
+    print(" [2] - IDLE       (Sokin kiber nigoh, nafas tebranishi va kiber qorachiq)")
+    print(" [3] - WAKEUP     ('Xorazmiy!' deganda chaqnab uyg'onish)")
+    print(" [4] - LISTEN     ('Labbay!' - diqqat bilan oldinga qarash va neon aura)")
+    print(" [5] - THINK      (O'ylash - asimmetrik qoshlar, kahrabo rang va yuqoriga qarash)")
     print(" [6] - LEFT       (Chapga qarash - inson tomon burilish)")
     print(" [7] - RIGHT      (O'ngga qarash - inson tomon burilish)")
     print(" [8] - BLINK      (Bir martalik gorizontal pirpirash —)")
     print(" [D] - DEMO       (Barcha animatsiyalarni navbatma-navbat avto-ko'rsatish)")
     print(" [S] - STOP       (Demo rejimini to'xtatish)")
-    print(" [H] - BLINK HORIZ (Gorizontal chiziqqa pirpirash —)")
-    print(" [V] - BLINK VERT  (Vertikal chiziqqa pirpirash |)")
-    print(" [R] - ROTATE     (Displeyni burish: 0, 1, 2, 3)")
+    print(" [R] - ROTATE     (Displeyni 90° ga burish: 0, 1, 2, 3)")
     print(" [Q] - Chiqish")
-    print("=" * 65)
+    print("=" * 68)
 
     current_rot = 0
 
@@ -79,16 +77,16 @@ def main():
                 print("Dastur yakunlandi.")
                 break
 
-            elif choice in ("1", "idle"):
-                send_cmd("idle")
-            elif choice in ("2", "wakeup"):
-                send_cmd("wakeup")
-            elif choice in ("3", "listen"):
-                send_cmd("listen")
-            elif choice in ("4", "think"):
-                send_cmd("think")
-            elif choice in ("5", "happy"):
+            elif choice in ("1", "happy"):
                 send_cmd("happy")
+            elif choice in ("2", "idle"):
+                send_cmd("idle")
+            elif choice in ("3", "wakeup"):
+                send_cmd("wakeup")
+            elif choice in ("4", "listen"):
+                send_cmd("listen")
+            elif choice in ("5", "think"):
+                send_cmd("think")
             elif choice in ("6", "left"):
                 send_cmd("left")
             elif choice in ("7", "right"):
@@ -99,10 +97,6 @@ def main():
                 send_cmd("demo")
             elif choice in ("s", "stop"):
                 send_cmd("stop")
-            elif choice in ("h", "horiz", "horizontal"):
-                send_cmd("blink horiz")
-            elif choice in ("v", "vert", "vertical"):
-                send_cmd("blink vert")
             elif choice in ("r", "rotate"):
                 current_rot = (current_rot + 1) % 4
                 send_cmd(f"rotate {current_rot}")
