@@ -22,6 +22,7 @@ ENV/
 # Vaqtinchalik audio va media fayllar
 *.mp3
 *.wav
+!assets/audio_cache/*.wav
 temp/
 tmp/
 

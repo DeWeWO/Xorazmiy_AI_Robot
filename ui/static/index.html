@@ -28,10 +28,20 @@
           <span class="pill-divider">|</span>
           <span class="weather-icon">💧</span>
           <span id="mini-hum">45% RH</span>
+          <span class="pill-divider">|</span>
+          <span class="weather-icon" id="mini-gas-icon">🟢</span>
+          <span id="mini-gas">Havo toza</span>
         </div>
         <div class="status-badge" id="online-badge">ONLINE</div>
       </div>
     </header>
+
+    <!-- QIZIL IS GAZI AVTOMATIK TREVOGA BANNERI (AUTO-ALERT) -->
+    <div id="gas-alert-banner" class="gas-alert-banner" style="display: none;">
+      <span class="alert-icon">⚠️</span>
+      <span class="alert-text">DIQQAT! HAVODA ZARARLI IS GAZI / TUTUN ANIQLANDI!</span>
+      <span class="alert-icon">⚠️</span>
+    </div>
 
     <!-- Asosiy Dinamik Oyna (Main Display Area) -->
     <main class="main-display">
@@ -281,10 +291,10 @@
         </div>
       </section>
 
-      <!-- 6. HARORAT VA NAMILIK BATAFSIL METRIKALARI -->
+      <!-- 6. HARORAT, NAMLIK VA IS GAZI BATAFSIL METRIKALARI -->
       <section id="view-weather" class="view-panel">
         <div class="weather-card">
-          <h2 class="mode-title">Xona Iqlim Ko'rsatkichlari (BME280)</h2>
+          <h2 class="mode-title">ESP32 Iqlim va Xavfsizlik Metrikalari</h2>
           <div class="gauges-grid">
             <div class="gauge-box">
               <span class="gauge-val" id="full-temp">24.0°C</span>
@@ -293,6 +303,10 @@
             <div class="gauge-box">
               <span class="gauge-val" id="full-hum">45%</span>
               <span class="gauge-label">Havo Namligi</span>
+            </div>
+            <div class="gauge-box" id="full-gas-box">
+              <span class="gauge-val" id="full-gas">45 PPM</span>
+              <span class="gauge-label">Is Gazi / Tutun (MQ)</span>
             </div>
             <div class="gauge-box">
               <span class="gauge-val" id="full-press">1013 hPa</span>

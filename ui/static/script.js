@@ -181,15 +181,36 @@ function handleMessage(data) {
     });
   }
 
-  // 2. Datchiklar Telemetriyasi
+  // 2. Datchiklar Telemetriyasi (Harorat, Namlik, Is Gazi)
   if (data.sensors) {
-    const t = `${data.sensors.temperature}°C`;
-    const h = `${data.sensors.humidity}%`;
+    const rawT = data.sensors.temp !== undefined ? data.sensors.temp : data.sensors.temperature;
+    const rawH = data.sensors.hum !== undefined ? data.sensors.hum : data.sensors.humidity;
+    const t = `${rawT}°C`;
+    const h = `${rawH}%`;
     const p = data.sensors.pressure ? `${data.sensors.pressure} hPa` : '1013 hPa';
+    const gasPpm = data.sensors.gas_ppm !== undefined ? data.sensors.gas_ppm : 45;
+    const gasDetected = !!data.sensors.gas_detected;
 
     miniTempEl.textContent = t;
-    miniHumEl.textContent = `${data.sensors.humidity}% RH`;
+    miniHumEl.textContent = `${rawH}% RH`;
     
+    const miniGasEl = document.getElementById('mini-gas');
+    const miniGasIconEl = document.getElementById('mini-gas-icon');
+    const fullGasEl = document.getElementById('full-gas');
+    const gasAlertBanner = document.getElementById('gas-alert-banner');
+
+    if (gasDetected) {
+      if (miniGasEl) { miniGasEl.textContent = 'XAVFLI GAZ!'; miniGasEl.style.color = '#ef4444'; }
+      if (miniGasIconEl) miniGasIconEl.textContent = '🔴';
+      if (fullGasEl) { fullGasEl.textContent = `${gasPpm} PPM (XAVF!)`; fullGasEl.style.color = '#ef4444'; }
+      if (gasAlertBanner) gasAlertBanner.style.display = 'flex';
+    } else {
+      if (miniGasEl) { miniGasEl.textContent = 'Havo toza'; miniGasEl.style.color = '#10b981'; }
+      if (miniGasIconEl) miniGasIconEl.textContent = '🟢';
+      if (fullGasEl) { fullGasEl.textContent = `${gasPpm} PPM`; fullGasEl.style.color = '#00f0ff'; }
+      if (gasAlertBanner) gasAlertBanner.style.display = 'none';
+    }
+
     if (slideTempEl) slideTempEl.textContent = t;
     if (slideHumEl) slideHumEl.textContent = h;
     if (slidePressEl) slidePressEl.textContent = p;

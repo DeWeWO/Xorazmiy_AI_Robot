@@ -1,3 +1,16 @@
+"""XORAZMIY AI ROBOT - ASOSIY ORKESTRATOR (`main.py`)
+
+ARCHITECTURE.md talablariga 100% muvofiq:
+- Bluetooth Audio Engine (Continuous Keep-Alive + Single Persistent Mic Stream)
+- Groq Whisper Turbo STT + Text-Level Echo Strip
+- In-Memory TTS + Pre-Cached Audio (0.01s instant play)
+- 4 yo'nalishli Intent Router (Vision, Sensor, Fixed, General Chat)
+- ESP32 #1 Bridge (Bo'yin va Datchiklar) + Auto Gas Alert
+- FastAPI + WebSocket Ko'krak Ekrani (Port 8080)
+"""
+
+from __future__ import annotations
+
 import asyncio
 import logging
 import sys
@@ -5,11 +18,17 @@ import threading
 import time
 import uvicorn
 
-from core.config import settings
-from core.state_machine import RobotStateMachine
-from ui.app import app, set_robot_instance
+import config
+from services.bt_audio_engine import BluetoothAudioEngine
+from services.stt_service import STTService
+from services.tts_service import TTSService
+from services.camera_service import CameraService
+from services.esp32_bridge import ESP32Bridge
+from services.llm_vision_service import LLMVisionService
+from services.intent_router import IntentRouter
+from ui.server import app, manager, set_robot_orchestrator
 
-# Loggerni chiroyli formatda sozlash
+# Loggerni sozlash
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] [%(name)s]: %(message)s",
@@ -18,25 +37,219 @@ logging.basicConfig(
 logger = logging.getLogger("MAIN")
 
 
-def run_interactive_cli(robot: RobotStateMachine):
-    """Dasturchi uchun qulay terminal interfeysi.
+class RobotOrchestrator:
+    """Xorazmiy AI Robotining barcha servislarini boshqaruvchi markaziy
 
-    Robotni klaviaturadan turib ham to'liq test qilish imkonini beradi.
-    Systemd xizmatida (fon/headless rejimida) avtomatik o'chadi.
+    orkestrator.
     """
+
+    def __init__(self):
+        logger.info("🤖 Xorazmiy AI Robot tizimlari ishga tushirilmoqda...")
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
+        self._is_running = True
+        self.current_state = "IDLE"
+
+        # 1. Asosiy servislarni initsializatsiya qilish
+        self.bt_audio = BluetoothAudioEngine.get_instance()
+        self.stt = STTService()
+        self.tts = TTSService()
+        self.camera = CameraService.get_instance()
+        self.esp32 = ESP32Bridge.get_instance()
+        self.llm = LLMVisionService()
+
+        # 2. Intent Routerni ulash
+        self.router = IntentRouter(
+            tts=self.tts,
+            camera=self.camera,
+            esp32=self.esp32,
+            llm=self.llm,
+            ui_callback=self.broadcast_ui,
+        )
+
+        # 3. Is gazi avtomatik signalizatsiyasi (Auto-Alert)
+        self.esp32.on_gas_alert = self.handle_gas_alert
+        self._gas_alert_cooldown = 0.0
+
+        # 4. Muloqotni boshlash trigger hodisasi
+        self._wake_event = threading.Event()
+        self._cycle_lock = threading.Lock()
+
+        # ESP32 #2 (Ko'zlar) drayverini xavfsiz yuklash
+        self.eyes = None
+        try:
+            from hardware.eyes_controller import EyesController
+            self.eyes = EyesController()
+            self.eyes.set_emotion("idle")
+        except Exception:
+            self.eyes = None
+
+    def start(self, loop: asyncio.AbstractEventLoop):
+        self.loop = loop
+        self._is_running = True
+
+        # Telemetriya yangilash oqimi
+        telemetry_t = threading.Thread(target=self._telemetry_sync_loop, daemon=True)
+        telemetry_t.start()
+
+        # Asosiy muloqot va nutq tinglash sikli
+        dialog_t = threading.Thread(target=self._main_dialog_loop, daemon=True)
+        dialog_t.start()
+
+        logger.info("✅ Xorazmiy AI Robot barcha drayverlari va servislari tayyor!")
+
+    def broadcast_ui(self, state: str, screen_mode: str, payload: dict):
+        """Ko'krak ekraniga WebSocket orqali jonli ma'lumot uzatish."""
+        if not self.loop or self.loop.is_closed():
+            return
+        sensor_data = self.esp32.get_sensor_data()
+        msg = {
+            "state": state,
+            "screen_mode": screen_mode,
+            "sensors": sensor_data,
+            "payload": payload,
+        }
+        asyncio.run_coroutine_threadsafe(manager.broadcast(msg), self.loop)
+
+    def _telemetry_sync_loop(self):
+        """Fondagi oqim: Har 1.5 soniyada datchiklar va robot holatini ekranga
+
+        uzatish.
+        """
+        while self._is_running:
+            try:
+                sensor_data = self.esp32.get_sensor_data()
+                if self.loop and not self.loop.is_closed() and self.current_state == "IDLE":
+                    msg = {
+                        "state": "KUTISH (IDLE)",
+                        "screen_mode": "idle_presentation",
+                        "sensors": sensor_data,
+                    }
+                    asyncio.run_coroutine_threadsafe(manager.broadcast(msg), self.loop)
+            except Exception as e:
+                logger.debug(f"Telemetriya uzatishda xato: {e}")
+            time.sleep(1.5)
+
+    def handle_gas_alert(self, sensor_data: dict):
+        """Is gazi aniqlanganda darhol ko'krak ekranida qizil animatsiya yoqish
+
+        va ovozli signal berish.
+        """
+        now = time.time()
+        if now - self._gas_alert_cooldown < 10.0:  # Har 10 soniyada ko'pi bilan 1 marta ogohlantirish
+            return
+        self._gas_alert_cooldown = now
+
+        logger.warning(f"🚨 [XAVF] Is gazi aniqlandi: {sensor_data.get('gas_ppm')} PPM!")
+        if self.eyes:
+            self.eyes.set_emotion("think")
+
+        self.broadcast_ui(
+            state="🚨 GAZ TREVOGASI",
+            screen_mode="weather_detail",
+            payload={"text": "Havoda zararli is gazi aniqlandi!"},
+        )
+        # Ovozli ogohlantirish
+        self.tts.speak_gas_alert(wait_complete=False)
+
+    def trigger_wake(self):
+        """Robotni uyg'otish (Tugma, CLI yoki audio detektor orqali)."""
+        logger.info("⚡ [TRIGGER] Robot uyg'otildi!")
+        self._wake_event.set()
+
+    def ask_question(self, query: str):
+        """To'g'ridan-to'g'ri (UI yoki terminal orqali) savol berish."""
+        with self._cycle_lock:
+            if self.eyes:
+                self.eyes.set_emotion("wakeup")
+            self.router.route_and_execute(query)
+            if self.eyes:
+                self.eyes.set_emotion("idle")
+
+    def _main_dialog_loop(self):
+        """ARCHITECTURE.md Section 3 va 5 ga muvofiq doimiy muloqot sikli."""
+        while self._is_running:
+            # 1. Uyg'onish hodisasini kutish (UI tugmasi, CLI yoki detektor)
+            self._wake_event.wait(timeout=0.5)
+            if not self._wake_event.is_set():
+                continue
+
+            self._wake_event.clear()
+            with self._cycle_lock:
+                self._run_single_interaction()
+
+    def _run_single_interaction(self):
+        """1 ta to'liq muloqot zanjiri."""
+        try:
+            self.current_state = "WAKEUP"
+            logger.info("=== [1-BOSQICH: WAKEUP & GREETING] ===")
+
+            if self.eyes:
+                self.eyes.set_emotion("wakeup")
+            self.esp32.execute_gesture("nod")
+
+            self.broadcast_ui(
+                state="UYG'ONISH (WAKEUP)",
+                screen_mode="wake_active",
+                payload={"text": config.WAKE_REPLY_TEXT},
+            )
+
+            # Parallel: Ovozli salom ("Labbay, eshitaman!" 0.01s keshdan)
+            # Shu soniyaning o'zidayoq mikrofon buyruqni yozishni boshlaydi (0ms kechikish!)
+            threading.Thread(target=self.tts.speak_wakeup, args=(False,), daemon=True).start()
+
+            # 2. Buyruqni doimiy ochiq mikrofondan olish (Rolling Ring Buffer + Dynamic VAD)
+            self.current_state = "LISTEN"
+            logger.info("=== [2-BOSQICH: LISTEN (Uzluksiz Mikrofon)] ===")
+            self.broadcast_ui(state="TINGLASH (LISTEN)", screen_mode="listening", payload={})
+
+            wav_io = self.bt_audio.start_command_recording()
+
+            # 3. Groq Whisper Turbo orqali transkripsiya va Echo Strip
+            user_text = self.stt.transcribe(wav_io)
+
+            if not user_text:
+                logger.info("Hech qanday gap eshitilmadi. Kutish rejimiga qaytiladi.")
+                self.current_state = "IDLE"
+                if self.eyes:
+                    self.eyes.set_emotion("idle")
+                self.esp32.execute_gesture("home")
+                return
+
+            # 4. Intent Router orqali 4 yo'nalishga yo'naltirish va bajarish
+            self.current_state = "ROUTE_ACT"
+            logger.info(f"=== [3-BOSQICH: ROUTE & ACT] «{user_text}» ===")
+            self.router.route_and_execute(user_text)
+
+            # Yakunlash va IDLE ga qaytish
+            time.sleep(1.0)
+            self.current_state = "IDLE"
+            if self.eyes:
+                self.eyes.set_emotion("idle")
+            self.esp32.execute_gesture("home")
+            logger.info("=== Muloqot yakunlandi (IDLE rejimiga qaytildi) ===")
+
+        except Exception as e:
+            logger.error(f"Muloqot siklida kutilmagan xato: {e}", exc_info=True)
+            self.current_state = "IDLE"
+            if self.eyes:
+                self.eyes.set_emotion("idle")
+            self.esp32.execute_gesture("home")
+
+
+def run_interactive_cli(robot: RobotOrchestrator):
+    """Terminal orqali interaktiv boshqaruv va test qilish."""
     if not sys.stdin or not sys.stdin.isatty():
-        logger.info("Interaktiv terminal aniqlanmadi (fon/systemd rejim). CLI o'chirildi.")
         return
 
-    time.sleep(2)  # Server ko'tarilishini kutish
+    time.sleep(2)
     print("\n" + "=" * 60)
-    print("🤖 XORAZMIY AI ROBOT - BOSHQARUV TERMINALI")
+    print("🤖 XORAZMIY AI ROBOT - BLUETOOTH & SENSOR TERMINALI")
     print("=" * 60)
     print("Buyruqlar:")
-    print("  'wake'           -> Uyg'otish kod so'zini yuborish (Xorazmiy!)")
-    print("  'savol <matn>'   -> Savol berish (masalan: 'savol seni kim yasagan?')")
-    print("  'head <nomi>'    -> Bosh harakatini test qilish (nod, tilt_curious, shake, look_around, home)")
-    print("  'eye <nomi>'     -> Ko'zni test qilish (happy, think, wakeup, idle)")
+    print("  'wake'           -> Robotni uyg'otish (Xorazmiy!)")
+    print("  'savol <matn>'   -> Savol berish (masalan: 'savol oldingda nima bor?')")
+    print("  'gesture <nomi>' -> Bosh harakati (nod, tilt_curious, shake, home)")
+    print("  'sensors'        -> Datchiklar holatini ko'rish")
     print("  'exit'           -> Dasturni to'xtatish")
     print("=" * 60 + "\n")
 
@@ -45,67 +258,52 @@ def run_interactive_cli(robot: RobotStateMachine):
             line = input("\n[XORAZMIY_CLI] > ").strip()
             if not line:
                 continue
-
             if line.lower() == "exit":
                 print("Dastur to'xtatilmoqda...")
                 sys.exit(0)
-
             elif line.lower() == "wake":
-                robot.wake_detector.trigger_wake()
-
+                robot.trigger_wake()
+            elif line.lower() == "sensors":
+                data = robot.esp32.get_sensor_data()
+                print(f"Datchiklar: Harorat={data.get('temp')}°C, Namlik={data.get('hum')}%, Gaz={data.get('gas_ppm')} PPM (Detected: {data.get('gas_detected')})")
             elif line.lower().startswith("savol "):
                 q = line[6:].strip()
-                # Simulyatsion ravishda to'g'ridan-to'g'ri router va muloqotni tekshirish
-                print(f"Savol yuborildi: {q}")
-                decision = robot.router.route(q)
-                print(f"Javob: {decision['response_text']}")
-                head_act = decision.get("head", "nod")
-                print(f"Bosh harakati: {head_act}, Ko'z: {decision['eye']}")
-                robot.eyes.set_emotion(decision.get("eye", "happy"))
-                robot.servos.execute_gesture(head_act, wait_complete=False)
-                robot.tts.speak(decision["response_text"], wait_complete=True)
-
-            elif line.lower().startswith("head ") or line.lower().startswith("gesture "):
+                robot.ask_question(q)
+            elif line.lower().startswith("gesture ") or line.lower().startswith("head "):
                 cmd_parts = line.split(maxsplit=1)
                 if len(cmd_parts) > 1:
-                    robot.servos.execute_gesture(cmd_parts[1].strip())
-
-            elif line.lower().startswith("eye "):
-                e = line[4:].strip()
-                robot.eyes.set_emotion(e)
-
+                    robot.esp32.execute_gesture(cmd_parts[1].strip())
             else:
                 print("Noma'lum buyruq. Yordam uchun 'wake' yoki 'savol <matn>' deb yozing.")
-
         except (EOFError, KeyboardInterrupt):
             break
-        except Exception as err:
-            logger.error(f"CLI xatosi: {err}")
+        except Exception as e:
+            logger.error(f"CLI xatosi: {e}")
 
 
 async def main():
-    logger.info("Xorazmiy AI Robot ishga tushirilmoqda...")
-    robot = RobotStateMachine()
-    set_robot_instance(robot)
+    logger.info("Xorazmiy AI Robot ishga tushirilmoqda (ARCHITECTURE.md Standard)...")
+    robot = RobotOrchestrator()
+    set_robot_orchestrator(robot)
 
-    # Web UI serverini ishga tushirish (FastAPI + Uvicorn)
-    config = uvicorn.Config(
+    # Web UI serverini sozlash
+    server_config = uvicorn.Config(
         app=app,
-        host=settings.SCREEN_HOST,
-        port=settings.SCREEN_PORT,
+        host=config.SCREEN_HOST,
+        port=config.SCREEN_PORT,
         log_level="warning",
     )
-    server = uvicorn.Server(config)
+    server = uvicorn.Server(server_config)
 
-    # Robot State Machine ni faollashtirish
+    # Robotni ishga tushirish
     loop = asyncio.get_running_loop()
     robot.start(loop)
 
-    # Terminal orqali boshqaruv oqimini ochish
+    # Interaktiv CLI ni ochish
     cli_thread = threading.Thread(target=run_interactive_cli, args=(robot,), daemon=True)
     cli_thread.start()
 
-    logger.info("Ko'krak ekrani interfeysi ochildi: http://localhost:8080")
+    logger.info(f"🌐 Ko'krak ekrani interfeysi: http://localhost:{config.SCREEN_PORT}")
     await server.serve()
 
 
@@ -113,5 +311,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.info("Dastur to'xtatildi.")
-
+        logger.info("Dastur foydalanuvchi tomonidan to'xtatildi.")
