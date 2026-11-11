@@ -37,6 +37,12 @@ except ImportError:
 
 import config
 
+try:
+    from voice.audio_devices import resolve_input_device, sync_linux_audio_system
+except Exception:
+    resolve_input_device = None
+    sync_linux_audio_system = None
+
 logger = logging.getLogger("BTAudioEngine")
 
 
@@ -183,12 +189,58 @@ class BluetoothAudioEngine:
     def _start_persistent_mic_stream(self):
         """QOIDA 2: Single Persistent Input Stream.
 
-        Mikrofon oqimi dastur yonganda 1 marta ochiladi va hech qachon
-        yopilmaydi!
+        Mikrofon oqimi dastur yonganda 1 marta ochiladi va hech qachon yopilmaydi!
+        Linux / PipeWire / Bluetooth / USB apparatida chastotani (16k, 48k, 44.1k)
+        va to'g'ri qurilmani avtomatik kelishadi (Zero -9997 Error).
         """
         if sd is None:
             logger.warning("sounddevice o'rnatilmagan. Mikrofon mock rejimida ishlaydi.")
             return
+
+        # 1. Linux PipeWire / PulseAudio tizimini sinxronlash
+        if sync_linux_audio_system is not None:
+            try:
+                sync_linux_audio_system()
+            except Exception as e:
+                logger.debug(f"PipeWire sinxronlashda ogohlantirish: {e}")
+
+        # 2. Qurilma nomzodlarini aniqlash
+        device_candidates = []
+        if resolve_input_device is not None:
+            try:
+                conf_dev = getattr(config, "AUDIO_INPUT_DEVICE", "")
+                resolved_idx, resolved_name = resolve_input_device(conf_dev)
+                if resolved_idx is not None:
+                    device_candidates.append((resolved_idx, resolved_name))
+            except Exception as e:
+                logger.debug(f"resolve_input_device xatosi: {e}")
+
+        try:
+            all_devs = sd.query_devices()
+            # Linux da "pulse" qurilmasini birinchi o'ringa qo'yish (PipeWire resampler)
+            if os.name != "nt":
+                for idx, d in enumerate(all_devs):
+                    if d.get("max_input_channels", 0) > 0 and d.get("name", "").lower() == "pulse":
+                        if not any(c[0] == idx for c in device_candidates):
+                            device_candidates.insert(0, (idx, "pulse"))
+
+            # Standart tizim qurilmasi
+            try:
+                def_in = sd.default.device[0]
+                if def_in >= 0 and not any(c[0] == def_in for c in device_candidates):
+                    device_candidates.append((def_in, "default"))
+            except Exception:
+                pass
+
+            # Boshqa barcha kirish kanallari
+            for idx, d in enumerate(all_devs):
+                if d.get("max_input_channels", 0) > 0 and not any(c[0] == idx for c in device_candidates):
+                    device_candidates.append((idx, d.get("name", f"device_{idx}")))
+        except Exception as e:
+            logger.warning(f"Audio qurilmalarni so'rashda xato: {e}")
+
+        if not device_candidates:
+            device_candidates.append((None, "System Default"))
 
         self.is_running = True
 
@@ -232,18 +284,42 @@ class BluetoothAudioEngine:
                         self._is_recording_command = False
                         self._recording_event.set()
 
-        try:
-            self._input_stream = sd.InputStream(
-                samplerate=self.sample_rate,
-                channels=self.channels,
-                dtype=self.dtype,
-                blocksize=self.chunk_size,
-                callback=_audio_callback,
-            )
-            self._input_stream.start()
-            logger.info("🎤 [BT AUDIO] Doimiy uzluksiz mikrofon oqimi ochildi (16000Hz, Ring-Buffer faol).")
-        except Exception as e:
-            logger.warning(f"Doimiy mikrofon oqimini ochishda xatolik: {e}")
+        # 3. Chastota nomzodlari: 16kHz, 48kHz, 44.1kHz (Har qanday audio chipga 100% mos)
+        sample_rates_to_try = [16000, 48000, 44100]
+
+        opened = False
+        for dev_idx, dev_name in device_candidates:
+            for sr in sample_rates_to_try:
+                try:
+                    chunk_sz = int(sr * 0.064)  # ~64ms
+                    stream = sd.InputStream(
+                        device=dev_idx,
+                        samplerate=sr,
+                        channels=self.channels,
+                        dtype=self.dtype,
+                        blocksize=chunk_sz,
+                        callback=_audio_callback,
+                    )
+                    stream.start()
+                    self._input_stream = stream
+                    self.sample_rate = sr
+                    self.chunk_size = chunk_sz
+                    self.input_device_index = dev_idx
+                    self.input_device_name = dev_name
+                    opened = True
+                    logger.info(
+                        f"🎤 [BT AUDIO] Doimiy uzluksiz mikrofon ochildi: "
+                        f"[{dev_idx}] {dev_name} ({sr} Hz, Ring-Buffer faol)."
+                    )
+                    break
+                except Exception as e_open:
+                    logger.debug(f"Device [{dev_idx}] {dev_name} at {sr}Hz ochilmadi: {e_open}")
+                    continue
+            if opened:
+                break
+
+        if not opened:
+            logger.error("❌ [BT AUDIO] Hech bir mikrofon qurilmasi ochilmadi! Qurilmalar ulanishini tekshiring.")
 
     def start_command_recording(self) -> io.BytesIO:
         """'Xorazmiy' aytilgan lahzadanoq buyruq yozishni boshlash (0ms kutish!).
@@ -251,6 +327,10 @@ class BluetoothAudioEngine:
         Parallel 'Labbay, eshitaman!' yangrayotgan paytda ham mikrofon ochiq
         turadi.
         """
+        # Agar stream ochiq bo'lmasa, qayta ochishga urinish
+        if self._input_stream is None:
+            self._start_persistent_mic_stream()
+
         with self._audio_lock:
             self._command_frames = list(self._pre_roll_frames)  # 500ms pre-roll qo'shiladi
             self._speech_detected = False
@@ -278,8 +358,8 @@ class BluetoothAudioEngine:
             wf.writeframes(captured_bytes)
         wav_io.seek(0)
 
-        duration = len(captured_bytes) / (self.sample_rate * 2)
-        logger.info(f"🎙️ [BT AUDIO] Buyruq yozib olindi: {duration:.2f} soniya ({len(captured_bytes)} bayt).")
+        duration = len(captured_bytes) / (self.sample_rate * 2) if self.sample_rate > 0 else 0
+        logger.info(f"🎙️ [BT AUDIO] Buyruq yozib olindi: {duration:.2f} soniya ({len(captured_bytes)} bayt, {self.sample_rate}Hz).")
         return wav_io
 
     def play_wav_bytes(self, wav_bytes: bytes, wait_complete: bool = True):

@@ -261,9 +261,9 @@ def run_interactive_cli(robot: RobotOrchestrator):
             if line.lower() == "exit":
                 print("Dastur to'xtatilmoqda...")
                 sys.exit(0)
-            elif line.lower() == "wake":
+            elif line.lower() in ["wake", "xorazmiy", "xarazmiy", "harazmiy", "horazmiy"]:
                 robot.trigger_wake()
-            elif line.lower() == "sensors":
+            elif line.lower() in ["sensors", "sensor", "datchik"]:
                 data = robot.esp32.get_sensor_data()
                 print(f"Datchiklar: Harorat={data.get('temp')}°C, Namlik={data.get('hum')}%, Gaz={data.get('gas_ppm')} PPM (Detected: {data.get('gas_detected')})")
             elif line.lower().startswith("savol "):
@@ -274,7 +274,9 @@ def run_interactive_cli(robot: RobotOrchestrator):
                 if len(cmd_parts) > 1:
                     robot.esp32.execute_gesture(cmd_parts[1].strip())
             else:
-                print("Noma'lum buyruq. Yordam uchun 'wake' yoki 'savol <matn>' deb yozing.")
+                # To'g'ridan-to'g'ri berilgan savol deb qabul qilish
+                print(f"Savol qabul qilindi: «{line}»")
+                robot.ask_question(line)
         except (EOFError, KeyboardInterrupt):
             break
         except Exception as e:
