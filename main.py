@@ -236,6 +236,39 @@ class RobotOrchestrator:
             self.esp32.execute_gesture("home")
 
 
+    def stop(self):
+        """Barcha apparat, drayver va oqimlarni darhol va xavfsiz to'xtatish."""
+        self._is_running = False
+        self._wake_event.set()
+
+        if self.eyes:
+            try:
+                self.eyes.set_emotion("idle")
+                self.eyes.close()
+            except Exception:
+                pass
+
+        if self.camera:
+            try:
+                self.camera.release()
+            except Exception:
+                pass
+
+        if self.esp32:
+            try:
+                self.esp32.close()
+            except Exception:
+                pass
+
+        if self.bt_audio:
+            try:
+                self.bt_audio.close()
+            except Exception:
+                pass
+
+        logger.info("🛑 Barcha resurslar xavfsiz tozalandi.")
+
+
 def run_interactive_cli(robot: RobotOrchestrator):
     """Terminal orqali interaktiv boshqaruv va test qilish."""
     if not sys.stdin or not sys.stdin.isatty():
@@ -250,17 +283,18 @@ def run_interactive_cli(robot: RobotOrchestrator):
     print("  'savol <matn>'   -> Savol berish (masalan: 'savol oldingda nima bor?')")
     print("  'gesture <nomi>' -> Bosh harakati (nod, tilt_curious, shake, home)")
     print("  'sensors'        -> Datchiklar holatini ko'rish")
-    print("  'exit'           -> Dasturni to'xtatish")
+    print("  'exit' yoki Ctrl+C -> Dasturni darhol to'xtatish")
     print("=" * 60 + "\n")
 
-    while True:
+    while robot._is_running:
         try:
             line = input("\n[XORAZMIY_CLI] > ").strip()
             if not line:
                 continue
             if line.lower() == "exit":
-                print("Dastur to'xtatilmoqda...")
-                sys.exit(0)
+                print("\n🛑 Dastur to'xtatilmoqda...")
+                robot.stop()
+                os._exit(0)
             elif line.lower() in ["wake", "xorazmiy", "xarazmiy", "harazmiy", "horazmiy"]:
                 robot.trigger_wake()
             elif line.lower() in ["sensors", "sensor", "datchik"]:
@@ -278,7 +312,9 @@ def run_interactive_cli(robot: RobotOrchestrator):
                 print(f"Savol qabul qilindi: «{line}»")
                 robot.ask_question(line)
         except (EOFError, KeyboardInterrupt):
-            break
+            print("\n🛑 Dastur to'xtatilmoqda (Ctrl+C)...")
+            robot.stop()
+            os._exit(0)
         except Exception as e:
             logger.error(f"CLI xatosi: {e}")
 
@@ -287,6 +323,20 @@ async def main():
     logger.info("Xorazmiy AI Robot ishga tushirilmoqda (ARCHITECTURE.md Standard)...")
     robot = RobotOrchestrator()
     set_robot_orchestrator(robot)
+
+    # Ctrl+C va SIGINT/SIGTERM signallarini darhol ushlash
+    import signal
+
+    def _fast_shutdown(sig, frame):
+        print("\n🛑 Dastur to'xtatilmoqda (Ctrl+C)...")
+        robot.stop()
+        os._exit(0)
+
+    try:
+        signal.signal(signal.SIGINT, _fast_shutdown)
+        signal.signal(signal.SIGTERM, _fast_shutdown)
+    except Exception:
+        pass
 
     # Web UI serverini sozlash
     server_config = uvicorn.Config(
@@ -306,11 +356,19 @@ async def main():
     cli_thread.start()
 
     logger.info(f"🌐 Ko'krak ekrani interfeysi: http://localhost:{config.SCREEN_PORT}")
-    await server.serve()
+    try:
+        await server.serve()
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        pass
+    finally:
+        robot.stop()
+        os._exit(0)
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-    except KeyboardInterrupt:
-        logger.info("Dastur foydalanuvchi tomonidan to'xtatildi.")
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    finally:
+        os._exit(0)
