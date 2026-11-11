@@ -57,6 +57,11 @@ class RobotOrchestrator:
         self.esp32 = ESP32Bridge.get_instance()
         self.llm = LLMVisionService()
 
+        # Doimiy ochiq mikrofonda kalit so'z ("Xorazmiy") detektorini ulash
+        self._initial_command: Optional[str] = None
+        self.bt_audio.set_stt_service(self.stt)
+        self.bt_audio.on_wake_detected = self.handle_mic_wake
+
         # 2. Intent Routerni ulash
         self.router = IntentRouter(
             tts=self.tts,
@@ -151,6 +156,11 @@ class RobotOrchestrator:
         # Ovozli ogohlantirish
         self.tts.speak_gas_alert(wait_complete=False)
 
+    def handle_mic_wake(self, initial_cmd: Optional[str] = None):
+        """Mikrofondan 'Xorazmiy' eshitilganda avtomatik chaqiriluvchi xabar."""
+        self._initial_command = initial_cmd
+        self.trigger_wake()
+
     def trigger_wake(self):
         """Robotni uyg'otish (Tugma, CLI yoki audio detektor orqali)."""
         logger.info("⚡ [TRIGGER] Robot uyg'otildi!")
@@ -159,16 +169,20 @@ class RobotOrchestrator:
     def ask_question(self, query: str):
         """To'g'ridan-to'g'ri (UI yoki terminal orqali) savol berish."""
         with self._cycle_lock:
-            if self.eyes:
-                self.eyes.set_emotion("wakeup")
-            self.router.route_and_execute(query)
-            if self.eyes:
-                self.eyes.set_emotion("idle")
+            self.bt_audio.pause_wake_listening()
+            try:
+                if self.eyes:
+                    self.eyes.set_emotion("wakeup")
+                self.router.route_and_execute(query)
+                if self.eyes:
+                    self.eyes.set_emotion("idle")
+            finally:
+                self.bt_audio.resume_wake_listening()
 
     def _main_dialog_loop(self):
         """ARCHITECTURE.md Section 3 va 5 ga muvofiq doimiy muloqot sikli."""
         while self._is_running:
-            # 1. Uyg'onish hodisasini kutish (UI tugmasi, CLI yoki detektor)
+            # 1. Uyg'onish hodisasini kutish (UI tugmasi, CLI yoki mikrofondan 'Xorazmiy')
             self._wake_event.wait(timeout=0.5)
             if not self._wake_event.is_set():
                 continue
@@ -180,6 +194,7 @@ class RobotOrchestrator:
     def _run_single_interaction(self):
         """1 ta to'liq muloqot zanjiri."""
         try:
+            self.bt_audio.pause_wake_listening()
             self.current_state = "WAKEUP"
             logger.info("=== [1-BOSQICH: WAKEUP & GREETING] ===")
 
@@ -187,25 +202,38 @@ class RobotOrchestrator:
                 self.eyes.set_emotion("wakeup")
             self.esp32.execute_gesture("nod")
 
-            self.broadcast_ui(
-                state="UYG'ONISH (WAKEUP)",
-                screen_mode="wake_active",
-                payload={"text": config.WAKE_REPLY_TEXT},
-            )
+            # Bir nafasda aytilgan buyruq bormi tekshirish (masalan: "Xorazmiy, oldingda nima bor?")
+            cmd = getattr(self, "_initial_command", None)
+            self._initial_command = None
 
-            # Parallel: Ovozli salom ("Labbay, eshitaman!" 0.01s keshdan)
-            # Shu soniyaning o'zidayoq mikrofon buyruqni yozishni boshlaydi (0ms kechikish!)
-            threading.Thread(target=self.tts.speak_wakeup, args=(False,), daemon=True).start()
+            if cmd:
+                logger.info(f"⚡ [INSTANT COMMAND]: Foydalanuvchi bir nafasda buyruq berdi: «{cmd}»")
+                self.broadcast_ui(
+                    state="UYG'ONISH (WAKEUP)",
+                    screen_mode="wake_active",
+                    payload={"text": f"Labbay! «{cmd}»"},
+                )
+                user_text = cmd
+            else:
+                self.broadcast_ui(
+                    state="UYG'ONISH (WAKEUP)",
+                    screen_mode="wake_active",
+                    payload={"text": config.WAKE_REPLY_TEXT},
+                )
 
-            # 2. Buyruqni doimiy ochiq mikrofondan olish (Rolling Ring Buffer + Dynamic VAD)
-            self.current_state = "LISTEN"
-            logger.info("=== [2-BOSQICH: LISTEN (Uzluksiz Mikrofon)] ===")
-            self.broadcast_ui(state="TINGLASH (LISTEN)", screen_mode="listening", payload={})
+                # Parallel: Ovozli salom ("Labbay, eshitaman!" 0.01s keshdan)
+                # Shu soniyaning o'zidayoq mikrofon buyruqni yozishni boshlaydi (0ms kechikish!)
+                threading.Thread(target=self.tts.speak_wakeup, args=(False,), daemon=True).start()
 
-            wav_io = self.bt_audio.start_command_recording()
+                # 2. Buyruqni doimiy ochiq mikrofondan olish (Rolling Ring Buffer + Dynamic VAD)
+                self.current_state = "LISTEN"
+                logger.info("=== [2-BOSQICH: LISTEN (Uzluksiz Mikrofon)] ===")
+                self.broadcast_ui(state="TINGLASH (LISTEN)", screen_mode="listening", payload={})
 
-            # 3. Groq Whisper Turbo orqali transkripsiya va Echo Strip
-            user_text = self.stt.transcribe(wav_io)
+                wav_io = self.bt_audio.start_command_recording()
+
+                # 3. Groq Whisper Turbo orqali transkripsiya va Echo Strip
+                user_text = self.stt.transcribe(wav_io)
 
             if not user_text:
                 logger.info("Hech qanday gap eshitilmadi. Kutish rejimiga qaytiladi.")
@@ -234,6 +262,8 @@ class RobotOrchestrator:
             if self.eyes:
                 self.eyes.set_emotion("idle")
             self.esp32.execute_gesture("home")
+        finally:
+            self.bt_audio.resume_wake_listening()
 
 
     def stop(self):

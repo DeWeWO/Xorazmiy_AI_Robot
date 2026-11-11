@@ -60,15 +60,26 @@ def sync_linux_audio_system():
                 # ".monitor" bu karnayning qaytuvchi oqimi, mikrofon emas
                 if ".monitor" in source_name:
                     continue
-                if any(k in source_name.lower() for k in ["bluez", "usb", "wireless", "mic", "input"]):
+                # Barcha kirish kanallarining ovozini 100% ochish va un-mute qilish
+                subprocess.run(["pactl", "set-source-mute", source_name, "0"], check=False)
+                subprocess.run(["pactl", "set-source-volume", source_name, "100%"], check=False)
+
+                # Petlichka (USB / Wireless) ni Bluetooth dan yuqori qo'yish
+                if any(k in source_name.lower() for k in ["usb", "wireless", "dongle", "k8", "k9"]):
                     mic_source = source_name
-                    break
+                elif not mic_source and any(k in source_name.lower() for k in ["bluez", "mic", "input"]):
+                    mic_source = source_name
 
         if mic_source:
             subprocess.run(["pactl", "set-default-source", mic_source], check=False)
-            subprocess.run(["pactl", "set-source-mute", mic_source, "0"], check=False)
-            subprocess.run(["pactl", "set-source-volume", mic_source, "100%"], check=False)
             logger.info(f"🎙️ [PipeWire] Asosiy mikrofon belgilandi: {mic_source}")
+
+        # ALSA darajasida mikser ovozini ko'tarish
+        if shutil.which("amixer"):
+            for card in ["0", "1", "2", "3"]:
+                subprocess.run(["amixer", "-c", card, "sset", "Mic", "100%", "unmute"], stderr=subprocess.DEVNULL, check=False)
+                subprocess.run(["amixer", "-c", card, "sset", "Capture", "100%", "unmute"], stderr=subprocess.DEVNULL, check=False)
+            subprocess.run(["amixer", "sset", "Capture", "100%", "unmute"], stderr=subprocess.DEVNULL, check=False)
 
     except Exception as e:
         logger.debug(f"pactl sozlashda ogohlantirish: {e}")

@@ -93,3 +93,31 @@ class STTService:
             logger.error(f"Groq Whisper transkripsiya xatosi: {e}")
             return ""
 
+    def transcribe_raw(self, wav_bytes_io: io.BytesIO) -> str:
+        """In-memory WAV buferini transkripsiya qilib, to'liq xom matnni (Echo strip'siz) qaytarish."""
+        if not wav_bytes_io:
+            return ""
+
+        wav_bytes_io.seek(0)
+        raw_bytes = wav_bytes_io.getvalue()
+        if len(raw_bytes) < 3200:
+            return ""
+
+        if not self.groq_client:
+            return ""
+
+        try:
+            wav_bytes_io.seek(0)
+            wav_bytes_io.name = "audio.wav"
+            transcription = self.groq_client.audio.transcriptions.create(
+                file=("audio.wav", wav_bytes_io),
+                model=self.model,
+                language="uz",
+                temperature=0.0,
+                prompt=self.prompt,
+            )
+            return transcription.text.strip()
+        except Exception as e:
+            logger.debug(f"Transcribe raw xatosi: {e}")
+            return ""
+

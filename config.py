@@ -51,7 +51,7 @@ GROQ_VISION_FALLBACK: str = "llama-3.2-11b-vision-preview"
 # 3. Bluetooth Audio Parametrlari (ARCHITECTURE.md Section 3)
 BLUETOOTH_PRE_PADDING_MS: int = 450  # 450ms sukut header (Bluetooth so'zlarni yutmasligi uchun)
 AUDIO_SAMPLE_RATE: int = 16000      # 16 kHz Mono
-VAD_ENERGY_THRESHOLD: float = float(os.getenv("MIC_ENERGY_THRESHOLD", "220.0"))
+VAD_ENERGY_THRESHOLD: float = float(os.getenv("MIC_ENERGY_THRESHOLD", "80.0"))
 SPEECH_START_TIMEOUT: float = 5.0   # Odam gap boshlashini kutish (5.0s)
 SILENCE_TIMEOUT: float = 1.0        # Gap tugagach 1.0s jimlik kutish
 MAX_COMMAND_LENGTH: float = 8.0     # Maksimal buyruq uzunligi (8.0s)
@@ -79,7 +79,8 @@ SCREEN_PORT: int = int(os.getenv("SCREEN_PORT", "8080"))
 # 8. Kalit So'zlar va Fonetik Variantlar
 WAKE_WORDS: List[str] = [
     "xorazmiy", "xarazmiy", "harazmiy", "horazmiy",
-    "xorazim", "xorezmiy", "al-xorazmiy", "xurazmiy"
+    "xorazim", "xorezmiy", "al-xorazmiy", "xurazmiy",
+    "xorazm", "xarazm", "al xorazmiy", "harazim", "horazim"
 ]
 WAKE_REPLY_TEXT: str = "Labbay, eshitaman!"
 

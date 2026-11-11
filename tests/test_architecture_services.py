@@ -118,10 +118,35 @@ def test_audio_cache_files():
     print(f" -> Barcha {len(required)} ta kesh audiosi 0.01s instant play uchun tayyor!")
 
 
+def test_wake_word_pipeline():
+    print("\n[TEST 6] Doimiy oqimda 'XORAZMIY' kalit so'zi detektori va avto-uyg'onish...")
+    engine = BluetoothAudioEngine.get_instance()
+    assert hasattr(engine, "is_listening_for_wake")
+    assert hasattr(engine, "pause_wake_listening")
+    assert hasattr(engine, "resume_wake_listening")
+    assert hasattr(engine, "set_stt_service")
+
+    # Pauza va qayta faollashtirish
+    engine.pause_wake_listening()
+    assert engine.is_listening_for_wake is False
+
+    engine.resume_wake_listening()
+    assert engine.is_listening_for_wake is True
+
+    # Bir nafasda gapirilgan buyruqni ajratish tekshiruvi
+    test_utterance = "Xorazmiy oldingda nima bor"
+    matched_word = any(w in test_utterance.lower() for w in config.WAKE_WORDS)
+    assert matched_word is True
+    clean_cmd = clean_text_echo(test_utterance)
+    assert clean_cmd == "oldingda nima bor"
+    print(" -> Kalit so'z fon tahlili va bir nafasda buyruq ajratish (Instant Command) to'g'ri ishladi!")
+
+
 if __name__ == "__main__":
     test_config()
     test_bluetooth_audio_rules()
     test_esp32_bridge()
     test_intent_router_4_directions()
     test_audio_cache_files()
+    test_wake_word_pipeline()
     print("\n🎉 ARCHITECTURE.MD TALABLARI BO'YICHA BARCHA TESTLAR 100% MUVAFFAQISHLI O'TDI!")

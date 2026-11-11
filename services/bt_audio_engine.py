@@ -13,6 +13,7 @@ import io
 import logging
 import math
 import os
+import queue
 import re
 import struct
 import threading
@@ -133,12 +134,29 @@ class BluetoothAudioEngine:
         self._last_speech_time = 0.0
         self._record_start_time = 0.0
 
+        # Kalit so'z ("XORAZMIY") fon detektori (Doimiy oqim ustida)
+        self.is_listening_for_wake = True
+        self.on_wake_detected: Optional[Callable[[Optional[str]], None]] = None
+        self._stt_service = None
+        self._wake_queue = queue.Queue(maxsize=3)
+        self._wake_candidate_frames = []
+        self._wake_in_speech = False
+        self._wake_speech_start = 0.0
+        self._wake_last_speech = 0.0
+        self._wake_speech_chunks_count = 0
+        self._last_wake_trigger_time = 0.0
+        self._last_voice_log_time = 0.0
+
         # Bluetooth Keep-Alive pleer
         self._init_pygame_mixer()
         self._start_keep_alive_carrier()
 
         # Doimiy mikrofon oqimini ochish
         self._start_persistent_mic_stream()
+
+        # Fondagi kalit so'z tahlilchi oqimini ishga tushirish
+        self._wake_thread = threading.Thread(target=self._wake_worker, daemon=True)
+        self._wake_thread.start()
 
     def _init_pygame_mixer(self):
         """Pygame mikserini 1 marta ishga tushirish (hech qachon quit qilinmaydi)."""
@@ -284,6 +302,42 @@ class BluetoothAudioEngine:
                         self._is_recording_command = False
                         self._recording_event.set()
 
+                elif self.is_listening_for_wake:
+                    now = time.time()
+                    if rms >= self.energy_threshold:
+                        if not self._wake_in_speech:
+                            self._wake_in_speech = True
+                            self._wake_speech_start = now
+                            self._wake_speech_chunks_count = 0
+                            # Pre-roll kadrlarini (oxirgi ~500ms) qo'shish
+                            self._wake_candidate_frames = list(self._pre_roll_frames)
+                            if (now - self._last_voice_log_time) > 2.0:
+                                self._last_voice_log_time = now
+                                logger.info(f"🎙️ [VOICE DETECTED]: Tovush aniqlandi (RMS: {rms:.1f} >= {self.energy_threshold:.1f})...")
+
+                        self._wake_candidate_frames.append(raw_bytes)
+                        self._wake_last_speech = now
+                        self._wake_speech_chunks_count += 1
+
+                        # Agar to'xtovsiz 3 soniyadan oshiq gapirsa, xavfsiz bo'lish
+                        if (now - self._wake_speech_start) > 3.0:
+                            self._wake_in_speech = False
+                            snippet = b"".join(self._wake_candidate_frames)
+                            self._wake_candidate_frames = []
+                            self._enqueue_wake_snippet(snippet)
+                    else:
+                        if self._wake_in_speech:
+                            self._wake_candidate_frames.append(raw_bytes)
+                            silence_dur = now - self._wake_last_speech
+                            speech_dur = now - self._wake_speech_start
+                            # 0.35s sukut bo'lganda gap bo'lagi tugagan deb hisoblash
+                            if silence_dur >= 0.35 or speech_dur >= 2.5:
+                                self._wake_in_speech = False
+                                if self._wake_speech_chunks_count >= 2 and speech_dur >= 0.25:
+                                    snippet = b"".join(self._wake_candidate_frames)
+                                    self._enqueue_wake_snippet(snippet)
+                                self._wake_candidate_frames = []
+
         # 3. Chastota nomzodlari: 16kHz, 48kHz, 44.1kHz (Har qanday audio chipga 100% mos)
         sample_rates_to_try = [16000, 48000, 44100]
 
@@ -332,6 +386,7 @@ class BluetoothAudioEngine:
             self._start_persistent_mic_stream()
 
         with self._audio_lock:
+            self.is_listening_for_wake = False
             self._command_frames = list(self._pre_roll_frames)  # 500ms pre-roll qo'shiladi
             self._speech_detected = False
             self._record_start_time = time.time()
@@ -416,6 +471,108 @@ class BluetoothAudioEngine:
         except Exception as e:
             logger.error(f"Kesh faylini ijro etishda xato ({filename}): {e}")
             return False
+
+    def _enqueue_wake_snippet(self, snippet: bytes):
+        """Uyg'onish ehtimoli bo'lgan audio bo'lagini navbatga qo'yish."""
+        if not snippet or len(snippet) < (self.sample_rate * 0.4):  # < 0.2s
+            return
+        # Navbat to'lib qolmasligi uchun eskisini chiqarib tashlash
+        while not self._wake_queue.empty():
+            try:
+                self._wake_queue.get_nowait()
+            except Exception:
+                break
+        try:
+            self._wake_queue.put_nowait(snippet)
+        except Exception:
+            pass
+
+    def set_stt_service(self, stt_service):
+        """STT servisini kalit so'z tekshiruvi uchun ulash."""
+        self._stt_service = stt_service
+
+    def pause_wake_listening(self):
+        """Muloqot yoki javob berish paytida kalit so'z qidirishni to'xtatib turish."""
+        with self._audio_lock:
+            self.is_listening_for_wake = False
+            self._wake_candidate_frames = []
+            self._wake_in_speech = False
+            self._wake_speech_chunks_count = 0
+            while not self._wake_queue.empty():
+                try:
+                    self._wake_queue.get_nowait()
+                except Exception:
+                    break
+
+    def resume_wake_listening(self):
+        """Muloqot yakunlangach, yana kalit so'zni tinglashni davom ettirish."""
+        with self._audio_lock:
+            self._wake_candidate_frames = []
+            self._wake_in_speech = False
+            self._wake_speech_chunks_count = 0
+            while not self._wake_queue.empty():
+                try:
+                    self._wake_queue.get_nowait()
+                except Exception:
+                    break
+            self.is_listening_for_wake = True
+        logger.info("👂 [BT AUDIO] Mikrofon 'Xorazmiy' kalit so'zini kutish rejimiga o'tdi.")
+
+    def _wake_worker(self):
+        """Fondagi oqim: Mikrofon qabul qilgan tovush bo'laklarida 'Xorazmiy' kalit so'zini qidiradi."""
+        while self.is_running:
+            try:
+                snippet_bytes = self._wake_queue.get(timeout=0.5)
+            except Exception:
+                continue
+
+            if not self.is_listening_for_wake or self._is_recording_command:
+                continue
+
+            now = time.time()
+            if now - self._last_wake_trigger_time < 2.0:
+                continue
+
+            if not self._stt_service:
+                continue
+
+            try:
+                wav_io = io.BytesIO()
+                with wave.open(wav_io, "wb") as wf:
+                    wf.setnchannels(self.channels)
+                    wf.setsampwidth(2)
+                    wf.setframerate(self.sample_rate)
+                    wf.writeframes(snippet_bytes)
+                wav_io.seek(0)
+
+                raw_text = self._stt_service.transcribe_raw(wav_io)
+                if not raw_text:
+                    continue
+
+                text_lower = raw_text.lower().strip()
+                logger.debug(f"🎙️ [WAKE CHECK]: «{text_lower}»")
+
+                # Kalit so'z mavjudligini tekshirish
+                matched_word = None
+                for w in config.WAKE_WORDS:
+                    if w in text_lower:
+                        matched_word = w
+                        break
+
+                if matched_word:
+                    self._last_wake_trigger_time = time.time()
+                    self.pause_wake_listening()
+
+                    # Bir nafasda gapirilgan bo'lsa, sof buyruqni ajratib olish
+                    clean_cmd = clean_text_echo(text_lower)
+                    logger.info(
+                        f"🎯 [WAKE DETECTED] Mikrofonda 'XORAZMIY' eshitildi! "
+                        f"(Moslik: '{matched_word}', Asl: «{raw_text}», Buyruq: «{clean_cmd}»)"
+                    )
+                    if self.on_wake_detected:
+                        self.on_wake_detected(clean_cmd if clean_cmd else None)
+            except Exception as e:
+                logger.debug(f"Wake tahlilda xatolik: {e}")
 
     def close(self):
         """Resurslarni xavfsiz tozalash."""
