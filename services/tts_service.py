@@ -192,3 +192,4 @@ class TTSService:
                 "Diqqat! Havoda zararli gaz yoki is gazi aniqlandi!",
                 wait_complete=wait_complete,
             )
+

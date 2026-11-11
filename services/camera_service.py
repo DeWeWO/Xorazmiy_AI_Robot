@@ -287,3 +287,4 @@ class CameraService:
                     pass
                 self.cap = None
         logger.info("Kamera servisi resurslari tozalandi.")
+

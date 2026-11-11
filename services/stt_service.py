@@ -92,3 +92,4 @@ class STTService:
         except Exception as e:
             logger.error(f"Groq Whisper transkripsiya xatosi: {e}")
             return ""
+

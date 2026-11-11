@@ -122,3 +122,4 @@ LLM_SYSTEM_PROMPT: str = (
     "Savolga faqat o'zbek tilida, juda qisqa (1-2 gapda, maksimal 30 so'z) va aniq javob ber. "
     "Hech qanday markdown (*, #) belgilari ishlatma."
 )
+

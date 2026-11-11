@@ -195,3 +195,4 @@ class ESP32Bridge:
                 pass
             self.serial_conn = None
         self.is_connected = False
+

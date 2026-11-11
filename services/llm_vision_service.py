@@ -136,3 +136,4 @@ class LLMVisionService:
                 continue
 
         return default_res
+
