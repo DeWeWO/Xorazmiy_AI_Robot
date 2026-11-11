@@ -108,7 +108,15 @@ def test_camera_tracking():
     assert cam.is_locked is False
     servos.home(duration_ms=200)
     print(" -> Nishon bo'shatildi va bosh Home (90, 90) ga qaytarildi.")
-    print(" -> Kamera tracking testi 100% muvaffaqiyatli!")
+
+    # 5. Sahna tahlili va ko'krak ekrani kadri
+    disp_frame = cam.get_display_frame()
+    scene_res = cam.analyze_scene_objects()
+    assert "description_uz" in scene_res
+    assert "detected_objects" in scene_res
+    assert isinstance(scene_res["detected_objects"], list)
+    print(f" -> Sahna tahlili natijasi: {scene_res['detected_objects']} => «{scene_res['description_uz']}»")
+    print(" -> Kamera tracking va vision testi 100% muvaffaqiyatli!")
 
 
 if __name__ == "__main__":

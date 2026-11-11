@@ -151,8 +151,10 @@ def test_eyes():
 def test_camera():
     cam = CameraTracker()
     servos = ServoController()
-    print("\n[KAMERA VA YUZNI QULFLASH TESTI - HBV 150FPC / UVC]")
-    print(f"Kamera holati: {'Haqiqiy Uskuna (Index: ' + str(cam.camera_index) + ')' if cam.cap else 'Virtual Mock'}")
+    print("\n[KAMERA VA YUZNI QULFLASH TESTI - RPi CSI / HBV 150FPC / UVC]")
+    print(f"Kamera drayveri: {cam.backend}")
+    print(f"Kamera datchigi: {cam.sensor_name}")
+    print(f"Kamera holati: {'✅ Haqiqiy Uskuna Faol' if cam.is_real_camera else '⚠️ Virtual Simulyatsiya'}")
 
     print("\n1. Suhbatdoshni aniqlash va qulflash (Speaker Lock-On)...")
     offset = cam.lock_speaker_target()
@@ -167,12 +169,24 @@ def test_camera():
     updated = cam.update_tracking()
     print(f" -> Tracking koordinatalari: {updated}")
 
-    print("\n3. Atrofdagi obyektlar va sahna tahlili...")
+    print("\n3. Atrofdagi obyektlar va sahna tahlili (Groq Vision)...")
     scene = cam.analyze_scene_objects()
-    print(f" -> Topilgan obyektlar: {scene['detected_objects']}")
-    print(f" -> O'zbekcha ifoda: {scene['description_uz']}")
+    print(f" -> Topilgan obyektlar: {scene.get('detected_objects', [])}")
+    print(f" -> O'zbekcha ifoda: «{scene.get('description_uz', '')}»")
+
+    # Kadrni tekshirish uchun diskka saqlash
+    try:
+        import cv2
+        test_img = cam.get_display_frame()
+        if test_img is not None and cv2 is not None:
+            snapshot_path = "cam_test_snapshot.jpg"
+            cv2.imwrite(snapshot_path, test_img)
+            print(f" -> 📸 Kamera sinov surati saqlandi: {snapshot_path}")
+    except Exception as e:
+        print(f" -> Surat saqlashda ogohlantirish: {e}")
 
     cam.unlock_target()
+    cam.release()
     servos.home(duration_ms=400)
     print("✅ Kamera va Face Tracking testi muvaffaqiyatli yakunlandi.")
 

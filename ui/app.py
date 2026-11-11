@@ -115,17 +115,21 @@ def get_active_camera():
 
 @app.get("/api/camera/stream")
 def camera_stream():
-    """Jonli kamera video oqimi (MJPEG)."""
+    """Jonli kamera video oqimi (MJPEG) - Yengil va barqaror."""
     def _gen():
-        while True:
-            cam = get_active_camera()
-            if cam:
-                frame = cam.get_display_frame()
-                if frame is not None:
-                    _, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
-                    yield (b"--frame\r\n"
-                           b"Content-Type: image/jpeg\r\n\r\n" + buffer.tobytes() + b"\r\n")
-            time.sleep(0.06)
+        try:
+            while True:
+                cam = get_active_camera()
+                if cam:
+                    frame = cam.get_display_frame()
+                    if frame is not None and cv2 is not None:
+                        ret, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+                        if ret:
+                            yield (b"--frame\r\n"
+                                   b"Content-Type: image/jpeg\r\n\r\n" + buffer.tobytes() + b"\r\n")
+                time.sleep(0.06)
+        except Exception:
+            pass
 
     return StreamingResponse(_gen(), media_type="multipart/x-mixed-replace; boundary=frame")
 
