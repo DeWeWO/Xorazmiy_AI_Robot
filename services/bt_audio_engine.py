@@ -85,13 +85,14 @@ def clean_text_echo(text: str) -> str:
     """Matn darajasida o'z-ovozini filtrlash (Text-Level Echo Strip).
 
     Agar mikrofon 'Labbay, eshitaman!' yoki 'Xorazmiy' ni ham eshitib olgan bo'lsa,
-    boshidagi bu so'zlarni regex bilan olib tashlab, sof buyruqni qoldiradi.
+    boshidagi bu so'zlarni va tinish belgilarini olib tashlab, sof buyruqni qoldiradi.
     """
     if not text:
         return ""
-    # "Labbay", "eshitaman", "xorazmiy" so'zlarini boshidan tozalash
-    pattern = r"^(labbay\s*,?\s*|eshitaman\s*,?\s*|xorazmiy\s*,?\s*|xarazmiy\s*,?\s*|harazmiy\s*,?\s*)+"
+    # Kirish so'zlari va har qanday tinish belgilari (!, ,, ., :, -, ?)
+    pattern = r"^([,\s!?:.-]*(labbay|eshitaman|xorazmiy|xarazmiy|harazmiy|horazmiy|al-xorazmiy|al\s+xorazmiy)[,\s!?:.-]*)+"
     cleaned = re.sub(pattern, "", text.strip(), flags=re.IGNORECASE)
+    cleaned = re.sub(r"^[,\s!?:.-]+", "", cleaned)
     return cleaned.strip()
 
 

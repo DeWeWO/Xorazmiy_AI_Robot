@@ -142,6 +142,47 @@ def test_wake_word_pipeline():
     print(" -> Kalit so'z fon tahlili va bir nafasda buyruq ajratish (Instant Command) to'g'ri ishladi!")
 
 
+def test_servo_calibration_and_parallel():
+    print("\n[TEST 7] Bo'yin servolari parallel harakati, kalibrovka va qotirish...")
+    bridge = ESP32Bridge.get_instance()
+
+    # 1. Chegaralarni o'qish
+    lims = config.load_servo_limits()
+    assert "neck_pan" in lims and "neck_tilt" in lims
+
+    # 2. Kalibrovkani saqlash
+    orig_pan_min = bridge.pan_min
+    ok = bridge.save_calibration(pan_min=30, pan_max=150, pan_home=90, tilt_min=45, tilt_max=135, tilt_home=90)
+    assert ok is True
+    assert bridge.pan_min == 30
+    assert bridge.pan_max == 150
+
+    # 3. Clamping (Xavfsiz qotirish) tekshiruvi
+    bridge.set_neck_angles(10, 170, clamp=True)
+    assert bridge.current_pan == 30  # 10 < 30 -> 30 ga qotirildi
+    assert bridge.current_tilt == 135  # 170 > 135 -> 135 ga qotirildi
+
+    # 4. Kalibrovka paytidagi clamp=False (Chegarani qidirish) tekshiruvi
+    bridge.set_neck_angles(15, 160, clamp=False)
+    assert bridge.current_pan == 15
+    assert bridge.current_tilt == 160
+
+    # 5. Parallel Sweep sinovi (Tezkor)
+    bridge.parallel_sweep(delay=0.001)
+    assert bridge.current_pan == bridge.pan_home
+    assert bridge.current_tilt == bridge.tilt_home
+
+    # 6. Jestlar tekshiruvi
+    bridge.execute_gesture("nod")
+    assert bridge.current_tilt > bridge.tilt_home
+    bridge.execute_gesture("home")
+    assert bridge.current_pan == bridge.pan_home
+
+    # Asl qiymatga qaytarish
+    bridge.save_calibration(pan_min=orig_pan_min)
+    print(" -> Bo'yin servolari parallel harakati va qotiruvchi kalibrovka 100% to'g'ri ishladi!")
+
+
 if __name__ == "__main__":
     test_config()
     test_bluetooth_audio_rules()
@@ -149,4 +190,5 @@ if __name__ == "__main__":
     test_intent_router_4_directions()
     test_audio_cache_files()
     test_wake_word_pipeline()
+    test_servo_calibration_and_parallel()
     print("\n🎉 ARCHITECTURE.MD TALABLARI BO'YICHA BARCHA TESTLAR 100% MUVAFFAQISHLI O'TDI!")

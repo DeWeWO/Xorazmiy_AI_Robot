@@ -25,14 +25,14 @@
 #define PIN_I2C_SCL     22   // BME280 I2C SCL
 #define PIN_LED_ALERT    2   // Ogohlantirish LED (Builtin)
 
-// --- XAVFSIZ BURCHAK CHEGARALARI ---
-#define PAN_MIN   20
-#define PAN_MAX   160
-#define PAN_HOME  90
+// --- BURCHAK CHEGARALARI (Dinamik kalibratsiya qo'llab-quvvatlanadi) ---
+int panMin = 20;
+int panMax = 160;
+int panHome = 90;
 
-#define TILT_MIN  40
-#define TILT_MAX  140
-#define TILT_HOME 90
+int tiltMin = 40;
+int tiltMax = 140;
+int tiltHome = 90;
 
 // Is gazi ostonasi (ADC 12-bit: 0 - 4095)
 #define GAS_THRESHOLD_ADC 1200
@@ -44,10 +44,10 @@ Adafruit_BME280 bme;
 bool bme_found = false;
 
 // Hozirgi va maqsad burchaklar (Silliqlash uchun)
-float currentPan = PAN_HOME;
-float currentTilt = TILT_HOME;
-float targetPan = PAN_HOME;
-float targetTilt = TILT_HOME;
+float currentPan = 90.0;
+float currentTilt = 90.0;
+float targetPan = 90.0;
+float targetTilt = 90.0;
 
 // Vaqt hisoblagichlari
 unsigned long lastTelemetryTime = 0;
@@ -66,8 +66,8 @@ void setup() {
     servoPan.attach(PIN_SERVO_PAN, 500, 2400);
     servoTilt.attach(PIN_SERVO_TILT, 500, 2400);
 
-    servoPan.write(PAN_HOME);
-    servoTilt.write(TILT_HOME);
+    servoPan.write(panHome);
+    servoTilt.write(tiltHome);
 
     // BME280 datchigini ishga tushirish (0x76 yoki 0x77)
     Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
@@ -77,9 +77,9 @@ void setup() {
 
     // Boshlang'ich salomlashish harakati (Nod)
     delay(200);
-    servoTilt.write(105);
+    servoTilt.write(constrain(tiltHome + 15, tiltMin, tiltMax));
     delay(300);
-    servoTilt.write(PAN_HOME);
+    servoTilt.write(tiltHome);
 }
 
 // S-Curve silliq harakat interpolyatsiyasi
@@ -106,28 +106,43 @@ void handleSerialCommands() {
         DeserializationError err = deserializeJson(doc, line);
         if (err) return;
 
-        // 1. Pan va Tilt burchaklari
+        // 0. Dinamik kalibratsiya buyrug'i (Chegaralarni apparat xotirasida yangilash)
+        if (doc.containsKey("cmd")) {
+            const char* c = doc["cmd"];
+            if (strcmp(c, "limits") == 0) {
+                if (doc.containsKey("pan_min")) panMin = doc["pan_min"];
+                if (doc.containsKey("pan_max")) panMax = doc["pan_max"];
+                if (doc.containsKey("pan_home")) panHome = doc["pan_home"];
+                if (doc.containsKey("tilt_min")) tiltMin = doc["tilt_min"];
+                if (doc.containsKey("tilt_max")) tiltMax = doc["tilt_max"];
+                if (doc.containsKey("tilt_home")) tiltHome = doc["tilt_home"];
+                return;
+            }
+        }
+
+        // 1. Pan va Tilt burchaklari (Parallel harakat)
         if (doc.containsKey("pan")) {
             int p = doc["pan"];
-            targetPan = constrain(p, PAN_MIN, PAN_MAX);
+            targetPan = constrain(p, panMin, panMax);
         }
         if (doc.containsKey("tilt")) {
             int t = doc["tilt"];
-            targetTilt = constrain(t, TILT_MIN, TILT_MAX);
+            targetTilt = constrain(t, tiltMin, tiltMax);
         }
 
         // 2. Tayyor jest buyruqlari
         if (doc.containsKey("action")) {
             const char* act = doc["action"];
             if (strcmp(act, "home") == 0) {
-                targetPan = PAN_HOME;
-                targetTilt = TILT_HOME;
+                targetPan = panHome;
+                targetTilt = tiltHome;
             } else if (strcmp(act, "nod") == 0) {
-                targetTilt = 115;
+                targetTilt = constrain(tiltHome + 25, tiltMin, tiltMax);
             } else if (strcmp(act, "tilt_curious") == 0) {
-                targetPan = 110;
-                targetTilt = 80;
+                targetPan = constrain(panHome + 20, panMin, panMax);
+                targetTilt = constrain(tiltHome - 15, tiltMin, tiltMax);
             } else if (strcmp(act, "shake") == 0) {
+                targetPan = constrain(panHome - 25, panMin, panMax);
                 targetPan = 70;
             }
         }

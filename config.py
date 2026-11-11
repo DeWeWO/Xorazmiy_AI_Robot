@@ -75,6 +75,44 @@ ESP32_EYES_PORT: str = os.getenv("ESP32_EYES_PORT", "/dev/ttyACM0")
 # 7. Ko'krak Ekrani (FastAPI)
 SCREEN_HOST: str = os.getenv("SCREEN_HOST", "0.0.0.0")
 SCREEN_PORT: int = int(os.getenv("SCREEN_PORT", "8080"))
+AUTO_LAUNCH_KIOSK: bool = os.getenv("AUTO_LAUNCH_KIOSK", "true").lower() in ("true", "1", "yes")
+
+# 7.1 Bo'yin Servolari Xavfsiz Burchak Chegaralari (ESP32 Calibration)
+SERVO_CALIBRATION_FILE: Path = BASE_DIR / "config" / "servo_calibration.json"
+
+DEFAULT_SERVO_LIMITS: Dict[str, Dict[str, int]] = {
+    "neck_pan": {"min": 20, "max": 160, "home": 90},
+    "neck_tilt": {"min": 40, "max": 140, "home": 90},
+}
+
+
+def load_servo_limits() -> Dict[str, Dict[str, int]]:
+    """Kalibrovka faylidan burchak chegaralarini o'qish (yoki standart qiymatlar)."""
+    if SERVO_CALIBRATION_FILE.exists():
+        try:
+            with open(SERVO_CALIBRATION_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if "neck_pan" in data and "neck_tilt" in data:
+                    return data
+        except Exception as e:
+            logger.warning(f"Kalibrovka faylini o'qishda xatolik: {e}")
+    return {
+        "neck_pan": dict(DEFAULT_SERVO_LIMITS["neck_pan"]),
+        "neck_tilt": dict(DEFAULT_SERVO_LIMITS["neck_tilt"]),
+    }
+
+
+def save_servo_limits(limits: Dict[str, Dict[str, int]]) -> bool:
+    """Yangi kalibrlangan burchaklarni faylga doimiy saqlash va qotirib qo'yish."""
+    try:
+        SERVO_CALIBRATION_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(SERVO_CALIBRATION_FILE, "w", encoding="utf-8") as f:
+            json.dump(limits, f, indent=2, ensure_ascii=False)
+        logger.info(f"💾 Bo'yin servolari kalibrovkasi saqlandi: {limits}")
+        return True
+    except Exception as e:
+        logger.error(f"Kalibrovkani saqlashda xato: {e}")
+        return False
 
 # 8. Kalit So'zlar va Fonetik Variantlar
 WAKE_WORDS: List[str] = [

@@ -1,0 +1,12 @@
+{
+  "neck_pan": {
+    "min": 20,
+    "max": 150,
+    "home": 90
+  },
+  "neck_tilt": {
+    "min": 45,
+    "max": 135,
+    "home": 90
+  }
+}

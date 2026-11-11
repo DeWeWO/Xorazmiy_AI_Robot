@@ -24,7 +24,8 @@ import time
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, BASE_DIR)
 
-from hardware.servo_controller import ServoController
+import config
+from services.esp32_bridge import ESP32Bridge
 
 CONFIG_PATH = os.path.join(BASE_DIR, "config", "robot_config.json")
 
@@ -124,13 +125,19 @@ def draw_bar(val: float, min_val: float = 0, max_val: float = 180, width: int = 
 
 
 def run_calibration():
-    controller = ServoController(CONFIG_PATH)
+    bridge = ESP32Bridge.get_instance()
     kb = KeyboardController()
 
-    # Boshlang'ich konfiguratsiyadan chegaralar va home qiymatlarini olish
-    limits = controller.limits.copy()
-    pan_lim = limits.get("neck_pan", {"min": 20, "max": 160, "home": 90})
-    tilt_lim = limits.get("neck_tilt", {"min": 40, "max": 140, "home": 90})
+    pan_lim = {
+        "min": bridge.pan_min,
+        "max": bridge.pan_max,
+        "home": bridge.pan_home,
+    }
+    tilt_lim = {
+        "min": bridge.tilt_min,
+        "max": bridge.tilt_max,
+        "home": bridge.tilt_home,
+    }
 
     cur_pan = float(pan_lim.get("home", 90))
     cur_tilt = float(tilt_lim.get("home", 90))
@@ -140,7 +147,7 @@ def run_calibration():
     status_msg = "Kalibrovka boshlandi. Boshni harakatlantirish uchun strelkalarni bosing."
 
     # Servolarni boshlang'ich markazga qo'yish
-    controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+    bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
 
     need_redraw = True
 
@@ -153,7 +160,7 @@ def run_calibration():
                 print("=" * 74)
                 print("🤖  XORAZMIY AI ROBOT - BO'YIN SERVOSI PARALLEL KALIBROVKA DASTURI")
                 print("=" * 74)
-                print(f"📡 Drayver: {controller.driver_type.upper()} | GPIO Pinlar: Pan={controller.gpio_pins.get('neck_pan')}, Tilt={controller.gpio_pins.get('neck_tilt')}")
+                print(f"📡 Drayver: ESP32 SERIAL BRIDGE | Port: {bridge.port} ({bridge.baudrate} baud)")
                 print("-" * 74)
                 print("🕹️  HARAKATLANTIRISH (Klaviaturadagi Ko'rsatkich Tugmalari):")
                 print("  ◀️  [CHAPGA]       : Pan  - Boshni chapga burish  (- qadam)")
@@ -170,8 +177,8 @@ def run_calibration():
                 print(f"  [4] -> Hozirgi Tilt ({cur_tilt:5.1f}°) ni MIN (Eng past) deb belgilash")
                 print(f"  [5] -> Hozirgi Tilt ({cur_tilt:5.1f}°) ni MAX (Eng yuqori) deb belgilash")
                 print(f"  [6] -> Hozirgi Tilt ({cur_tilt:5.1f}°) ni HOME (Markaz)   deb belgilash")
-                print("  [T] -> Belgilangan chegaralarda silliq TEST o'tkazish (Sweep)")
-                print("  [S] -> BARCHASINI 'robot_config.json' GA DOIMIY SAQLASH VA QOTIRISH")
+                print("  [T] -> Belgilangan chegaralarda silliq PARALLEL TEST o'tkazish (Sweep)")
+                print("  [S] -> BARCHASINI 'config/servo_calibration.json' GA DOIMIY SAQLASH VA QOTIRISH")
                 print("  [Q] -> Chiqish")
                 print("=" * 74)
                 print("📊 HOZIRGI HOLAT VA SAQLANGAN CHEGARALAR:")
@@ -206,26 +213,26 @@ def run_calibration():
             # 3. Pan Harakati (Chap / O'ng)
             elif key == "LEFT":
                 cur_pan = max(0.0, round(cur_pan - step, 1))
-                controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+                bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
                 status_msg = f"Pan (Gorizontal): {cur_pan}°"
                 need_redraw = True
 
             elif key == "RIGHT":
                 cur_pan = min(180.0, round(cur_pan + step, 1))
-                controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+                bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
                 status_msg = f"Pan (Gorizontal): {cur_pan}°"
                 need_redraw = True
 
             # 4. Tilt Harakati (Tepa / Past)
             elif key == "UP":
                 cur_tilt = min(180.0, round(cur_tilt + step, 1))
-                controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+                bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
                 status_msg = f"Tilt (Vertikal): {cur_tilt}°"
                 need_redraw = True
 
             elif key == "DOWN":
                 cur_tilt = max(0.0, round(cur_tilt - step, 1))
-                controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+                bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
                 status_msg = f"Tilt (Vertikal): {cur_tilt}°"
                 need_redraw = True
 
@@ -233,7 +240,7 @@ def run_calibration():
             elif key in ("space", "h"):
                 cur_pan = float(pan_lim["home"])
                 cur_tilt = float(tilt_lim["home"])
-                controller.set_angles_direct({"neck_pan": cur_pan, "neck_tilt": cur_tilt}, clamp_limits=False)
+                bridge.set_neck_angles(cur_pan, cur_tilt, clamp=False)
                 status_msg = f"Markaziy (Home) holatga qaytildi: Pan={cur_pan}°, Tilt={cur_tilt}°"
                 need_redraw = True
 
@@ -270,39 +277,18 @@ def run_calibration():
 
             # 7. Test Sweep o'tkazish
             elif key == "t":
-                status_msg = "🔄 Belgilangan chegaralar bo'yicha silliq test bajarilmoqda..."
+                status_msg = "🔄 Belgilangan chegaralar bo'yicha parallel silliq test bajarilmoqda..."
                 need_redraw = True
                 clear_screen()
-                print("\n[TEST REJIMI] Servolar silliq harakatlanmoqda...")
-                # Home
-                controller.move_to_angles_smooth({"neck_pan": pan_lim["home"], "neck_tilt": tilt_lim["home"]}, duration_ms=400)
-                time.sleep(0.3)
-                # Pan Chap
-                controller.move_to_angles_smooth({"neck_pan": pan_lim["min"]}, duration_ms=500)
-                time.sleep(0.2)
-                # Pan O'ng
-                controller.move_to_angles_smooth({"neck_pan": pan_lim["max"]}, duration_ms=700)
-                time.sleep(0.2)
-                # Pan Markaz
-                controller.move_to_angles_smooth({"neck_pan": pan_lim["home"]}, duration_ms=400)
-                time.sleep(0.2)
-                # Tilt Yuqori
-                controller.move_to_angles_smooth({"neck_tilt": tilt_lim["max"]}, duration_ms=500)
-                time.sleep(0.2)
-                # Tilt Past
-                controller.move_to_angles_smooth({"neck_tilt": tilt_lim["min"]}, duration_ms=500)
-                time.sleep(0.2)
-                # Tilt Markaz
-                controller.move_to_angles_smooth({"neck_tilt": tilt_lim["home"]}, duration_ms=400)
-
+                print("\n[TEST REJIMI] Servolar parallel harakatlanmoqda...")
+                bridge.parallel_sweep()
                 cur_pan = float(pan_lim["home"])
                 cur_tilt = float(tilt_lim["home"])
-                status_msg = "✅ Test muvaffaqiyatli yakunlandi! Mexanika va simlar xavfsiz holatda."
+                status_msg = "✅ Parallel test muvaffaqiyatli yakunlandi! Mexanika va simlar xavfsiz holatda."
                 need_redraw = True
 
             # 8. Saqlash va doimiy qotirish
             elif key in ("s", "enter"):
-                # Mantiqiy tekshiruv
                 if pan_lim["min"] >= pan_lim["max"]:
                     status_msg = "⚠️ Xato: Pan MIN qiymati MAX dan kichik bo'lishi kerak!"
                     need_redraw = True
@@ -312,28 +298,24 @@ def run_calibration():
                     need_redraw = True
                     continue
 
-                # Zaxira nusxa yaratish
-                bak_path = CONFIG_PATH + ".bak"
-                try:
-                    shutil.copyfile(CONFIG_PATH, bak_path)
-                except Exception:
-                    pass
-
-                new_limits = {
-                    "neck_pan": pan_lim,
-                    "neck_tilt": tilt_lim,
-                }
-                success = controller.save_limits(new_limits, CONFIG_PATH)
+                success = bridge.save_calibration(
+                    pan_min=pan_lim["min"],
+                    pan_max=pan_lim["max"],
+                    pan_home=pan_lim["home"],
+                    tilt_min=tilt_lim["min"],
+                    tilt_max=tilt_lim["max"],
+                    tilt_home=tilt_lim["home"],
+                )
                 if success:
-                    status_msg = f"🎉 MUVAFFAQIYAT! Barcha koordinatalar '{CONFIG_PATH}' ga doimiy saqlandi va qotirildi!"
+                    status_msg = "🎉 MUVAFFAQIYAT! Barcha koordinatalar doimiy saqlandi va ESP32 ga qotirildi!"
                 else:
                     status_msg = "❌ Faylga yozishda xatolik yuz berdi!"
                 need_redraw = True
 
     finally:
         # Dastur tugaganda xavfsiz neytralga qo'yish
-        controller.home(duration_ms=400)
-        controller.close()
+        bridge.set_neck_angles(pan_lim["home"], tilt_lim["home"])
+        bridge.close()
 
 
 if __name__ == "__main__":

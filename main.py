@@ -13,9 +13,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import shutil
+import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import uvicorn
 
 import config
@@ -88,6 +92,9 @@ class RobotOrchestrator:
         except Exception:
             self.eyes = None
 
+        # Ko'krak ekrani (HDMI Fullscreen Kiosk) jarayoni
+        self._kiosk_proc: Optional[subprocess.Popen] = None
+
     def start(self, loop: asyncio.AbstractEventLoop):
         self.loop = loop
         self._is_running = True
@@ -100,7 +107,15 @@ class RobotOrchestrator:
         dialog_t = threading.Thread(target=self._main_dialog_loop, daemon=True)
         dialog_t.start()
 
+        # Ko'krak ekrani (Chromium Fullscreen Kiosk) oqimi
+        kiosk_t = threading.Thread(target=self._launch_kiosk_worker, daemon=True)
+        kiosk_t.start()
+
         logger.info("✅ Xorazmiy AI Robot barcha drayverlari va servislari tayyor!")
+
+    def _launch_kiosk_worker(self):
+        """HDMI monitorida ko'krak ekranini avtomatik to'liq ekranda ochish."""
+        self._kiosk_proc = launch_kiosk_browser()
 
     def broadcast_ui(self, state: str, screen_mode: str, payload: dict):
         """Ko'krak ekraniga WebSocket orqali jonli ma'lumot uzatish."""
@@ -296,7 +311,227 @@ class RobotOrchestrator:
             except Exception:
                 pass
 
+        if self._kiosk_proc:
+            try:
+                self._kiosk_proc.terminate()
+            except Exception:
+                pass
+            self._kiosk_proc = None
+
         logger.info("🛑 Barcha resurslar xavfsiz tozalandi.")
+
+
+def launch_kiosk_browser() -> Optional[subprocess.Popen]:
+    """Ko'krak ekrani interfeysini HDMI monitorida avtomatik Fullscreen Kiosk rejimida ochish."""
+    if not getattr(config, "AUTO_LAUNCH_KIOSK", True):
+        return None
+
+    if os.name == "nt":
+        return None
+
+    url = f"http://127.0.0.1:{config.SCREEN_PORT}/health"
+    # Server to'liq yuklanguncha kutish (maksimal 20 soniya)
+    for _ in range(40):
+        try:
+            req = urllib.request.Request(url)
+            with urllib.request.urlopen(req, timeout=0.5) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.5)
+
+    env = os.environ.copy()
+    if "DISPLAY" not in env and "WAYLAND_DISPLAY" not in env:
+        env["DISPLAY"] = ":0"
+    if "XDG_RUNTIME_DIR" not in env:
+        uid = os.getuid() if hasattr(os, "getuid") else 1000
+        env["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
+
+    browser = shutil.which("chromium-browser") or shutil.which("chromium")
+    if not browser:
+        logger.info("ℹ️ [KIOSK] Chromium brauzeri topilmadi (sudo apt install chromium-browser).")
+        return None
+
+    try:
+        pg = subprocess.check_output(["pgrep", "-f", f":{config.SCREEN_PORT}"], text=True)
+        if pg.strip():
+            logger.info("🖥️ [KIOSK] Ko'krak ekrani brauzeri allaqachon ishlab turibdi.")
+            return None
+    except Exception:
+        pass
+
+    extra_flags = []
+    if env.get("WAYLAND_DISPLAY"):
+        extra_flags.extend(["--enable-features=UseOzonePlatform", "--ozone-platform=wayland"])
+
+    cmd = [
+        browser,
+        "--kiosk",
+        "--noerrdialogs",
+        "--disable-infobars",
+        "--no-first-run",
+        "--check-for-update-interval=31536000",
+        "--disable-session-crashed-bubble",
+        "--disable-features=Translate",
+        "--overscroll-history-navigation=0",
+        "--window-position=0,0",
+        *extra_flags,
+        f"http://127.0.0.1:{config.SCREEN_PORT}",
+    ]
+
+    try:
+        proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        logger.info(f"🖥️ [KIOSK] Ko'krak ekrani (Chromium Fullscreen) muvaffaqiyatli ochildi (PID: {proc.pid})!")
+        return proc
+    except Exception as e:
+        logger.warning(f"Kiosk brauzerni ochishda ogohlantirish: {e}")
+        return None
+
+
+def run_servo_calibration_cli(esp32: ESP32Bridge):
+    """Terminal orqali bo'yin servolarini parallel boshqarish, MIN/MAX/HOME burchaklarini
+    topish va ularni bir umrga 'config/servo_calibration.json' ga qotirish.
+    """
+    cur_pan = esp32.current_pan
+    cur_tilt = esp32.current_tilt
+    pan_min = esp32.pan_min
+    pan_max = esp32.pan_max
+    pan_home = esp32.pan_home
+    tilt_min = esp32.tilt_min
+    tilt_max = esp32.tilt_max
+    tilt_home = esp32.tilt_home
+
+    print("\n" + "=" * 68)
+    print("🤖 XORAZMIY AI - BO'YIN SERVOSI PARALLEL KALIBROVKA VA QOTIRISH")
+    print("=" * 68)
+    print("📊 AMALDAGI CHEGARALAR:")
+    print(f"  PAN  (Gorizontal) : Min={pan_min}°, Home={pan_home}°, Max={pan_max}° (Hozir: {cur_pan}°)")
+    print(f"  TILT (Vertikal)   : Min={tilt_min}°, Home={tilt_home}°, Max={tilt_max}° (Hozir: {cur_tilt}°)")
+    print("-" * 68)
+    print("🕹️  HARAKAT BUYRUQLARI:")
+    print("  'pan <gradus>'       -> masalan: 'pan 90', 'pan +5', 'pan -5'")
+    print("  'tilt <gradus>'      -> masalan: 'tilt 90', 'tilt +5', 'tilt -5'")
+    print("  'move <pan> <tilt>'  -> Ikkala servoni PARALLEL burish (masalan: 'move 90 100')")
+    print("  'sweep'              -> Min va Max oraliqda silliq parallel sinov")
+    print("  'home'               -> Markazga qaytish")
+    print("-" * 68)
+    print("📌 CHEGARALARNI SOZLASH:")
+    print("  'set pan_min'        -> Hozirgi burchakni Pan MIN (eng chap) deb belgilash")
+    print("  'set pan_max'        -> Hozirgi burchakni Pan MAX (eng o'ng) deb belgilash")
+    print("  'set pan_home'       -> Hozirgi burchakni Pan HOME (markaz) deb belgilash")
+    print("  'set tilt_min'       -> Hozirgi burchakni Tilt MIN (eng past) deb belgilash")
+    print("  'set tilt_max'       -> Hozirgi burchakni Tilt MAX (eng tepa) deb belgilash")
+    print("  'set tilt_home'      -> Hozirgi burchakni Tilt HOME (markaz) deb belgilash")
+    print("-" * 68)
+    print("💾 SAQLASH VA CHIQISH:")
+    print("  'save' (yoki 'qotir') -> Chegaralarni faylga saqlash va ESP32 ga qotirish")
+    print("  'exit' (yoki 'q')     -> Kalibrovkadan chiqish")
+    print("=" * 68)
+
+    while True:
+        try:
+            line = input(f"\n[CALIB: Pan={cur_pan}° Tilt={cur_tilt}°] > ").strip().lower()
+            if not line:
+                continue
+            if line in ("exit", "q", "chiqish"):
+                esp32.set_neck_angles(pan_home, tilt_home)
+                print("⬅️ Kalibrovkadan chiqildi. Servolar markazga qaytarildi.\n")
+                break
+
+            elif line == "home":
+                cur_pan = pan_home
+                cur_tilt = tilt_home
+                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
+                print(f"🏠 Markazga (Home) qaytildi: Pan={cur_pan}°, Tilt={cur_tilt}°")
+
+            elif line == "sweep":
+                print("🔄 Min va Max oraliqda parallel silliq sinov o'tkazilmoqda...")
+                esp32.parallel_sweep()
+                cur_pan = esp32.pan_home
+                cur_tilt = esp32.tilt_home
+                print("✅ Parallel sinov yakunlandi.")
+
+            elif line.startswith("pan"):
+                arg = line[3:].strip()
+                if arg.startswith("+"):
+                    cur_pan = min(180, cur_pan + int(arg[1:] or 1))
+                elif arg.startswith("-"):
+                    cur_pan = max(0, cur_pan - int(arg[1:] or 1))
+                elif arg.isdigit():
+                    cur_pan = max(0, min(180, int(arg)))
+                else:
+                    print("⚠️ Noto'g'ri qiymat. Masalan: 'pan 90' yoki 'pan +5'")
+                    continue
+                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
+                print(f"👉 Pan = {cur_pan}°")
+
+            elif line.startswith("tilt"):
+                arg = line[4:].strip()
+                if arg.startswith("+"):
+                    cur_tilt = min(180, cur_tilt + int(arg[1:] or 1))
+                elif arg.startswith("-"):
+                    cur_tilt = max(0, cur_tilt - int(arg[1:] or 1))
+                elif arg.isdigit():
+                    cur_tilt = max(0, min(180, int(arg)))
+                else:
+                    print("⚠️ Noto'g'ri qiymat. Masalan: 'tilt 90' yoki 'tilt +5'")
+                    continue
+                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
+                print(f"👆 Tilt = {cur_tilt}°")
+
+            elif line.startswith("move "):
+                parts = line[5:].split()
+                if len(parts) >= 2:
+                    try:
+                        p_val = int(parts[0])
+                        t_val = int(parts[1])
+                        cur_pan = max(0, min(180, p_val))
+                        cur_tilt = max(0, min(180, t_val))
+                        esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
+                        print(f"🚀 Parallel burildi: Pan={cur_pan}°, Tilt={cur_tilt}°")
+                    except ValueError:
+                        print("⚠️ Raqam kiritilishi kerak. Masalan: 'move 90 100'")
+                else:
+                    print("⚠️ Noto'g'ri format. Masalan: 'move 90 100'")
+
+            elif line == "set pan_min":
+                pan_min = cur_pan
+                print(f"📌 Pan MIN = {pan_min}° qilib belgilandi.")
+            elif line == "set pan_max":
+                pan_max = cur_pan
+                print(f"📌 Pan MAX = {pan_max}° qilib belgilandi.")
+            elif line == "set pan_home":
+                pan_home = cur_pan
+                print(f"📌 Pan HOME = {pan_home}° qilib belgilandi.")
+            elif line == "set tilt_min":
+                tilt_min = cur_tilt
+                print(f"📌 Tilt MIN = {tilt_min}° qilib belgilandi.")
+            elif line == "set tilt_max":
+                tilt_max = cur_tilt
+                print(f"📌 Tilt MAX = {tilt_max}° qilib belgilandi.")
+            elif line == "set tilt_home":
+                tilt_home = cur_tilt
+                print(f"📌 Tilt HOME = {tilt_home}° qilib belgilandi.")
+
+            elif line in ("save", "qotir", "saqlash"):
+                if pan_min >= pan_max:
+                    print("❌ Xato: pan_min pan_max dan kichik bo'lishi kerak!")
+                    continue
+                if tilt_min >= tilt_max:
+                    print("❌ Xato: tilt_min tilt_max dan kichik bo'lishi kerak!")
+                    continue
+                ok = esp32.save_calibration(
+                    pan_min=pan_min, pan_max=pan_max, pan_home=pan_home,
+                    tilt_min=tilt_min, tilt_max=tilt_max, tilt_home=tilt_home
+                )
+                if ok:
+                    print("🎉 [MUVAFFAQIYAT] Barcha chegaralar 'config/servo_calibration.json' ga saqlandi va ESP32 apparatiga qotirildi!")
+                else:
+                    print("❌ Saqlashda xatolik yuz berdi.")
+            else:
+                print("❓ Noma'lum buyruq. 'save', 'sweep', 'pan <gradus>', 'set pan_min', 'exit' kabi buyruqlarni kiriting.")
+        except Exception as e:
+            print(f"Xatolik: {e}")
 
 
 def run_interactive_cli(robot: RobotOrchestrator):
@@ -306,13 +541,14 @@ def run_interactive_cli(robot: RobotOrchestrator):
 
     time.sleep(2)
     print("\n" + "=" * 60)
-    print("🤖 XORAZMIY AI ROBOT - BLUETOOTH & SENSOR TERMINALI")
+    print("🤖 XORAZMIY AI ROBOT - ASOSIY BOSHQARUV TERMINALI")
     print("=" * 60)
     print("Buyruqlar:")
     print("  'wake'           -> Robotni uyg'otish (Xorazmiy!)")
     print("  'savol <matn>'   -> Savol berish (masalan: 'savol oldingda nima bor?')")
-    print("  'gesture <nomi>' -> Bosh harakati (nod, tilt_curious, shake, home)")
+    print("  'gesture <nomi>' -> Bosh harakati (nod, tilt_curious, shake, home, sweep)")
     print("  'sensors'        -> Datchiklar holatini ko'rish")
+    print("  'calibrate'      -> Bo'yin servolarini parallel kalibrovka qilish va qotirish")
     print("  'exit' yoki Ctrl+C -> Dasturni darhol to'xtatish")
     print("=" * 60 + "\n")
 
@@ -330,6 +566,8 @@ def run_interactive_cli(robot: RobotOrchestrator):
             elif line.lower() in ["sensors", "sensor", "datchik"]:
                 data = robot.esp32.get_sensor_data()
                 print(f"Datchiklar: Harorat={data.get('temp')}°C, Namlik={data.get('hum')}%, Gaz={data.get('gas_ppm')} PPM (Detected: {data.get('gas_detected')})")
+            elif line.lower() in ["calibrate", "calib", "sozlash", "servo"]:
+                run_servo_calibration_cli(robot.esp32)
             elif line.lower().startswith("savol "):
                 q = line[6:].strip()
                 robot.ask_question(q)
