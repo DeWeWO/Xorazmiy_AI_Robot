@@ -40,6 +40,48 @@ logging.basicConfig(
 )
 logger = logging.getLogger("MAIN")
 
+_is_shutting_down = False
+_orchestrator: Optional[RobotOrchestrator] = None
+
+
+def emergency_shutdown(sig=None, frame=None):
+    """Ctrl+C / SIGINT yoki exit buyrug'i berilganda tizimni DARHOL va qat'iy to'xtatish."""
+    global _is_shutting_down
+    if _is_shutting_down:
+        os._exit(0)
+    _is_shutting_down = True
+
+    sys.stderr.write("\n🛑 [STOP] Ctrl+C / SIGINT qabul qilindi. Dastur darhol to'xtatilmoqda...\n")
+    sys.stderr.flush()
+
+    # 1. Kiosk brauzerni tez o'chirish
+    try:
+        if os.name != "nt":
+            subprocess.run(
+                ["pkill", "-9", "-f", f":{config.SCREEN_PORT}"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+    except Exception:
+        pass
+
+    # 2. Asosiy drayver va apparat resurslarini tozalash (0.4s limit)
+    try:
+        if _orchestrator:
+            _orchestrator.stop()
+    except Exception:
+        pass
+    finally:
+        os._exit(0)
+
+
+import signal
+try:
+    signal.signal(signal.SIGINT, emergency_shutdown)
+    signal.signal(signal.SIGTERM, emergency_shutdown)
+except Exception:
+    pass
+
 
 class RobotOrchestrator:
     """Xorazmiy AI Robotining barcha servislarini boshqaruvchi markaziy
@@ -357,7 +399,11 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
     except Exception:
         pass
 
-    extra_flags = []
+    extra_flags = [
+        "--disable-cache",
+        "--disk-cache-size=1",
+        "--media-cache-size=1",
+    ]
     if env.get("WAYLAND_DISPLAY"):
         extra_flags.extend(["--enable-features=UseOzonePlatform", "--ozone-platform=wayland"])
 
@@ -390,7 +436,7 @@ def run_interactive_cli(robot: RobotOrchestrator):
     if not sys.stdin or not sys.stdin.isatty():
         return
 
-    time.sleep(2)
+    time.sleep(1.5)
     print("\n" + "=" * 60)
     print("🤖 XORAZMIY AI ROBOT - ASOSIY BOSHQARUV TERMINALI")
     print("=" * 60)
@@ -401,15 +447,13 @@ def run_interactive_cli(robot: RobotOrchestrator):
     print("  'exit' yoki Ctrl+C -> Dasturni darhol to'xtatish")
     print("=" * 60 + "\n")
 
-    while robot._is_running:
+    while robot._is_running and not _is_shutting_down:
         try:
-            line = input("\n[XORAZMIY_CLI] > ").strip()
+            line = input("[XORAZMIY_CLI] > ").strip()
             if not line:
                 continue
-            if line.lower() == "exit":
-                print("\n🛑 Dastur to'xtatilmoqda...")
-                robot.stop()
-                os._exit(0)
+            if line.lower() in ["exit", "quit", "q", "stop"]:
+                emergency_shutdown()
             elif line.lower() in ["wake", "xorazmiy", "xarazmiy", "harazmiy", "horazmiy"]:
                 robot.trigger_wake()
             elif line.lower() in ["sensors", "sensor", "datchik"]:
@@ -422,39 +466,28 @@ def run_interactive_cli(robot: RobotOrchestrator):
                 # To'g'ridan-to'g'ri berilgan savol deb qabul qilish
                 print(f"Savol qabul qilindi: «{line}»")
                 robot.ask_question(line)
-        except (EOFError, KeyboardInterrupt):
-            print("\n🛑 Dastur to'xtatilmoqda (Ctrl+C)...")
-            robot.stop()
-            os._exit(0)
+        except (KeyboardInterrupt, EOFError):
+            emergency_shutdown()
         except Exception as e:
+            if _is_shutting_down:
+                break
             logger.error(f"CLI xatosi: {e}")
 
 
 async def main():
+    global _orchestrator
     logger.info("Xorazmiy AI Robot ishga tushirilmoqda (ARCHITECTURE.md Standard)...")
     robot = RobotOrchestrator()
+    _orchestrator = robot
     set_robot_orchestrator(robot)
 
-    # Ctrl+C va SIGINT/SIGTERM signallarini darhol ushlash
-    import signal
-
-    def _fast_shutdown(sig, frame):
-        print("\n🛑 Dastur to'xtatilmoqda (Ctrl+C)...")
-        robot.stop()
-        os._exit(0)
-
-    try:
-        signal.signal(signal.SIGINT, _fast_shutdown)
-        signal.signal(signal.SIGTERM, _fast_shutdown)
-    except Exception:
-        pass
-
-    # Web UI serverini sozlash
+    # Web UI serverini sozlash (install_signal_handlers=False orqali Uvicorn signalni yutib yubormaydi)
     server_config = uvicorn.Config(
         app=app,
         host=config.SCREEN_HOST,
         port=config.SCREEN_PORT,
         log_level="warning",
+        install_signal_handlers=False,
     )
     server = uvicorn.Server(server_config)
 
@@ -470,16 +503,15 @@ async def main():
     try:
         await server.serve()
     except (KeyboardInterrupt, asyncio.CancelledError):
-        pass
+        emergency_shutdown()
     finally:
-        robot.stop()
-        os._exit(0)
+        emergency_shutdown()
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):
-        pass
+        emergency_shutdown()
     finally:
         os._exit(0)

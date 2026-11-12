@@ -37,17 +37,50 @@ const detectedTagsListEl = document.getElementById('detected-tags-list');
 const hudLaserEl = document.getElementById('hud-laser');
 
 // 3. Orqa Fon Slayd-shou (Slideshow Background Engine)
-// Har 60 soniyada xorazmiy_ai_blue va xorazmiy_ai_white rasmlari sekin almashadi
-const bgSlides = document.querySelectorAll('.bg-slide');
+let bgSlideElements = [];
 let currentBgIndex = 0;
 const BG_SLIDE_INTERVAL = 60000; // 60 soniya (1 daqiqa)
 
-function cycleBackground() {
-  if (bgSlides.length < 2) return;
-  bgSlides[currentBgIndex].classList.remove('active');
-  currentBgIndex = (currentBgIndex + 1) % bgSlides.length;
-  bgSlides[currentBgIndex].classList.add('active');
+function refreshBgSlides() {
+  bgSlideElements = Array.from(document.querySelectorAll('.bg-slide'));
 }
+
+function cycleBackground() {
+  refreshBgSlides();
+  if (bgSlideElements.length < 2) return;
+  bgSlideElements[currentBgIndex].classList.remove('active');
+  currentBgIndex = (currentBgIndex + 1) % bgSlideElements.length;
+  bgSlideElements[currentBgIndex].classList.add('active');
+}
+
+function initBackgroundSlideshow() {
+  refreshBgSlides();
+  // Backenddan barcha mavjud fon rasmlari ro'yxatini yuklash
+  fetch('/api/backgrounds')
+    .then((res) => res.json())
+    .then((data) => {
+      if (data && data.images && data.images.length > 0) {
+        const container = document.getElementById('slideshow-background');
+        if (container) {
+          container.innerHTML = '';
+          data.images.forEach((imgUrl, idx) => {
+            const img = document.createElement('img');
+            img.className = `bg-slide ${idx === 0 ? 'active' : ''}`;
+            img.src = `${imgUrl}?t=${Date.now()}`;
+            img.alt = `Xorazmiy AI Background ${idx + 1}`;
+            container.appendChild(img);
+          });
+          refreshBgSlides();
+          console.log(`[SLIDESHOW] ${bgSlideElements.length} ta fon rasmi yuklandi:`, data.images);
+        }
+      }
+    })
+    .catch((err) => {
+      console.warn('[SLIDESHOW] Fon rasmlarini olishda xatolik:', err);
+    });
+}
+
+initBackgroundSlideshow();
 setInterval(cycleBackground, BG_SLIDE_INTERVAL);
 
 // 4. Soatni yangilash

@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 import os
+import shutil
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -39,6 +40,28 @@ app = FastAPI(title="XORAZMIY AI ROBOT - Chest Display Server")
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 if os.path.exists(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+
+def sync_background_images():
+    """Loyiha root papkasi va ui/static/backgrounds dagi fon rasmlarini avtomatik sinxronlash."""
+    bg_dir = os.path.join(static_dir, "backgrounds")
+    os.makedirs(bg_dir, exist_ok=True)
+    base_dir = str(config.BASE_DIR)
+
+    if os.path.exists(base_dir):
+        for fname in os.listdir(base_dir):
+            lower = fname.lower()
+            if (lower.startswith("xorazmiy_ai_") or lower.startswith("bg_")) and lower.endswith((".png", ".jpg", ".jpeg")):
+                src = os.path.join(base_dir, fname)
+                dst = os.path.join(bg_dir, fname)
+                try:
+                    if not os.path.exists(dst) or os.path.getsize(src) != os.path.getsize(dst):
+                        shutil.copy2(src, dst)
+                        logger.info(f"🖼️ [BG SYNC] '{fname}' muvaffaqiyatli sinxronlandi.")
+                except Exception as e:
+                    logger.warning(f"Fon rasmini sinxronlashda xatolik ({fname}): {e}")
+
+sync_background_images()
 
 
 class ConnectionManager:
@@ -94,8 +117,44 @@ class AskRequest(BaseModel):
 async def root():
     index_file = os.path.join(static_dir, "index.html")
     if os.path.exists(index_file):
-        return FileResponse(index_file)
+        return FileResponse(
+            index_file,
+            headers={
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache",
+                "Expires": "0",
+            },
+        )
     return JSONResponse({"status": "running", "robot": "XORAZMIY AI"})
+
+
+@app.get("/api/backgrounds")
+async def get_backgrounds():
+    """Frontend slideshow uchun barcha mavjud fon rasmlari ro'yxatini qaytarish."""
+    sync_background_images()
+    bg_dir = os.path.join(static_dir, "backgrounds")
+    images = []
+    if os.path.exists(bg_dir):
+        for fname in sorted(os.listdir(bg_dir)):
+            if fname.lower().endswith((".png", ".jpg", ".jpeg")):
+                images.append(f"/static/backgrounds/{fname}")
+    if not images:
+        images = ["/static/backgrounds/bg_blue.png", "/static/backgrounds/bg_white.png"]
+    return JSONResponse({"status": "ok", "images": images})
+
+
+@app.get("/api/background/{filename}")
+async def get_single_background(filename: str):
+    """Fon rasmini to'g'ridan-to'g'ri uzatish (kuchsiz kesh bilan)."""
+    # 1. ui/static/backgrounds ichidan qidirish
+    bg_path = os.path.join(static_dir, "backgrounds", filename)
+    if os.path.exists(bg_path):
+        return FileResponse(bg_path, headers={"Cache-Control": "no-cache"})
+    # 2. Root papkadan qidirish
+    root_path = os.path.join(str(config.BASE_DIR), filename)
+    if os.path.exists(root_path):
+        return FileResponse(root_path, headers={"Cache-Control": "no-cache"})
+    return JSONResponse({"status": "error", "message": "Image not found"}, status_code=404)
 
 
 @app.get("/health")
