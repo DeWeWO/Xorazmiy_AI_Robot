@@ -203,6 +203,8 @@ class RobotOrchestrator:
                 continue
 
             self._wake_event.clear()
+            if not self._is_running:
+                break
             with self._cycle_lock:
                 self._run_single_interaction()
 
@@ -235,9 +237,8 @@ class RobotOrchestrator:
                     payload={"text": config.WAKE_REPLY_TEXT},
                 )
 
-                # Parallel: Ovozli salom ("Labbay, eshitaman!" 0.01s keshdan)
-                # Shu soniyaning o'zidayoq mikrofon buyruqni yozishni boshlaydi (0ms kechikish!)
-                threading.Thread(target=self.tts.speak_wakeup, args=(False,), daemon=True).start()
+                # Foydalanuvchi talabiga muvofiq: Uyg'onganda ortiqcha signal yoki shovqin chiqarilmaydi!
+                # Mikrofon darhol suhbatdoshni toza tinglashga o'tadi (0ms kechikish, signal shovqinisiz)
 
                 # 2. Buyruqni doimiy ochiq mikrofondan olish (Rolling Ring Buffer + Dynamic VAD)
                 self.current_state = "LISTEN"

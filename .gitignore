@@ -25,6 +25,7 @@ ENV/
 !assets/audio_cache/*.wav
 temp/
 tmp/
+xorazmiy_ai_*.png
 
 # IDE va muharrir sozlamalari
 .idea/

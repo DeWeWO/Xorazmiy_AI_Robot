@@ -50,13 +50,24 @@ class TTSService:
         # Standart tayyor audio keshlarini tekshirish / yaratish
         self._ensure_prewarmed_cache()
 
+    def _is_dummy_placeholder(self, file_path) -> bool:
+        """Eski sinov (sine-wave signal) fayli ekanligini tekshirish."""
+        try:
+            p = str(file_path)
+            if not os.path.exists(p):
+                return False
+            with wave.open(p, "rb") as wf:
+                if wf.getnframes() == 24000 and wf.getframerate() == 16000:
+                    return True
+        except Exception:
+            pass
+        return False
+
     def _ensure_prewarmed_cache(self):
         """Barcha asosiy ssenariy audiolari mavjudligini tekshirish,
-
         bo'lmasa fon rejimida generatsiya qilish.
         """
         essential_files = {
-            "wakeup.wav": config.WAKE_REPLY_TEXT,
             "checking_cam.wav": "Hozir ko'raman...",
             "gas_alert.wav": "Diqqat! Havoda zararli gaz yoki is gazi aniqlandi! Ehtiyot bo'ling!",
         }
@@ -66,10 +77,11 @@ class TTSService:
         def _worker():
             for fname, text in essential_files.items():
                 fpath = config.AUDIO_CACHE_DIR / fname
-                if not fpath.exists():
-                    logger.info(f"⏳ [TTS KESH] '{fname}' oldindan tayyorlanmoqda...")
+                # Agar fayl yo'q bo'lsa yoki eski dummy sine-wave bo'lsa, haqiqiy ovoz bilan yangilaymiz
+                if not fpath.exists() or self._is_dummy_placeholder(fpath):
+                    logger.info(f"⏳ [TTS KESH] '{fname}' haqiqiy ovoz bilan tayyorlanmoqda...")
                     wav_data = self._synthesize_wav_sync(text)
-                    if wav_data:
+                    if wav_data and wav_data[:4] == b"RIFF":
                         # 450ms Bluetooth uyg'onish sukuti bilan saqlash
                         padded_wav = add_bluetooth_padding(wav_data, config.BLUETOOTH_PRE_PADDING_MS)
                         try:
@@ -155,6 +167,12 @@ class TTSService:
 
     def play_cached(self, filename: str, wait_complete: bool = True) -> bool:
         """Keshdagi audio faylni darhol (0.01s da) ijro etish."""
+        fpath = config.AUDIO_CACHE_DIR / filename
+        if not fpath.exists():
+            return False
+        # Agar fayl eski dummy sine-wave bo'lsa, uni o'ynatmasdan False qaytaramiz (TTS jonli sintez qiladi)
+        if self._is_dummy_placeholder(fpath):
+            return False
         return self.bt_engine.play_cached_file(filename, wait_complete=wait_complete)
 
     def speak(self, text: str, wait_complete: bool = True):
@@ -176,9 +194,8 @@ class TTSService:
             self.bt_engine.play_wav_bytes(wav_bytes, wait_complete=wait_complete)
 
     def speak_wakeup(self, wait_complete: bool = True):
-        """'Labbay, eshitaman!' ni 0.01s keshdan yangratish."""
-        if not self.play_cached("wakeup.wav", wait_complete=wait_complete):
-            self.speak(config.WAKE_REPLY_TEXT, wait_complete=wait_complete)
+        """Foydalanuvchi talabi: Uyg'onganda ortiqcha signal yoki ovoz chiqarilmaydi (No-op)."""
+        pass
 
     def speak_checking_cam(self, wait_complete: bool = False):
         """'Hozir ko'raman...' ni 0.01s keshdan yangratish."""

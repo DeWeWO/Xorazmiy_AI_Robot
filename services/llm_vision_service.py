@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import config
 
@@ -49,58 +50,70 @@ class LLMVisionService:
             self.groq_client = None
 
     def ask_general_chat(self, user_query: str) -> str:
-        """Umumiy savollarga Groq Llama-3.3-70B orqali 1-2 gapda aniq javob
-
-        olish.
-        """
+        """Umumiy savollarga Groq orqali 1-2 gapda aniq javob olish."""
         if not self.groq_client:
             return "Men Muhammad al-Xorazmiy maktabida zamonaviy fanlar va robototexnikani o'rganmoqdaman."
 
-        try:
-            t0 = time.time()
-            completion = self.groq_client.chat.completions.create(
-                messages=[
-                    {"role": "system", "content": self.system_prompt},
-                    {"role": "user", "content": user_query},
-                ],
-                model=self.text_model,
-                temperature=0.3,
-                max_tokens=90,
-            )
-            raw = completion.choices[0].message.content.strip()
-            # Markdown belgilarini tozalash
-            clean = raw.replace("*", "").replace("#", "").replace("`", "").strip()
-            elapsed_ms = round((time.time() - t0) * 1000, 1)
-            logger.info(f"🤖 [LLM CHAT {elapsed_ms}ms]: «{clean}»")
-            return clean
-        except Exception as e:
-            logger.error(f"Groq LLM xatoligi: {e}")
-            return "Qiziqarli savol! Men al-Xorazmiy maktabi roboti sifatida bu haqda mamnuniyat bilan aytib beraman."
+        # Model nomzodlari ketma-ketligi (birinchi ishlaydigan model darhol javob beradi)
+        candidates = []
+        for m in [self.text_model, "qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+            if m and m not in candidates:
+                candidates.append(m)
+
+        for model_name in candidates:
+            try:
+                t0 = time.time()
+                completion = self.groq_client.chat.completions.create(
+                    messages=[
+                        {"role": "system", "content": self.system_prompt},
+                        {"role": "user", "content": user_query},
+                    ],
+                    model=model_name,
+                    temperature=0.3,
+                    max_tokens=100,
+                )
+                raw = completion.choices[0].message.content or ""
+                clean = raw.replace("*", "").replace("#", "").replace("`", "").strip()
+                if clean:
+                    elapsed_ms = round((time.time() - t0) * 1000, 1)
+                    logger.info(f"🤖 [LLM CHAT {elapsed_ms}ms ({model_name})]: «{clean}»")
+                    return clean
+            except Exception as e:
+                logger.warning(f"Groq LLM ({model_name}) xatosi: {e}. Keyingi model tekshiriladi.")
+                continue
+
+        logger.error("Barcha Groq LLM modellari javob bera olmadi.")
+        return "Qiziqarli savol! Men al-Xorazmiy maktabi roboti sifatida bu haqda mamnuniyat bilan aytib beraman."
 
     def analyze_image(self, base64_data_url: str, user_prompt: str = "Oldingda nima ko'ryapsan?") -> Dict[str, Any]:
         """Kamera kadrini Groq Vision orqali tahlil qilish.
-
         Qaytaradi: {"description": "...", "detected_objects": [...]}
         """
         default_res = {
-            "description": "Oldimda samimiy suhbatdosh inson va kitoblarni ko'ryapman.",
-            "detected_objects": ["inson", "kitob"],
+            "description": "Oldimda suhbatdosh inson va atrofdagi buyumlar ko'rinmoqda.",
+            "detected_objects": ["inson", "xona"],
         }
 
         if not self.groq_client or not base64_data_url:
             return default_res
 
         prompt_text = (
-            "Rasmda nima ko'rayotganingni faqat o'zbek tilida, aniq va qisqa (1-2 gapda) aytib ber. "
-            "Belgilar ishlatma. Asosiy 2-3 ta obyekt yoki shaxs nomini alohida ro'yxatda JSON formatda qaytar:\n"
+            "Sen Muhammad al-Xorazmiy maktabining Xorazmiy AI robotisan. "
+            "Kamerang orqali ko'rayotgan ushbu fotosuratda aynan nimalar borligini faqat o'zbek tilida, "
+            "samimiy, aniq va qisqa (1-2 gapda, maksimal 25 so'z) aytib ber. "
+            "Hech qanday markdown belgilari ishlatma. Asosiy 2-3 ta ko'ringan buyum yoki shaxs nomini JSON da qaytar:\n"
             "{\n"
-            '  "description": "Oldimda kitoblar va suhbatdoshim ko\'rinmoqda.",\n'
-            '  "detected_objects": ["inson", "kitob"]\n'
+            '  "description": "Oldimda ... ko\'rinmoqda.",\n'
+            '  "detected_objects": ["obyekt1", "obyekt2"]\n'
             "}"
         )
 
-        models_to_try = [self.vision_model, self.vision_fallback]
-        for v_model in models_to_try:
+        candidates = []
+        for m in [self.vision_model, "qwen/qwen3.8-27b", self.vision_fallback]:
+            if m and m not in candidates:
+                candidates.append(m)
+
+        for v_model in candidates:
             try:
                 t0 = time.time()
                 response = self.groq_client.chat.completions.create(
@@ -122,18 +135,45 @@ class LLMVisionService:
                     temperature=0.2,
                 )
                 elapsed_ms = round((time.time() - t0) * 1000, 1)
-                res_content = response.choices[0].message.content
-                parsed = json.loads(res_content)
+                res_content = response.choices[0].message.content or ""
 
-                desc = parsed.get("description", default_res["description"])
-                desc = desc.replace("*", "").replace("#", "").strip()
-                objs = parsed.get("detected_objects", default_res["detected_objects"])
+                desc = None
+                objs = []
 
-                logger.info(f"👁️ [GROQ VISION {elapsed_ms}ms ({v_model})]: {objs} -> «{desc}»")
-                return {"description": desc, "detected_objects": objs}
+                # 1. JSON parse
+                try:
+                    parsed = json.loads(res_content)
+                    desc = parsed.get("description") or parsed.get("text") or parsed.get("tavsif")
+                    objs = parsed.get("detected_objects", [])
+                except Exception:
+                    pass
+
+                # 2. Regex fallback if JSON contains markdown or extra wrapper
+                if not desc:
+                    match = re.search(r"\{.*\}", res_content, re.DOTALL)
+                    if match:
+                        try:
+                            parsed = json.loads(match.group(0))
+                            desc = parsed.get("description") or parsed.get("text")
+                            objs = parsed.get("detected_objects", [])
+                        except Exception:
+                            pass
+
+                # 3. Plain text fallback if model replied in prose
+                if not desc and res_content.strip():
+                    desc = res_content.strip()
+
+                if desc:
+                    desc = desc.replace("*", "").replace("#", "").replace("`", "").strip()
+                    if not objs:
+                        objs = ["atrof-muhit"]
+                    logger.info(f"👁️ [GROQ VISION {elapsed_ms}ms ({v_model})]: {objs} -> «{desc}»")
+                    return {"description": desc, "detected_objects": objs}
+
             except Exception as e:
-                logger.debug(f"Groq Vision ({v_model}) xatoligi: {e}")
+                logger.warning(f"Groq Vision ({v_model}) xatoligi: {e}. Keyingi model sinab ko'riladi.")
                 continue
 
+        logger.error("Barcha Groq Vision modellari muvaffaqiyatsiz yakunlandi.")
         return default_res
 

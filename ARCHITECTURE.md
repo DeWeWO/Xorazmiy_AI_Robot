@@ -107,7 +107,7 @@ Agent komandalarni adashtirmasligi uchun `intent_router.py` matnni aniq **4 ta y
   1. Darhol keshdan `"Hozir ko‘raman..."` (`checking_cam.wav`) eshittiriladi.
   2. `camera_service` kamerani ochib (yoki doimiy issiq turgan kameradan) `640x480` kadrni oladi (JPEG Base64).
   3. Ko‘krak ekraniga rasm chiqariladi (`VISION` rejimi).
-  4. **Groq Vision API** (`meta-llama/llama-4-scout-17b-16e-instruct`) ga rasm + savol yuboriladi:
+  4. **Groq Vision API** (`qwen/qwen3.8-27b`) ga rasm + savol yuboriladi:
      * *Prompt:* `"Rasmda nima ko'rayotganingni faqat o'zbek tilida, aniq va qisqa (1-2 gapda) aytib ber. Belgilar ishlatma."*
   5. Javob ekranda rasm tagiga yoziladi va Bluetooth karnay orqali o‘qib beriladi.
 
@@ -126,7 +126,7 @@ Agent komandalarni adashtirmasligi uchun `intent_router.py` matnni aniq **4 ta y
 * **Algoritm:** Groq va TTS kutmasdan, tayyor keshdagi `.wav` javob (`0.01s` ichida) eshittiriladi va ekranga chiqariladi.
 
 ### 4-YO‘NALISH: `GENERAL_CHAT` (Boshqa har qanday savol)
-* **Model:** Groq `llama-3.3-70b-versatile` (`temperature=0.3`, `max_tokens=100`).
+* **Model:** Groq `qwen/qwen3.8-27b` (yoki `openai/gpt-oss-120b`, `temperature=0.3`, `max_tokens=100`).
 * **System Prompt:** *"Sen Muhammad al-Xorazmiy maktabining Xorazmiy AI robotisan. Seni Ali ustoz yasagan. Savolga faqat o'zbek tilida, juda qisqa (1-2 gapda, maksimal 30 so'z) va aniq javob ber. Hech qanday markdown (*, #) ishlatma."*
 * Javob ekranga chiqariladi va TTS orqali o‘qib eshittiriladi.
 
@@ -150,5 +150,5 @@ Agent kodni yozib bo‘lgach, quyidagi bandlarni tekshirishi shart:
 - [ ] Bluetooth mikrofon stream’i hech qachon yopilmaydi va `"Labbay, eshitaman"` dan keyin **HECH QANDAY `flush()` yoki `sleep()` qilinmaydi**.
 - [ ] STT matnidan `"labbay, eshitaman"` aks-sadosi matn darajasida (regex bilan) tozalanadi, foydalanuvchi gapi kesilmaydi.
 - [ ] Bluetooth karnay uxlab qolib boshidagi harflarni yutmasligi uchun **Keep-Alive silent stream** va **450ms audio pre-padding** yoqilgan.
-- [ ] *"Oldingda nima bor"* kabi savollarda kamera rasmga olib, Groq Vision (`meta-llama/llama-4-scout-17b-16e-instruct`) orqali aniqlaydi va TTS qiladi.
+- [ ] *"Oldingda nima bor"* kabi savollarda kamera rasmga olib, Groq Vision (`qwen/qwen3.8-27b`) orqali aniqlaydi va TTS qiladi.
 - [ ] Harorat, namlik va is gazi ESP32 dan Serial orqali o‘qilib, ham ekranda animatsiya bilan ko‘rsatiladi, ham so‘ralganda TTS orqali aytiladi.

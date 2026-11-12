@@ -43,10 +43,10 @@ GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 ROBOT_ENV: str = os.getenv("ROBOT_ENV", "production")
 
 # 2. AI Modellari (ARCHITECTURE.md Section 4 & 5)
-GROQ_LLM_MODEL: str = os.getenv("GROQ_LLM_MODEL", "llama-3.3-70b-versatile")
+GROQ_LLM_MODEL: str = os.getenv("GROQ_LLM_MODEL", "qwen/qwen3.8-27b")
 GROQ_STT_MODEL: str = os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
-GROQ_VISION_MODEL: str = os.getenv("GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
-GROQ_VISION_FALLBACK: str = "llama-3.2-11b-vision-preview"
+GROQ_VISION_MODEL: str = os.getenv("GROQ_VISION_MODEL", "qwen/qwen3.8-27b")
+GROQ_VISION_FALLBACK: str = os.getenv("GROQ_VISION_FALLBACK", "qwen/qwen3.8-27b")
 
 # 3. Bluetooth Audio Parametrlari (ARCHITECTURE.md Section 3)
 BLUETOOTH_PRE_PADDING_MS: int = 450  # 450ms sukut header (Bluetooth so'zlarni yutmasligi uchun)

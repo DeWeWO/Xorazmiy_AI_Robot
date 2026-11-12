@@ -23,7 +23,7 @@ from services.intent_router import IntentRouter
 
 def test_config():
     print("\n[TEST 1] config.py sozlamalari...")
-    assert config.GROQ_LLM_MODEL == "llama-3.3-70b-versatile"
+    assert config.GROQ_LLM_MODEL in ["qwen/qwen3.8-27b", "llama-3.3-70b-versatile"]
     assert config.GROQ_STT_MODEL == "whisper-large-v3-turbo"
     assert config.BLUETOOTH_PRE_PADDING_MS == 450
     assert os.path.isdir(config.AUDIO_CACHE_DIR)
