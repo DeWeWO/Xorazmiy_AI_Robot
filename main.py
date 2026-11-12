@@ -215,7 +215,6 @@ class RobotOrchestrator:
 
             if self.eyes:
                 self.eyes.set_emotion("wakeup")
-            self.esp32.execute_gesture("nod")
 
             # Bir nafasda aytilgan buyruq bormi tekshirish (masalan: "Xorazmiy, oldingda nima bor?")
             cmd = getattr(self, "_initial_command", None)
@@ -255,7 +254,6 @@ class RobotOrchestrator:
                 self.current_state = "IDLE"
                 if self.eyes:
                     self.eyes.set_emotion("idle")
-                self.esp32.execute_gesture("home")
                 return
 
             # 4. Intent Router orqali 4 yo'nalishga yo'naltirish va bajarish
@@ -268,7 +266,6 @@ class RobotOrchestrator:
             self.current_state = "IDLE"
             if self.eyes:
                 self.eyes.set_emotion("idle")
-            self.esp32.execute_gesture("home")
             logger.info("=== Muloqot yakunlandi (IDLE rejimiga qaytildi) ===")
 
         except Exception as e:
@@ -276,7 +273,6 @@ class RobotOrchestrator:
             self.current_state = "IDLE"
             if self.eyes:
                 self.eyes.set_emotion("idle")
-            self.esp32.execute_gesture("home")
         finally:
             self.bt_audio.resume_wake_listening()
 
@@ -388,152 +384,6 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
         return None
 
 
-def run_servo_calibration_cli(esp32: ESP32Bridge):
-    """Terminal orqali bo'yin servolarini parallel boshqarish, MIN/MAX/HOME burchaklarini
-    topish va ularni bir umrga 'config/servo_calibration.json' ga qotirish.
-    """
-    cur_pan = esp32.current_pan
-    cur_tilt = esp32.current_tilt
-    pan_min = esp32.pan_min
-    pan_max = esp32.pan_max
-    pan_home = esp32.pan_home
-    tilt_min = esp32.tilt_min
-    tilt_max = esp32.tilt_max
-    tilt_home = esp32.tilt_home
-
-    print("\n" + "=" * 68)
-    print("🤖 XORAZMIY AI - BO'YIN SERVOSI PARALLEL KALIBROVKA VA QOTIRISH")
-    print("=" * 68)
-    print("📊 AMALDAGI CHEGARALAR:")
-    print(f"  PAN  (Gorizontal) : Min={pan_min}°, Home={pan_home}°, Max={pan_max}° (Hozir: {cur_pan}°)")
-    print(f"  TILT (Vertikal)   : Min={tilt_min}°, Home={tilt_home}°, Max={tilt_max}° (Hozir: {cur_tilt}°)")
-    print("-" * 68)
-    print("🕹️  HARAKAT BUYRUQLARI:")
-    print("  'pan <gradus>'       -> masalan: 'pan 90', 'pan +5', 'pan -5'")
-    print("  'tilt <gradus>'      -> masalan: 'tilt 90', 'tilt +5', 'tilt -5'")
-    print("  'move <pan> <tilt>'  -> Ikkala servoni PARALLEL burish (masalan: 'move 90 100')")
-    print("  'sweep'              -> Min va Max oraliqda silliq parallel sinov")
-    print("  'home'               -> Markazga qaytish")
-    print("-" * 68)
-    print("📌 CHEGARALARNI SOZLASH:")
-    print("  'set pan_min'        -> Hozirgi burchakni Pan MIN (eng chap) deb belgilash")
-    print("  'set pan_max'        -> Hozirgi burchakni Pan MAX (eng o'ng) deb belgilash")
-    print("  'set pan_home'       -> Hozirgi burchakni Pan HOME (markaz) deb belgilash")
-    print("  'set tilt_min'       -> Hozirgi burchakni Tilt MIN (eng past) deb belgilash")
-    print("  'set tilt_max'       -> Hozirgi burchakni Tilt MAX (eng tepa) deb belgilash")
-    print("  'set tilt_home'      -> Hozirgi burchakni Tilt HOME (markaz) deb belgilash")
-    print("-" * 68)
-    print("💾 SAQLASH VA CHIQISH:")
-    print("  'save' (yoki 'qotir') -> Chegaralarni faylga saqlash va ESP32 ga qotirish")
-    print("  'exit' (yoki 'q')     -> Kalibrovkadan chiqish")
-    print("=" * 68)
-
-    while True:
-        try:
-            line = input(f"\n[CALIB: Pan={cur_pan}° Tilt={cur_tilt}°] > ").strip().lower()
-            if not line:
-                continue
-            if line in ("exit", "q", "chiqish"):
-                esp32.set_neck_angles(pan_home, tilt_home)
-                print("⬅️ Kalibrovkadan chiqildi. Servolar markazga qaytarildi.\n")
-                break
-
-            elif line == "home":
-                cur_pan = pan_home
-                cur_tilt = tilt_home
-                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
-                print(f"🏠 Markazga (Home) qaytildi: Pan={cur_pan}°, Tilt={cur_tilt}°")
-
-            elif line == "sweep":
-                print("🔄 Min va Max oraliqda parallel silliq sinov o'tkazilmoqda...")
-                esp32.parallel_sweep()
-                cur_pan = esp32.pan_home
-                cur_tilt = esp32.tilt_home
-                print("✅ Parallel sinov yakunlandi.")
-
-            elif line.startswith("pan"):
-                arg = line[3:].strip()
-                if arg.startswith("+"):
-                    cur_pan = min(180, cur_pan + int(arg[1:] or 1))
-                elif arg.startswith("-"):
-                    cur_pan = max(0, cur_pan - int(arg[1:] or 1))
-                elif arg.isdigit():
-                    cur_pan = max(0, min(180, int(arg)))
-                else:
-                    print("⚠️ Noto'g'ri qiymat. Masalan: 'pan 90' yoki 'pan +5'")
-                    continue
-                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
-                print(f"👉 Pan = {cur_pan}°")
-
-            elif line.startswith("tilt"):
-                arg = line[4:].strip()
-                if arg.startswith("+"):
-                    cur_tilt = min(180, cur_tilt + int(arg[1:] or 1))
-                elif arg.startswith("-"):
-                    cur_tilt = max(0, cur_tilt - int(arg[1:] or 1))
-                elif arg.isdigit():
-                    cur_tilt = max(0, min(180, int(arg)))
-                else:
-                    print("⚠️ Noto'g'ri qiymat. Masalan: 'tilt 90' yoki 'tilt +5'")
-                    continue
-                esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
-                print(f"👆 Tilt = {cur_tilt}°")
-
-            elif line.startswith("move "):
-                parts = line[5:].split()
-                if len(parts) >= 2:
-                    try:
-                        p_val = int(parts[0])
-                        t_val = int(parts[1])
-                        cur_pan = max(0, min(180, p_val))
-                        cur_tilt = max(0, min(180, t_val))
-                        esp32.set_neck_angles(cur_pan, cur_tilt, clamp=False)
-                        print(f"🚀 Parallel burildi: Pan={cur_pan}°, Tilt={cur_tilt}°")
-                    except ValueError:
-                        print("⚠️ Raqam kiritilishi kerak. Masalan: 'move 90 100'")
-                else:
-                    print("⚠️ Noto'g'ri format. Masalan: 'move 90 100'")
-
-            elif line == "set pan_min":
-                pan_min = cur_pan
-                print(f"📌 Pan MIN = {pan_min}° qilib belgilandi.")
-            elif line == "set pan_max":
-                pan_max = cur_pan
-                print(f"📌 Pan MAX = {pan_max}° qilib belgilandi.")
-            elif line == "set pan_home":
-                pan_home = cur_pan
-                print(f"📌 Pan HOME = {pan_home}° qilib belgilandi.")
-            elif line == "set tilt_min":
-                tilt_min = cur_tilt
-                print(f"📌 Tilt MIN = {tilt_min}° qilib belgilandi.")
-            elif line == "set tilt_max":
-                tilt_max = cur_tilt
-                print(f"📌 Tilt MAX = {tilt_max}° qilib belgilandi.")
-            elif line == "set tilt_home":
-                tilt_home = cur_tilt
-                print(f"📌 Tilt HOME = {tilt_home}° qilib belgilandi.")
-
-            elif line in ("save", "qotir", "saqlash"):
-                if pan_min >= pan_max:
-                    print("❌ Xato: pan_min pan_max dan kichik bo'lishi kerak!")
-                    continue
-                if tilt_min >= tilt_max:
-                    print("❌ Xato: tilt_min tilt_max dan kichik bo'lishi kerak!")
-                    continue
-                ok = esp32.save_calibration(
-                    pan_min=pan_min, pan_max=pan_max, pan_home=pan_home,
-                    tilt_min=tilt_min, tilt_max=tilt_max, tilt_home=tilt_home
-                )
-                if ok:
-                    print("🎉 [MUVAFFAQIYAT] Barcha chegaralar 'config/servo_calibration.json' ga saqlandi va ESP32 apparatiga qotirildi!")
-                else:
-                    print("❌ Saqlashda xatolik yuz berdi.")
-            else:
-                print("❓ Noma'lum buyruq. 'save', 'sweep', 'pan <gradus>', 'set pan_min', 'exit' kabi buyruqlarni kiriting.")
-        except Exception as e:
-            print(f"Xatolik: {e}")
-
-
 def run_interactive_cli(robot: RobotOrchestrator):
     """Terminal orqali interaktiv boshqaruv va test qilish."""
     if not sys.stdin or not sys.stdin.isatty():
@@ -546,9 +396,7 @@ def run_interactive_cli(robot: RobotOrchestrator):
     print("Buyruqlar:")
     print("  'wake'           -> Robotni uyg'otish (Xorazmiy!)")
     print("  'savol <matn>'   -> Savol berish (masalan: 'savol oldingda nima bor?')")
-    print("  'gesture <nomi>' -> Bosh harakati (nod, tilt_curious, shake, home, sweep)")
-    print("  'sensors'        -> Datchiklar holatini ko'rish")
-    print("  'calibrate'      -> Bo'yin servolarini parallel kalibrovka qilish va qotirish")
+    print("  'sensors'        -> Datchiklar holatini ko'rish (Harorat, Namlik, Gaz)")
     print("  'exit' yoki Ctrl+C -> Dasturni darhol to'xtatish")
     print("=" * 60 + "\n")
 
@@ -566,15 +414,9 @@ def run_interactive_cli(robot: RobotOrchestrator):
             elif line.lower() in ["sensors", "sensor", "datchik"]:
                 data = robot.esp32.get_sensor_data()
                 print(f"Datchiklar: Harorat={data.get('temp')}°C, Namlik={data.get('hum')}%, Gaz={data.get('gas_ppm')} PPM (Detected: {data.get('gas_detected')})")
-            elif line.lower() in ["calibrate", "calib", "sozlash", "servo"]:
-                run_servo_calibration_cli(robot.esp32)
             elif line.lower().startswith("savol "):
                 q = line[6:].strip()
                 robot.ask_question(q)
-            elif line.lower().startswith("gesture ") or line.lower().startswith("head "):
-                cmd_parts = line.split(maxsplit=1)
-                if len(cmd_parts) > 1:
-                    robot.esp32.execute_gesture(cmd_parts[1].strip())
             else:
                 # To'g'ridan-to'g'ri berilgan savol deb qabul qilish
                 print(f"Savol qabul qilindi: «{line}»")

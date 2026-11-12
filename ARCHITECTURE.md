@@ -10,7 +10,7 @@ Ushbu hujjat **XORAZMIY AI ROBOT** (Raspberry Pi 5 + Bluetooth Mic/Speaker + ESP
 * **Audio Kirish/Chiqish (BLUETOOTH):** Bluetooth Mikrofon va Bluetooth Karnay.
 * **Kamera:** Raspberry Pi Camera (`picamera2` yoki OpenCV).
 * **Ko‘krak Ekrani (Chest Display):** RPi 5 ga ulangan ekran (FastAPI + WebSocket + Chromium Kiosk).
-* **ESP32 #1 (Sensor & Neck Controller):** USB Serial (`/dev/ttyUSB0` yoki `/dev/ttyACM0`, `115200 baud`) — Harorat, Namlik, Is gazi (gaz) datchiklari va 2 ta Bo‘yin servosi.
+* **ESP32 #1 (Datchiklar Hubi):** USB Serial (`/dev/ttyUSB0` yoki `/dev/ttyACM0`, `115200 baud`) — Harorat, Namlik, Is gazi (MQ) datchiklari. (Servolardan to'liq tozalangan, barcha ortiqcha yuklama va tok tebranishlari 100% bartaraf etilgan).
 * **ESP32 #2 (DualEye 1.28" Display):** USB Serial — Ko‘z animatsiyalari platasi.
 
 ---
@@ -31,7 +31,7 @@ xorazmiy_robot/
 │   ├── intent_router.py        # Buyruqlarni 4 yo'nalishga (FIXED, SENSOR, VISION, CHAT) ajratuvchi
 │   ├── llm_vision_service.py   # Groq Text (Llama-3.3-70B) va Groq Vision (Llama-4-Scout)
 │   ├── camera_service.py       # Kameradan rasm olish va Base64 ga o'girish
-│   └── esp32_bridge.py         # ESP32 Serial aloqa (Harorat, Namlik, Is gazi va Bo'yin)
+│   └── esp32_bridge.py         # ESP32 Serial aloqa (Harorat, Namlik, Is gazi datchiklari)
 └── ui/
     ├── server.py               # FastAPI + WebSocket server (Ko'krak ekrani uchun)
     └── static/

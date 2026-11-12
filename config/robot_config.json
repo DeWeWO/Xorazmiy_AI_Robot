@@ -12,7 +12,7 @@
   "hardware": {
     "esp32_eyes_port": "/dev/ttyACM0",
     "esp32_eyes_baudrate": 115200,
-    "servo_driver_type": "rpi_gpio",
+    "servo_driver_type": "disabled",
     "gpio_pins": {
       "neck_pan": 18,
       "neck_tilt": 13

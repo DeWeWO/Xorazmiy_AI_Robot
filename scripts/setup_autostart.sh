@@ -100,3 +100,4 @@ echo -e "    ${CYAN}sudo systemctl enable xorazmiy-robot${NC}"
 echo -e "    ${CYAN}sudo systemctl start xorazmiy-robot${NC}"
 echo -e " 3. Yoki to'g'ridan-to'g'ri terminalda ishga tushirish uchun:"
 echo -e "    ${CYAN}python3 main.py${NC} (Brauzer baribir avtomatik ochiladi!)\n"
+

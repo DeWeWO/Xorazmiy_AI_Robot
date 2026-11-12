@@ -57,27 +57,13 @@ class TestFullFlow(unittest.TestCase):
         cmd = clean_text_echo("Labbay, eshitaman! Xorazmiy oldingda nima bor?")
         self.assertEqual(cmd.lower(), "oldingda nima bor?")
 
-    def test_02_servo_parallel_and_calibration(self):
-        """2. Bo'yin servolari parallel harakati va kalibrovkani qotirish."""
-        # Standart xavfsiz chegaralar
-        self.assertGreaterEqual(self.esp32.pan_min, 0)
-        self.assertLessEqual(self.esp32.pan_max, 180)
-        self.assertGreater(self.esp32.pan_max, self.esp32.pan_min)
-
-        # Parallel burchak berish
-        self.esp32.set_neck_angles(90, 90)
-        self.assertEqual(self.esp32.current_pan, 90)
-        self.assertEqual(self.esp32.current_tilt, 90)
-
-        # Chegaralardan tashqariga harakat xavfsiz clamp qilinadi
-        self.esp32.set_neck_angles(0, 180, clamp=True)
-        self.assertEqual(self.esp32.current_pan, self.esp32.pan_min)
-        self.assertEqual(self.esp32.current_tilt, self.esp32.tilt_max)
-
-        # Parallel Sweep
-        self.esp32.parallel_sweep(delay=0.001)
-        self.assertEqual(self.esp32.current_pan, self.esp32.pan_home)
-        self.assertEqual(self.esp32.current_tilt, self.esp32.tilt_home)
+    def test_02_sensor_hub_telemetry(self):
+        """2. ESP32 #1 Sensor Hub telemetriyasi."""
+        data = self.esp32.get_sensor_data()
+        self.assertIn("temp", data)
+        self.assertIn("hum", data)
+        self.assertIn("gas_ppm", data)
+        self.assertIn("gas_detected", data)
 
     def test_03_intent_router_vision(self):
         """3. 1-yo'nalish: Vision Query."""
