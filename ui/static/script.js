@@ -1,6 +1,6 @@
-// XORAZMIY AI ROBOT - Chest Display Frontend Client (Senior Grade)
+// XORAZMIY AI ROBOT - Chest Display Frontend Client (Minimalist & Voice-Only)
 
-// 1. Ekran Panellari
+// 1. Ekran Ko'rinishlari
 const views = {
   idle: document.getElementById('view-idle'),
   listening: document.getElementById('view-listening'),
@@ -12,15 +12,21 @@ const views = {
 
 // 2. Elementlar
 const clockEl = document.getElementById('clock-display');
-const stateTagEl = document.getElementById('current-state-tag');
 const spokenTextEl = document.getElementById('spoken-text');
+
+// Kichik burchak datchik elementlari
 const miniTempEl = document.getElementById('mini-temp');
 const miniHumEl = document.getElementById('mini-hum');
-const slideTempEl = document.getElementById('slide-temp');
-const slideHumEl = document.getElementById('slide-hum');
-const slidePressEl = document.getElementById('slide-press');
+const miniGasEl = document.getElementById('mini-gas');
+const miniGasIconEl = document.getElementById('mini-gas-icon');
+const gasAlertBanner = document.getElementById('gas-alert-banner');
+
+// Katta datchik modal elementlari
 const fullTempEl = document.getElementById('full-temp');
 const fullHumEl = document.getElementById('full-hum');
+const fullGasEl = document.getElementById('full-gas');
+const fullGasBox = document.getElementById('full-gas-box');
+const fullGasIcon = document.getElementById('full-gas-icon');
 const fullPressEl = document.getElementById('full-press');
 
 // Vision elementlari
@@ -30,7 +36,21 @@ const visionSpokenTextEl = document.getElementById('vision-spoken-text');
 const detectedTagsListEl = document.getElementById('detected-tags-list');
 const hudLaserEl = document.getElementById('hud-laser');
 
-// 3. Soat va Vaqt
+// 3. Orqa Fon Slayd-shou (Slideshow Background Engine)
+// Har 60 soniyada xorazmiy_ai_blue va xorazmiy_ai_white rasmlari sekin almashadi
+const bgSlides = document.querySelectorAll('.bg-slide');
+let currentBgIndex = 0;
+const BG_SLIDE_INTERVAL = 60000; // 60 soniya (1 daqiqa)
+
+function cycleBackground() {
+  if (bgSlides.length < 2) return;
+  bgSlides[currentBgIndex].classList.remove('active');
+  currentBgIndex = (currentBgIndex + 1) % bgSlides.length;
+  bgSlides[currentBgIndex].classList.add('active');
+}
+setInterval(cycleBackground, BG_SLIDE_INTERVAL);
+
+// 4. Soatni yangilash
 function updateClock() {
   const now = new Date();
   clockEl.textContent = now.toTimeString().split(' ')[0];
@@ -38,12 +58,18 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// 4. Ekranni Almashtirish (View Switcher)
+// 5. Oynalarni almashtirish (View Switcher)
 let currentActiveView = 'idle';
+let autoRevertTimer = null;
 
-function switchView(viewName) {
+function switchView(viewName, autoRevertMs = 0) {
   currentActiveView = viewName;
-  Object.keys(views).forEach(key => {
+  if (autoRevertTimer) {
+    clearTimeout(autoRevertTimer);
+    autoRevertTimer = null;
+  }
+
+  Object.keys(views).forEach((key) => {
     if (views[key]) views[key].classList.remove('active');
   });
 
@@ -53,83 +79,15 @@ function switchView(viewName) {
     views.idle.classList.add('active');
   }
 
-  // Karusel boshqaruvi: Faqat IDLE rejimida aylanadi
-  if (viewName === 'idle') {
-    startCarousel();
-  } else {
-    stopCarousel();
+  // Belgilangan vaqtdan so'ng yana boshlang'ich tinch holatga qaytish
+  if (autoRevertMs > 0 && viewName !== 'idle') {
+    autoRevertTimer = setTimeout(() => {
+      switchView('idle');
+    }, autoRevertMs);
   }
 }
 
-// 5. Futuristik Taqdimot Karuseli (Presentation Carousel Engine)
-const slides = document.querySelectorAll('.slide');
-const dots = document.querySelectorAll('.carousel-dots .dot');
-const progressBar = document.getElementById('carousel-progress-bar');
-let currentSlideIndex = 0;
-let carouselTimer = null;
-let progressTimer = null;
-const SLIDE_DURATION = 7000; // 7 soniya
-let progressStartTime = 0;
-
-function showSlide(index) {
-  slides.forEach((s, idx) => {
-    s.classList.toggle('active', idx === index);
-  });
-  dots.forEach((d, idx) => {
-    d.classList.toggle('active', idx === index);
-  });
-  currentSlideIndex = index;
-}
-
-function nextSlide() {
-  let nextIdx = (currentSlideIndex + 1) % slides.length;
-  showSlide(nextIdx);
-  resetProgress();
-}
-
-function prevSlide() {
-  let prevIdx = (currentSlideIndex - 1 + slides.length) % slides.length;
-  showSlide(prevIdx);
-  resetProgress();
-}
-
-function goToSlide(index) {
-  showSlide(index);
-  resetProgress();
-}
-
-function resetProgress() {
-  progressStartTime = Date.now();
-  if (progressBar) progressBar.style.width = '0%';
-}
-
-function startCarousel() {
-  stopCarousel();
-  resetProgress();
-
-  progressTimer = setInterval(() => {
-    const elapsed = Date.now() - progressStartTime;
-    const pct = Math.min((elapsed / SLIDE_DURATION) * 100, 100);
-    if (progressBar) progressBar.style.width = `${pct}%`;
-
-    if (elapsed >= SLIDE_DURATION) {
-      nextSlide();
-    }
-  }, 50);
-}
-
-function stopCarousel() {
-  if (progressTimer) {
-    clearInterval(progressTimer);
-    progressTimer = null;
-  }
-  if (progressBar) progressBar.style.width = '0%';
-}
-
-// Boshlang'ich karuselni ishga tushirish
-startCarousel();
-
-// 6. WebSocket Ulanishi va Boshqaruvi
+// 6. WebSocket orqali Real-Time aloqa
 let socket = null;
 
 function connectWS() {
@@ -139,19 +97,15 @@ function connectWS() {
   socket = new WebSocket(wsUrl);
 
   socket.onopen = () => {
-    console.log('[WS] Chest Display serverga ulandi');
-    document.getElementById('system-status-dot').style.backgroundColor = '#10b981';
-    document.getElementById('online-badge').textContent = 'ONLINE';
-    document.getElementById('online-badge').style.borderColor = '#10b981';
-    document.getElementById('online-badge').style.color = '#10b981';
+    console.log('[WS] Chest Display ulandi');
+    const dot = document.getElementById('system-status-dot');
+    if (dot) dot.style.backgroundColor = '#10b981';
   };
 
   socket.onclose = () => {
     console.warn('[WS] Ulanish uzildi, 2s da qayta ulanadi...');
-    document.getElementById('system-status-dot').style.backgroundColor = '#ef4444';
-    document.getElementById('online-badge').textContent = 'RECONNECT';
-    document.getElementById('online-badge').style.borderColor = '#ef4444';
-    document.getElementById('online-badge').style.color = '#ef4444';
+    const dot = document.getElementById('system-status-dot');
+    if (dot) dot.style.backgroundColor = '#ef4444';
     setTimeout(connectWS, 2000);
   };
 
@@ -170,92 +124,89 @@ function connectWS() {
 }
 
 function handleMessage(data) {
-  // 1. Robot Holatini Yangilash
-  if (data.state) {
-    stateTagEl.textContent = data.state;
-    const isIdle = data.state.includes('KUTISH') || data.state.includes('IDLE');
-    document.querySelectorAll('.dev-btn').forEach(btn => {
-      btn.disabled = !isIdle;
-      btn.style.opacity = isIdle ? '1' : '0.5';
-      btn.style.cursor = isIdle ? 'pointer' : 'not-allowed';
-    });
-  }
-
-  // 2. Datchiklar Telemetriyasi (Harorat, Namlik, Is Gazi)
+  // 1. Datchiklar Telemetriyasi (Doimiy burchak widgeti uchun)
   if (data.sensors) {
     const rawT = data.sensors.temp !== undefined ? data.sensors.temp : data.sensors.temperature;
     const rawH = data.sensors.hum !== undefined ? data.sensors.hum : data.sensors.humidity;
-    const t = `${rawT}°C`;
-    const h = `${rawH}%`;
+    const t = rawT !== undefined ? `${rawT}°C` : '--°C';
+    const h = rawH !== undefined ? `${rawH}%` : '--%';
     const p = data.sensors.pressure ? `${data.sensors.pressure} hPa` : '1013 hPa';
     const gasPpm = data.sensors.gas_ppm !== undefined ? data.sensors.gas_ppm : 45;
     const gasDetected = !!data.sensors.gas_detected;
 
-    miniTempEl.textContent = t;
-    miniHumEl.textContent = `${rawH}% RH`;
-    
-    const miniGasEl = document.getElementById('mini-gas');
-    const miniGasIconEl = document.getElementById('mini-gas-icon');
-    const fullGasEl = document.getElementById('full-gas');
-    const gasAlertBanner = document.getElementById('gas-alert-banner');
+    // Burchakdagi doimiy kichik widget
+    if (miniTempEl) miniTempEl.textContent = t;
+    if (miniHumEl) miniHumEl.textContent = h;
 
     if (gasDetected) {
-      if (miniGasEl) { miniGasEl.textContent = 'XAVFLI GAZ!'; miniGasEl.style.color = '#ef4444'; }
+      if (miniGasEl) {
+        miniGasEl.textContent = 'XAVFLI GAZ!';
+        miniGasEl.style.color = '#ef4444';
+      }
       if (miniGasIconEl) miniGasIconEl.textContent = '🔴';
-      if (fullGasEl) { fullGasEl.textContent = `${gasPpm} PPM (XAVF!)`; fullGasEl.style.color = '#ef4444'; }
       if (gasAlertBanner) gasAlertBanner.style.display = 'flex';
+
+      if (fullGasEl) {
+        fullGasEl.textContent = `${gasPpm} PPM`;
+        fullGasEl.style.color = '#ef4444';
+      }
+      if (fullGasIcon) fullGasIcon.textContent = '⚠️';
     } else {
-      if (miniGasEl) { miniGasEl.textContent = 'Havo toza'; miniGasEl.style.color = '#10b981'; }
+      if (miniGasEl) {
+        miniGasEl.textContent = 'Havo toza';
+        miniGasEl.style.color = '#10b981';
+      }
       if (miniGasIconEl) miniGasIconEl.textContent = '🟢';
-      if (fullGasEl) { fullGasEl.textContent = `${gasPpm} PPM`; fullGasEl.style.color = '#00f0ff'; }
       if (gasAlertBanner) gasAlertBanner.style.display = 'none';
+
+      if (fullGasEl) {
+        fullGasEl.textContent = `${gasPpm} PPM`;
+        fullGasEl.style.color = '#10b981';
+      }
+      if (fullGasIcon) fullGasIcon.textContent = '🍃';
     }
 
-    if (slideTempEl) slideTempEl.textContent = t;
-    if (slideHumEl) slideHumEl.textContent = h;
-    if (slidePressEl) slidePressEl.textContent = p;
-
+    // Katta modal ko'rsatkichlari
     if (fullTempEl) fullTempEl.textContent = t;
     if (fullHumEl) fullHumEl.textContent = h;
     if (fullPressEl) fullPressEl.textContent = p;
   }
 
+  // 2. Robot Holati tekshiruvi (IDLE ga qaytganda ekranni ham tinch rejimga o'tkazish)
+  if (data.state) {
+    const isIdle = data.state.includes('KUTISH') || data.state.includes('IDLE');
+    if (isIdle && currentActiveView !== 'idle' && currentActiveView !== 'weather') {
+      switchView('idle');
+    }
+  }
+
   // 3. Ekran Rejimlari
   switch (data.screen_mode) {
-    
-    // A) IDLE / Slaydlar Karuseli
     case 'idle_presentation':
       switchView('idle');
       break;
 
-    // B) Tinglash (Listening Waves)
     case 'listening':
+    case 'wake_active':
       switchView('listening');
       break;
 
-    // C) O'ylash (Thinking Core)
     case 'thinking':
       switchView('thinking');
       break;
 
-    // D) Gapirish (Speaking / Subtitle)
     case 'speaking':
-      switchView('speaking');
+      switchView('speaking', 8000); // 8 soniyadan so'ng avto-qaytish
       if (data.payload && data.payload.text) {
         spokenTextEl.textContent = data.payload.text;
       }
       break;
 
-    // E) Kamera Skanerlash (1.0s Oldindan Ochilish)
     case 'vision_scanning':
       switchView('vision');
       if (visionStatusTextEl) {
-        visionStatusTextEl.textContent = 'KAMERA FAOLLASHDI: 1.0s SKANERLASH REJIMI...';
+        visionStatusTextEl.textContent = 'KAMERA FAOLLASHDI: SKANERLASH...';
       }
-      if (visionSpokenTextEl) {
-        visionSpokenTextEl.textContent = 'Kamera faollashtirildi. 1 soniyadan so\'ng kadr olinadi...';
-      }
-      // Jonli oqim yoki yangilangan kadr
       if (cameraSnapshotEl) {
         cameraSnapshotEl.src = `/api/camera/stream?t=${Date.now()}`;
       }
@@ -264,68 +215,37 @@ function handleMessage(data) {
       }
       break;
 
-    // F) Kamera Tahlili Natijasi (TTS Tugaguncha Ochiq Turadi!)
     case 'vision_result':
-      switchView('vision');
+      switchView('vision', 9000); // Natija 9 soniya ko'rsatilib yana qaytadi
       if (visionStatusTextEl) {
-        visionStatusTextEl.textContent = '🟢 AI VISION ANALYZED: OBYEKTLAR ANIQLANDI';
+        visionStatusTextEl.textContent = '🟢 AI VISION: OBYEKTLAR ANIQLANDI';
       }
-      
-      // Olingan surat
       if (data.payload && data.payload.image_base64) {
         cameraSnapshotEl.src = data.payload.image_base64;
       }
-      
-      // Aniqlangan obyektlar teglari
       if (data.payload && data.payload.detected_objects && detectedTagsListEl) {
         detectedTagsListEl.innerHTML = '';
-        data.payload.detected_objects.forEach(obj => {
+        data.payload.detected_objects.forEach((obj) => {
           const span = document.createElement('span');
           span.className = 'tag';
           span.textContent = `📍 ${obj.toUpperCase()}`;
           detectedTagsListEl.appendChild(span);
         });
       }
-
-      // Robot gapirayotgan subtitr
       if (data.payload && data.payload.text && visionSpokenTextEl) {
         visionSpokenTextEl.textContent = data.payload.text;
       }
       break;
 
-    // G) Datchiklar Batafsil
+    // FOYDALANUVCHI TALABI:
+    // Faqatgina mikrofon orqali so'ralganida ekranda datchiklar katta qilib ko'rsatiladi
+    // va 7 soniya turib yana avtomatik default (slideshow) holatiga qaytadi!
     case 'weather_detail':
-      switchView('weather');
+      switchView('weather', 7000);
       break;
 
     default:
-      switchView('idle');
       break;
-  }
-}
-
-// 7. Dasturchi va Ko'rgazma Interaktiv Test Funksiyalari
-function triggerWake() {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ action: 'wake' }));
-  }
-}
-
-function askQuestion(query) {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ action: 'ask', query: query }));
-  }
-}
-
-function triggerGesture(name) {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ action: 'gesture', name: name }));
-  }
-}
-
-function setEye(state) {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ action: 'eye', state: state }));
   }
 }
 

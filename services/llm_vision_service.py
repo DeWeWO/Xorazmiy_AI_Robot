@@ -70,7 +70,7 @@ class LLMVisionService:
                     ],
                     model=model_name,
                     temperature=0.3,
-                    max_tokens=100,
+                    max_tokens=160,
                 )
                 raw = completion.choices[0].message.content or ""
                 clean = raw.replace("*", "").replace("#", "").replace("`", "").strip()
