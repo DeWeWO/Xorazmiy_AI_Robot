@@ -52,11 +52,8 @@ if command -v xset >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
     xset s noblank 2>/dev/null || true
 fi
 
-# 6. Sichqoncha kursorini yashirish (sensor bo'lmagan ekranda xalaqit bermasligi uchun)
-if command -v unclutter >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
-    killall unclutter 2>/dev/null || true
-    unclutter -idle 0.5 -root &
-fi
+# 6. Sichqoncha kursori yo'qolmasligini ta'minlash (unclutter to'xtatiladi)
+killall unclutter 2>/dev/null || true
 
 # 7. Eski robot jarayonlari ishlab turgan bo'lsa tozalash
 pkill -f "python3 main.py" 2>/dev/null || true

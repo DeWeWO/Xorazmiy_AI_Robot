@@ -282,5 +282,181 @@ function handleMessage(data) {
   }
 }
 
+// ==============================================================================
+// 7. OYNANI KICHRAYTIRISH (MINIMIZE) VA WIFI SOZLAMALARI
+// ==============================================================================
+const btnMinimizeWindow = document.getElementById('btn-minimize-window');
+const btnWifiModalOpen = document.getElementById('btn-wifi-modal-open');
+const btnCloseWifiModal = document.getElementById('btn-close-wifi-modal');
+const wifiModal = document.getElementById('wifi-modal');
+const topWifiLabel = document.getElementById('top-wifi-label');
+
+const wifiIndicatorDot = document.getElementById('wifi-indicator-dot');
+const wifiStatusText = document.getElementById('wifi-status-text');
+const wifiIpBadge = document.getElementById('wifi-ip-badge');
+const btnRescanWifi = document.getElementById('btn-rescan-wifi');
+const wifiNetworksList = document.getElementById('wifi-networks-list');
+const wifiSsidInput = document.getElementById('wifi-ssid-input');
+const wifiPassInput = document.getElementById('wifi-pass-input');
+const btnConnectWifi = document.getElementById('btn-connect-wifi');
+const btnOpenOsWifi = document.getElementById('btn-open-os-wifi');
+const wifiResultMsg = document.getElementById('wifi-result-msg');
+
+// Oynani kichraytirish (Minimize) tugmasi
+if (btnMinimizeWindow) {
+  btnMinimizeWindow.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    fetch('/api/system/minimize', { method: 'POST' }).catch(() => {});
+  });
+}
+
+// WiFi modalini ochish
+if (btnWifiModalOpen && wifiModal) {
+  btnWifiModalOpen.addEventListener('click', () => {
+    wifiModal.style.display = 'flex';
+    checkWifiStatus();
+    scanWifiNetworks();
+  });
+}
+
+// WiFi modalini yopish
+if (btnCloseWifiModal && wifiModal) {
+  btnCloseWifiModal.addEventListener('click', () => {
+    wifiModal.style.display = 'none';
+  });
+}
+
+// WiFi holatini tekshirish
+function checkWifiStatus() {
+  fetch('/api/system/wifi/status')
+    .then((r) => r.json())
+    .then((data) => {
+      if (topWifiLabel) {
+        if (data.connected && data.ssid) {
+          topWifiLabel.textContent = data.ssid;
+        } else {
+          topWifiLabel.textContent = 'WiFi yo\'q';
+        }
+      }
+      if (wifiIndicatorDot) {
+        wifiIndicatorDot.className = `wifi-indicator-dot ${data.connected ? 'online' : 'offline'}`;
+      }
+      if (wifiStatusText) {
+        wifiStatusText.textContent = data.connected
+          ? `Ulandi: ${data.ssid}`
+          : 'Ulanmagan (Offline)';
+      }
+      if (wifiIpBadge) {
+        wifiIpBadge.textContent = data.ip ? `IP: ${data.ip}` : 'IP: --';
+      }
+    })
+    .catch(() => {});
+}
+
+// Har 15 soniyada WiFi holatini yangilab turish
+setInterval(checkWifiStatus, 15000);
+checkWifiStatus();
+
+// Tarmoqlarni qidirish (Scan)
+function scanWifiNetworks() {
+  if (!wifiNetworksList) return;
+  wifiNetworksList.innerHTML = '<div class="wifi-empty-hint">Tarmoqlar qidirilmoqda... ⏳</div>';
+  fetch('/api/system/wifi/scan')
+    .then((r) => r.json())
+    .then((data) => {
+      if (!data.networks || data.networks.length === 0) {
+        wifiNetworksList.innerHTML = '<div class="wifi-empty-hint">Mavjud WiFi tarmoqlari topilmadi</div>';
+        return;
+      }
+      wifiNetworksList.innerHTML = '';
+      data.networks.forEach((net) => {
+        const item = document.createElement('div');
+        item.className = 'wifi-network-item';
+        item.innerHTML = `
+          <span class="wifi-net-name">📶 ${net.ssid}</span>
+          <span class="wifi-net-meta">${net.signal}% · ${net.security}</span>
+        `;
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.wifi-network-item').forEach((i) => i.classList.remove('selected'));
+          item.classList.add('selected');
+          if (wifiSsidInput) wifiSsidInput.value = net.ssid;
+          if (wifiPassInput) {
+            wifiPassInput.value = '';
+            wifiPassInput.focus();
+          }
+        });
+        wifiNetworksList.appendChild(item);
+      });
+    })
+    .catch(() => {
+      wifiNetworksList.innerHTML = '<div class="wifi-empty-hint">Tarmoqni qidirishda xatolik yuz berdi</div>';
+    });
+}
+
+if (btnRescanWifi) {
+  btnRescanWifi.addEventListener('click', scanWifiNetworks);
+}
+
+// WiFi ga ulanish
+if (btnConnectWifi) {
+  btnConnectWifi.addEventListener('click', () => {
+    const ssid = wifiSsidInput ? wifiSsidInput.value.trim() : '';
+    const password = wifiPassInput ? wifiPassInput.value.trim() : '';
+    if (!ssid) {
+      if (wifiResultMsg) {
+        wifiResultMsg.textContent = 'Iltimos, avval tarmoqni tanlang!';
+        wifiResultMsg.style.color = '#f59e0b';
+      }
+      return;
+    }
+    if (wifiResultMsg) {
+      wifiResultMsg.textContent = `'${ssid}' ga ulanmoqda... ⏳`;
+      wifiResultMsg.style.color = '#00f0ff';
+    }
+    fetch('/api/system/wifi/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ssid, password }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.status === 'ok') {
+          if (wifiResultMsg) {
+            wifiResultMsg.textContent = `✅ ${res.message}`;
+            wifiResultMsg.style.color = '#10b981';
+          }
+          checkWifiStatus();
+          setTimeout(() => {
+            if (wifiModal) wifiModal.style.display = 'none';
+          }, 2000);
+        } else {
+          if (wifiResultMsg) {
+            wifiResultMsg.textContent = `❌ Xatolik: ${res.message || "Ulanib bo'lmadi"}`;
+            wifiResultMsg.style.color = '#ef4444';
+          }
+        }
+      })
+      .catch((err) => {
+        if (wifiResultMsg) {
+          wifiResultMsg.textContent = `❌ Tarmoq xatosi: ${err.message}`;
+          wifiResultMsg.style.color = '#ef4444';
+        }
+      });
+  });
+}
+
+// Desktop WiFi sozlamalar oynasini ochish
+if (btnOpenOsWifi) {
+  btnOpenOsWifi.addEventListener('click', () => {
+    fetch('/api/system/wifi/open-gui', { method: 'POST' }).catch(() => {});
+    if (wifiResultMsg) {
+      wifiResultMsg.textContent = 'Desktop tarmoq oynasi ochilmoqda...';
+      wifiResultMsg.style.color = '#10b981';
+    }
+  });
+}
+
 // Boshlash
 connectWS();

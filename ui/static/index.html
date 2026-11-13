@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>XORAZMIY AI ROBOT — Ekran</title>
-  <link rel="stylesheet" href="/static/style.css?v=2.2">
+  <link rel="stylesheet" href="/static/style.css?v=2.3">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -26,24 +26,37 @@
         </div>
       </div>
 
-      <!-- 3. O'NG BURCHAK: DOIMIY KICHIK DATCHIKLAR WIDGETI -->
-      <div class="mini-sensor-widget" id="corner-sensors">
-        <div class="sensor-chip">
-          <span class="chip-icon">🌡️</span>
-          <span id="mini-temp">24.0°C</span>
+      <!-- 3. O'NG BURCHAK: DATCHIKLAR VA TIZIM TUGMALARI -->
+      <div class="top-right-group">
+        <div class="mini-sensor-widget" id="corner-sensors">
+          <div class="sensor-chip">
+            <span class="chip-icon">🌡️</span>
+            <span id="mini-temp">24.0°C</span>
+          </div>
+          <div class="chip-sep">|</div>
+          <div class="sensor-chip">
+            <span class="chip-icon">💧</span>
+            <span id="mini-hum">45%</span>
+          </div>
+          <div class="chip-sep">|</div>
+          <div class="sensor-chip">
+            <span class="chip-icon" id="mini-gas-icon">🟢</span>
+            <span id="mini-gas">Havo toza</span>
+          </div>
+          <div class="chip-sep">|</div>
+          <div class="clock-chip" id="clock-display">12:00:00</div>
         </div>
-        <div class="chip-sep">|</div>
-        <div class="sensor-chip">
-          <span class="chip-icon">💧</span>
-          <span id="mini-hum">45%</span>
+
+        <!-- TIZIM HARAKATLARI: WIFI VA OYNANI KICHRAYTIRISH (MINIMIZE) -->
+        <div class="window-action-chips">
+          <button id="btn-wifi-modal-open" class="action-chip btn-wifi" title="WiFi tarmoqlari">
+            <span class="action-icon">📶</span>
+            <span id="top-wifi-label">WiFi</span>
+          </button>
+          <button id="btn-minimize-window" class="action-chip btn-min" title="Oynani kichraytirish (Desktop ga chiqish)">
+            <span class="action-icon">🗕</span>
+          </button>
         </div>
-        <div class="chip-sep">|</div>
-        <div class="sensor-chip">
-          <span class="chip-icon" id="mini-gas-icon">🟢</span>
-          <span id="mini-gas">Havo toza</span>
-        </div>
-        <div class="chip-sep">|</div>
-        <div class="clock-chip" id="clock-display">12:00:00</div>
       </div>
     </header>
 
@@ -172,8 +185,48 @@
 
     </main>
 
+    <!-- 7. WIFI TARMOQ SOZLAMALARI MODALI -->
+    <div id="wifi-modal" class="wifi-modal-backdrop" style="display: none;">
+      <div class="wifi-modal-box">
+        <div class="wifi-modal-header">
+          <div class="wifi-header-title">
+            <span class="wifi-icon-large">📶</span>
+            <h3>WiFi Tarmoq Sozlamalari</h3>
+          </div>
+          <button id="btn-close-wifi-modal" class="wifi-close-btn" title="Yopish">✕</button>
+        </div>
+
+        <div class="wifi-current-bar">
+          <div class="wifi-cur-status">
+            <span class="wifi-indicator-dot" id="wifi-indicator-dot"></span>
+            <span id="wifi-status-text">Holat: Tekshirilmoqda...</span>
+          </div>
+          <span class="wifi-ip-badge" id="wifi-ip-badge">IP: --</span>
+        </div>
+
+        <div class="wifi-scan-header">
+          <span>Atrofdagi tarmoqlar:</span>
+          <button id="btn-rescan-wifi" class="wifi-scan-btn">🔄 Qidirish</button>
+        </div>
+
+        <div id="wifi-networks-list" class="wifi-networks-list">
+          <div class="wifi-empty-hint">Tarmoqlarni qidirish uchun "🔄 Qidirish" tugmasini bosing</div>
+        </div>
+
+        <div class="wifi-connect-panel">
+          <input type="text" id="wifi-ssid-input" class="wifi-input" placeholder="Tanlangan WiFi nomi..." readonly />
+          <input type="password" id="wifi-pass-input" class="wifi-input" placeholder="Parolni kiriting..." />
+          <div class="wifi-actions-row">
+            <button id="btn-connect-wifi" class="wifi-connect-btn">⚡ Ulanish</button>
+            <button id="btn-open-os-wifi" class="wifi-os-btn" title="Raspberry Pi Desktop tarmoq sozlamasini ochish">🖥️ Desktop Sozlamalar</button>
+          </div>
+          <div id="wifi-result-msg" class="wifi-result-msg"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script src="/static/script.js?v=2.2"></script>
+  <script src="/static/script.js?v=2.3"></script>
 </body>
 </html>

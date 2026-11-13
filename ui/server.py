@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import shutil
+import subprocess
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -223,6 +224,180 @@ async def ask_question(req: AskRequest):
         threading.Thread(target=_robot_orchestrator.ask_question, args=(req.query,), daemon=True).start()
         return {"status": "ok", "query": req.query}
     return JSONResponse({"status": "error", "message": "Robot not attached"}, status_code=503)
+
+
+class WifiConnectRequest(BaseModel):
+    ssid: str
+    password: str = ""
+
+
+@app.post("/api/system/minimize")
+async def system_minimize():
+    """Oynani kichraytirish (Desktop ga chiqish uchun)."""
+    if os.name != "nt":
+        env = os.environ.copy()
+        if "DISPLAY" not in env and "WAYLAND_DISPLAY" not in env:
+            env["DISPLAY"] = ":0"
+
+        # 1. xdotool orqali chromium oynasini minimize qilish
+        try:
+            subprocess.run(
+                ["xdotool", "search", "--onlyvisible", "--class", "chromium", "windowminimize"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=1,
+            )
+        except Exception:
+            pass
+
+        # 2. wmctrl orqali zaxira minimize
+        try:
+            subprocess.run(
+                ["wmctrl", "-r", ":ACTIVE:", "-b", "add,hidden"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=1,
+            )
+        except Exception:
+            pass
+
+        # 3. Super/Windows tugmasi orqali panelni ochish
+        try:
+            subprocess.run(
+                ["xdotool", "key", "Super_L"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=1,
+            )
+        except Exception:
+            pass
+
+    return {"status": "ok", "message": "Window minimize triggered"}
+
+
+@app.get("/api/system/wifi/status")
+async def get_wifi_status():
+    """Joriy WiFi ulanish holati va IP manzilini tekshirish."""
+    status = {
+        "connected": False,
+        "ssid": "",
+        "ip": "",
+        "signal": 0,
+    }
+    if os.name == "nt":
+        status["ip"] = "127.0.0.1"
+        status["connected"] = True
+        status["ssid"] = "Lokal Tarmoq"
+        return status
+
+    try:
+        # 1. IP manzilni aniqlash
+        ip_out = subprocess.check_output(["hostname", "-I"], text=True, timeout=1).strip()
+        if ip_out:
+            status["ip"] = ip_out.split()[0]
+
+        # 2. Faol WiFi SSID ni aniqlash (nmcli)
+        nm_out = subprocess.check_output(
+            ["nmcli", "-t", "-f", "active,ssid,signal", "dev", "wifi"],
+            text=True,
+            timeout=2,
+        )
+        for line in nm_out.splitlines():
+            parts = line.split(":")
+            if parts and parts[0] == "yes" and len(parts) >= 2:
+                status["connected"] = True
+                status["ssid"] = parts[1]
+                if len(parts) >= 3 and parts[2].isdigit():
+                    status["signal"] = int(parts[2])
+                break
+    except Exception:
+        pass
+
+    if not status["connected"]:
+        try:
+            iw_out = subprocess.check_output(["iwgetid", "-r"], text=True, timeout=1).strip()
+            if iw_out:
+                status["connected"] = True
+                status["ssid"] = iw_out
+        except Exception:
+            pass
+
+    return status
+
+
+@app.get("/api/system/wifi/scan")
+async def scan_wifi_networks():
+    """Atrofdagi mavjud WiFi tarmoqlarini qidirish."""
+    networks = []
+    if os.name == "nt":
+        return {"networks": [{"ssid": "Xorazmiy_School_5G", "signal": 95, "security": "WPA2"}]}
+
+    try:
+        out = subprocess.check_output(
+            ["nmcli", "-t", "-f", "ssid,signal,security", "dev", "wifi", "list", "--rescan", "yes"],
+            text=True,
+            timeout=6,
+        )
+        seen = set()
+        for line in out.splitlines():
+            parts = line.split(":")
+            if len(parts) >= 2:
+                ssid = parts[0].strip()
+                if ssid and ssid not in seen:
+                    seen.add(ssid)
+                    sig = int(parts[1]) if parts[1].isdigit() else 50
+                    sec = parts[2] if len(parts) > 2 else "Ochiq"
+                    networks.append({"ssid": ssid, "signal": sig, "security": sec})
+    except Exception as e:
+        logger.warning(f"WiFi scan xatosi: {e}")
+
+    return {"networks": networks}
+
+
+@app.post("/api/system/wifi/connect")
+async def connect_wifi(req: WifiConnectRequest):
+    """Yangi WiFi tarmog'iga ulanish."""
+    if not req.ssid:
+        return JSONResponse({"status": "error", "message": "SSID ko'rsatilmadi"}, status_code=400)
+
+    if os.name == "nt":
+        return {"status": "ok", "message": f"'{req.ssid}' tarmog'iga ulandi (Mock)."}
+
+    try:
+        cmd = ["nmcli", "dev", "wifi", "connect", req.ssid]
+        if req.password:
+            cmd.extend(["password", req.password])
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        if res.returncode == 0:
+            return {"status": "ok", "message": f"'{req.ssid}' tarmog'iga muvaffaqiyatli ulandi!"}
+        else:
+            err_msg = res.stderr.strip() or res.stdout.strip() or "Ulanishda xatolik yuz berdi"
+            return JSONResponse({"status": "error", "message": err_msg}, status_code=400)
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+
+
+@app.post("/api/system/wifi/open-gui")
+async def open_network_gui():
+    """Raspberry Pi ish stolida tarmoq sozlamalari oynasini ochish."""
+    if os.name != "nt":
+        env = os.environ.copy()
+        if "DISPLAY" not in env and "WAYLAND_DISPLAY" not in env:
+            env["DISPLAY"] = ":0"
+        try:
+            subprocess.Popen(["nm-connection-editor"], env=env)
+            return {"status": "ok", "message": "Desktop tarmoq sozlamalari ochildi"}
+        except Exception:
+            pass
+        try:
+            subprocess.Popen(["xdotool", "key", "Super_L"], env=env)
+            return {"status": "ok", "message": "Menyu ochildi"}
+        except Exception:
+            pass
+    return {"status": "ok"}
 
 
 @app.websocket("/ws")

@@ -409,7 +409,8 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
 
     cmd = [
         browser,
-        "--kiosk",
+        f"--app=http://127.0.0.1:{config.SCREEN_PORT}",
+        "--start-maximized",
         "--noerrdialogs",
         "--disable-infobars",
         "--no-first-run",
@@ -419,7 +420,6 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
         "--overscroll-history-navigation=0",
         "--window-position=0,0",
         *extra_flags,
-        f"http://127.0.0.1:{config.SCREEN_PORT}",
     ]
 
     try:

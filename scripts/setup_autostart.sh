@@ -109,14 +109,17 @@ if command -v raspi-config >/dev/null 2>&1; then
 fi
 
 # ==============================================================================
-# 4. KERAKLI PAKETLARNI TEKSHIRISH (Chromium va Unclutter)
+# 4. KERAKLI PAKETLARNI TEKSHIRISH (Chromium va Xdotool)
 # ==============================================================================
+# unclutter kabi kursor yashiruvchi vositalar o'chiriladi
+killall unclutter 2>/dev/null || true
+
 MISSING_PKGS=""
 if ! command -v chromium-browser >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
     MISSING_PKGS="$MISSING_PKGS chromium-browser"
 fi
-if ! command -v unclutter >/dev/null 2>&1; then
-    MISSING_PKGS="$MISSING_PKGS unclutter"
+if ! command -v xdotool >/dev/null 2>&1; then
+    MISSING_PKGS="$MISSING_PKGS xdotool"
 fi
 
 if [ -n "$MISSING_PKGS" ]; then

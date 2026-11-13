@@ -33,11 +33,8 @@ if command -v xset >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
     xset s noblank 2>/dev/null || true
 fi
 
-# 3. Sichqoncha kursorini yashirish (X11)
-if command -v unclutter >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
-    killall unclutter 2>/dev/null || true
-    unclutter -idle 0.5 -root &
-fi
+# 3. Sichqoncha kursori yo'qolmasligini ta'minlash
+killall unclutter 2>/dev/null || true
 
 # 4. Brauzer dasturini aniqlash (chromium-browser yoki chromium)
 BROWSER_BIN=""
@@ -56,9 +53,10 @@ if [ -n "$WAYLAND_DISPLAY" ]; then
     EXTRA_FLAGS="--enable-features=UseOzonePlatform --ozone-platform=wayland"
 fi
 
-# 6. Chromium Kiosk rejimida ishga tushirish
+# 6. Chromium ilovasini App rejimida ochish (Minimize qilish va Desktop ga chiqish imkoniyati bilan)
 exec "$BROWSER_BIN" \
-    --kiosk \
+    --app="http://127.0.0.1:8080" \
+    --start-maximized \
     --noerrdialogs \
     --disable-infobars \
     --no-first-run \
@@ -71,5 +69,4 @@ exec "$BROWSER_BIN" \
     --overscroll-history-navigation=0 \
     --check-for-update-interval=31536000 \
     --window-position=0,0 \
-    $EXTRA_FLAGS \
-    "http://127.0.0.1:8080"
+    $EXTRA_FLAGS

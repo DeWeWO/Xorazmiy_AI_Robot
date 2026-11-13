@@ -73,7 +73,7 @@ PACKAGES=(
     v4l-utils
     libcamera-tools
     ffmpeg
-    unclutter
+    xdotool
 )
 
 for pkg in "${PACKAGES[@]}"; do
