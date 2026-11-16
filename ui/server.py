@@ -44,23 +44,32 @@ if os.path.exists(static_dir):
 
 
 def sync_background_images():
-    """Loyiha root papkasi va ui/static/backgrounds dagi fon rasmlarini avtomatik sinxronlash."""
+    """Loyiha root papkasi va ui/static/backgrounds dagi fon rasmlarini sinxronlash va tozalash."""
     bg_dir = os.path.join(static_dir, "backgrounds")
     os.makedirs(bg_dir, exist_ok=True)
     base_dir = str(config.BASE_DIR)
 
-    if os.path.exists(base_dir):
-        for fname in os.listdir(base_dir):
-            lower = fname.lower()
-            if (lower.startswith("xorazmiy_ai_") or lower.startswith("bg_") or lower.startswith("aliustoz")) and lower.endswith((".png", ".jpg", ".jpeg")):
-                src = os.path.join(base_dir, fname)
-                dst = os.path.join(bg_dir, fname)
+    # Eski keraksiz fon rasmlarini tozalash (faqat bg_aliustoz.jpg qoldiriladi)
+    obsolete_files = ["bg_blue.png", "bg_white.png", "xorazmiy_ai_blue.png", "xorazmiy_ai_white.png"]
+    for obs in obsolete_files:
+        for folder in [base_dir, bg_dir]:
+            p = os.path.join(folder, obs)
+            if os.path.exists(p):
                 try:
-                    if not os.path.exists(dst) or os.path.getsize(src) != os.path.getsize(dst):
-                        shutil.copy2(src, dst)
-                        logger.info(f"🖼️ [BG SYNC] '{fname}' muvaffaqiyatli sinxronlandi.")
-                except Exception as e:
-                    logger.warning(f"Fon rasmini sinxronlashda xatolik ({fname}): {e}")
+                    os.remove(p)
+                except Exception:
+                    pass
+
+    # Faqat bg_aliustoz.jpg asosiy fon rasmini sinxronlash
+    src = os.path.join(base_dir, "bg_aliustoz.jpg")
+    dst = os.path.join(bg_dir, "bg_aliustoz.jpg")
+    if os.path.exists(src):
+        try:
+            if not os.path.exists(dst) or os.path.getsize(src) != os.path.getsize(dst):
+                shutil.copy2(src, dst)
+                logger.info("🖼️ [BG SYNC] 'bg_aliustoz.jpg' muvaffaqiyatli sinxronlandi.")
+        except Exception as e:
+            logger.warning(f"Fon rasmini sinxronlashda xatolik: {e}")
 
 sync_background_images()
 
@@ -131,7 +140,7 @@ async def root():
 
 @app.get("/api/backgrounds")
 async def get_backgrounds():
-    """Frontend slideshow uchun barcha mavjud fon rasmlari ro'yxatini qaytarish."""
+    """Frontend slideshow uchun barcha mavjud fon rasmlari ro'yxatini qaytarish (faqat bg_aliustoz.jpg)."""
     sync_background_images()
     bg_dir = os.path.join(static_dir, "backgrounds")
     images = []
@@ -140,9 +149,7 @@ async def get_backgrounds():
             if fname.lower().endswith((".png", ".jpg", ".jpeg")):
                 images.append(f"/static/backgrounds/{fname}")
     if not images:
-        images = ["/static/backgrounds/bg_aliustoz.jpg", "/static/backgrounds/bg_blue.png"]
-    # AliUstoz rasmini har doim birinchi (standart) qilib qo'yish
-    images.sort(key=lambda x: 0 if "aliustoz" in x.lower() else 1)
+        images = ["/static/backgrounds/bg_aliustoz.jpg"]
     return JSONResponse({"status": "ok", "images": images})
 
 
