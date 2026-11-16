@@ -138,28 +138,52 @@ class IntentRouter:
             hum = sensor_data.get("hum", 45.0)
             gas_detected = sensor_data.get("gas_detected", False)
             gas_ppm = sensor_data.get("gas_ppm", 45)
+            press = sensor_data.get("pressure", 1013)
 
-            if gas_detected:
-                resp_text = (
-                    f"Diqqat! Xonada zararli gaz yoki is gazi aniqlandi! Konsentratsiya {gas_ppm} ppm. "
-                    f"Hozir havo harorati {temp} daraja, namlik {hum} foiz."
-                )
+            # Aniq qaysi datchik so'ralganini aniqlash (Spotlight Focus)
+            is_temp = any(w in q for w in ["harorat", "issiq", "sovuq", "daraja", "gradus"])
+            is_hum = any(w in q for w in ["namlik", "rutubat"])
+            is_gas = any(w in q for w in ["is gazi", "gaz", "tutun", "hid", "zaharli"])
+
+            target_sensor = "all"
+            if is_temp and not (is_hum or is_gas):
+                target_sensor = "temperature"
+                resp_text = f"Hozirgi xona harorati {temp} daraja Selsiy."
+            elif is_hum and not (is_temp or is_gas):
+                target_sensor = "humidity"
+                resp_text = f"Xonadagi havo namligi {hum} foizni tashkil qilmoqda."
+            elif is_gas and not (is_temp or is_hum):
+                target_sensor = "gas"
+                if gas_detected or gas_ppm > 80:
+                    resp_text = f"Diqqat! Havoda zararli gaz yoki is gazi aniqlandi! Konsentratsiya {gas_ppm} ppm."
+                else:
+                    resp_text = f"Havoda is gazi yoki tutun yo'q, xona havosi toza va xavfsiz. Ko'rsatkich {gas_ppm} ppm."
             else:
-                resp_text = (
-                    f"Hozir xona harorati {temp} daraja, namlik {hum} foiz. "
-                    "Havoda is gazi yoki zararli gaz sezilmayapti, barchasi me'yorda."
-                )
+                target_sensor = "all"
+                if gas_detected:
+                    resp_text = (
+                        f"Diqqat! Xonada zararli gaz yoki is gazi aniqlandi! Konsentratsiya {gas_ppm} ppm. "
+                        f"Hozir havo harorati {temp} daraja, namlik {hum} foiz."
+                    )
+                else:
+                    resp_text = (
+                        f"Hozir xona harorati {temp} daraja, namlik {hum} foiz. "
+                        "Havoda is gazi yoki zararli gaz sezilmayapti, barchasi me'yorda."
+                    )
 
-            # Ko'krak ekraniga sensorlar rejimini berish
+            # Ko'krak ekraniga aynan so'ralgan datchikni katta qilib ko'rsatish
             self._notify_ui(
                 state="DATCHIKLAR",
                 screen_mode="weather_detail",
                 payload={
                     "text": resp_text,
+                    "target_sensor": target_sensor,
                     "temperature": temp,
                     "humidity": hum,
                     "gas_ppm": gas_ppm,
                     "gas_detected": gas_detected,
+                    "pressure": press,
+                    "auto_revert_sec": 7,
                 },
             )
 
@@ -170,6 +194,7 @@ class IntentRouter:
                 "category": "SENSOR_QUERY",
                 "response_text": resp_text,
                 "sensor_data": sensor_data,
+                "target_sensor": target_sensor,
             }
 
         # -------------------------------------------------------------

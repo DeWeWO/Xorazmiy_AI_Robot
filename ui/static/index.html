@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>XORAZMIY AI ROBOT — Ekran</title>
-  <link rel="stylesheet" href="/static/style.css?v=2.3">
+  <title>ALIUSTOZ ROBOTICS — Xorazmiy AI Ekran</title>
+  <link rel="stylesheet" href="/static/style.css?v=3.0">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- 1. TO'LIQ EKRANLI ORQA FON SLIDESHOW -->
   <div id="slideshow-background" class="slideshow-background">
-    <img id="bg-slide-0" class="bg-slide active" src="/static/backgrounds/bg_blue.png" onerror="this.onerror=null; this.src='/api/background/xorazmiy_ai_blue.png';" alt="Xorazmiy AI Blue" />
-    <img id="bg-slide-1" class="bg-slide" src="/static/backgrounds/bg_white.png" onerror="this.onerror=null; this.src='/api/background/xorazmiy_ai_white.png';" alt="Xorazmiy AI White" />
+    <img id="bg-slide-0" class="bg-slide active" src="/static/backgrounds/bg_aliustoz.jpg" onerror="this.onerror=null; this.src='/api/background/bg_aliustoz.jpg';" alt="AliUstoz Robotics" />
+    <img id="bg-slide-1" class="bg-slide" src="/static/backgrounds/bg_blue.png" onerror="this.onerror=null; this.src='/api/background/xorazmiy_ai_blue.png';" alt="Xorazmiy AI Blue" />
+    <img id="bg-slide-2" class="bg-slide" src="/static/backgrounds/bg_white.png" onerror="this.onerror=null; this.src='/api/background/xorazmiy_ai_white.png';" alt="Xorazmiy AI White" />
   </div>
 
   <div class="screen-container">
@@ -21,40 +22,77 @@
       <div class="brand-minimal">
         <div class="pulse-dot" id="system-status-dot"></div>
         <div class="brand-names">
-          <span class="brand-name">XORAZMIY AI</span>
-          <span class="brand-sub">URGANCH</span>
+          <span class="brand-name">ALIUSTOZ ROBOTICS</span>
+          <span class="brand-sub">XORAZMIY AI</span>
         </div>
       </div>
 
-      <!-- 3. O'NG BURCHAK: DATCHIKLAR VA TIZIM TUGMALARI -->
+      <!-- 3. O'NG BURCHAK: DATCHIKLAR VA TIZIM TUGMALARI (EMOJISIZ - TOZA SVG ICOLAR) -->
       <div class="top-right-group">
         <div class="mini-sensor-widget" id="corner-sensors">
-          <div class="sensor-chip">
-            <span class="chip-icon">🌡️</span>
+          <!-- Harorat -->
+          <div class="sensor-chip" title="Xona harorati">
+            <span class="chip-icon icon-temp-color">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+              </svg>
+            </span>
             <span id="mini-temp">24.0°C</span>
           </div>
+
           <div class="chip-sep">|</div>
-          <div class="sensor-chip">
-            <span class="chip-icon">💧</span>
+
+          <!-- Namlik -->
+          <div class="sensor-chip" title="Havo namligi">
+            <span class="chip-icon icon-hum-color">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+            </span>
             <span id="mini-hum">45%</span>
           </div>
+
           <div class="chip-sep">|</div>
-          <div class="sensor-chip">
-            <span class="chip-icon" id="mini-gas-icon">🟢</span>
+
+          <!-- Is Gazi / Havo sifati -->
+          <div class="sensor-chip" id="mini-gas-chip" title="Is gazi va havo tozaligi">
+            <span class="chip-icon" id="mini-gas-icon-wrap">
+              <svg class="ui-icon icon-gas-status icon-gas-safe" id="mini-gas-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12h6"/>
+                <path d="M12 9v6"/>
+              </svg>
+            </span>
             <span id="mini-gas">Havo toza</span>
           </div>
+
           <div class="chip-sep">|</div>
-          <div class="clock-chip" id="clock-display">12:00:00</div>
+
+          <!-- Soat -->
+          <div class="clock-chip">
+            <svg class="ui-icon icon-clock-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span id="clock-display">12:00:00</span>
+          </div>
         </div>
 
         <!-- TIZIM HARAKATLARI: WIFI VA OYNANI KICHRAYTIRISH (MINIMIZE) -->
         <div class="window-action-chips">
           <button id="btn-wifi-modal-open" class="action-chip btn-wifi" title="WiFi tarmoqlari">
-            <span class="action-icon">📶</span>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
+            </svg>
             <span id="top-wifi-label">WiFi</span>
           </button>
           <button id="btn-minimize-window" class="action-chip btn-min" title="Oynani kichraytirish (Desktop ga chiqish)">
-            <span class="action-icon">🗕</span>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
           </button>
         </div>
       </div>
@@ -62,9 +100,17 @@
 
     <!-- 4. IS GAZI TREVOGA BANNERI (AVTOMATIK) -->
     <div id="gas-alert-banner" class="gas-alert-banner" style="display: none;">
-      <span class="alert-icon">⚠️</span>
+      <svg class="ui-icon icon-alert-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
       <span class="alert-text">DIQQAT! XONADA ZARARLI IS GAZI / TUTUN ANIQLANDI!</span>
-      <span class="alert-icon">⚠️</span>
+      <svg class="ui-icon icon-alert-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
     </div>
 
     <!-- 5. ASOSIY DINAMIK OVERLAY MAYDONI -->
@@ -74,7 +120,12 @@
       <section id="view-idle" class="view-panel active">
         <div class="idle-watermark">
           <div class="mic-hint-badge">
-            <span class="mic-pulse-icon">🎙️</span>
+            <svg class="ui-icon icon-mic-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
             <span class="mic-hint-text">Muloqot uchun: «XORAZMIY» deb chaqiring</span>
           </div>
         </div>
@@ -84,7 +135,14 @@
       <section id="view-listening" class="view-panel">
         <div class="interaction-card listening-card">
           <div class="voice-anim-circle">
-            <div class="mic-core-icon">🎙️</div>
+            <div class="mic-core-icon">
+              <svg class="ui-icon icon-mic-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+            </div>
             <div class="pulse-ring r1"></div>
             <div class="pulse-ring r2"></div>
           </div>
@@ -103,10 +161,14 @@
         <div class="interaction-card thinking-card">
           <div class="ai-spark-circle">
             <div class="ring-spinner"></div>
-            <div class="core-spark">⚡</div>
+            <div class="core-spark">
+              <svg class="ui-icon icon-spark-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
           </div>
           <h2 class="action-title">Ilmiy tahlil qilinmoqda...</h2>
-          <p class="action-sub">Groq AI intellekti eng maqbul javobni tayyorlamoqda</p>
+          <p class="action-sub">AI intellekti eng maqbul javobni tayyorlamoqda</p>
         </div>
       </section>
 
@@ -114,8 +176,16 @@
       <section id="view-speaking" class="view-panel">
         <div class="speaking-hud">
           <div class="speaking-header">
-            <span class="robot-avatar">🤖</span>
-            <span class="speaking-title">XORAZMIY AI JAVOBI</span>
+            <span class="robot-avatar">
+              <svg class="ui-icon icon-robot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="10" rx="2"/>
+                <circle cx="12" cy="5" r="2"/>
+                <path d="M12 7v4"/>
+                <line x1="8" y1="16" x2="8.01" y2="16"/>
+                <line x1="16" y1="16" x2="16.01" y2="16"/>
+              </svg>
+            </span>
+            <span class="speaking-title">ALIUSTOZ AI JAVOBI</span>
           </div>
           <div class="speech-bubble">
             <p class="speech-text" id="spoken-text">Labbay, eshitaman!</p>
@@ -132,7 +202,9 @@
       <section id="view-vision" class="view-panel">
         <div class="vision-hud-container">
           <div class="hud-top-info">
-            <span class="hud-rec">● JONLI KAMERA</span>
+            <span class="hud-rec">
+              <span class="rec-dot"></span> JONLI KAMERA
+            </span>
             <span id="vision-status-text">AI KO'RISH TAHLILI</span>
           </div>
           <div class="hud-viewfinder">
@@ -152,45 +224,123 @@
 
       <!-- F) DATCHIKLARNI KATTA KO'RSATISH (Mikrofon orqali so'ralganda) -->
       <section id="view-weather" class="view-panel">
-        <div class="sensor-modal-card">
+        
+        <!-- F1: SPOTLIGHT VIEW (Aynan so'ralgan bitta datchikni juda katta qilib ko'rsatish) -->
+        <div id="sensor-spotlight-box" class="sensor-spotlight-card">
+          <div class="spotlight-header">
+            <span class="spotlight-badge" id="spotlight-badge">ESP32 SENSOR MONITOR</span>
+            <h2 class="spotlight-title" id="spotlight-title">Xona Harorati</h2>
+          </div>
+
+          <div class="spotlight-body">
+            <div class="spotlight-icon-wrapper" id="spotlight-icon-wrap">
+              <!-- Dinamik SVG icon -->
+              <svg class="ui-icon-spotlight" id="spotlight-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+              </svg>
+            </div>
+
+            <div class="spotlight-value-group">
+              <div class="spotlight-main-value" id="spotlight-val">24.0°C</div>
+              <div class="spotlight-status-chip" id="spotlight-status">
+                <span class="status-indicator-dot" id="spotlight-dot"></span>
+                <span id="spotlight-status-text">Optimal me'yorda</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="spotlight-bar-container">
+            <div class="spotlight-bar-track">
+              <div class="spotlight-bar-fill" id="spotlight-bar-fill" style="width: 50%;"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer-hint">
+            <svg class="ui-icon icon-hint-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span id="spotlight-revert-hint">Bir necha soniyadan so'ng odatiy holatga qaytadi...</span>
+          </div>
+        </div>
+
+        <!-- F2: GRID VIEW (Barcha datchiklar birgalikda so'ralganda) -->
+        <div id="sensor-grid-box" class="sensor-modal-card" style="display: none;">
           <div class="modal-header">
             <span class="modal-badge">ESP32 IQLIM VA EKOLOGIYA</span>
             <h2 class="modal-title">Xona Datchiklari Ko'rsatkichlari</h2>
           </div>
+
           <div class="sensor-big-grid">
+            <!-- Harorat -->
             <div class="big-gauge-card temp-card">
-              <span class="gauge-icon">🌡️</span>
+              <div class="gauge-icon-box temp-icon-box">
+                <svg class="ui-icon-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                </svg>
+              </div>
               <span class="gauge-big-val" id="full-temp">24.0°C</span>
               <span class="gauge-label">Harorat</span>
             </div>
+
+            <!-- Namlik -->
             <div class="big-gauge-card hum-card">
-              <span class="gauge-icon">💧</span>
+              <div class="gauge-icon-box hum-icon-box">
+                <svg class="ui-icon-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                </svg>
+              </div>
               <span class="gauge-big-val" id="full-hum">45%</span>
               <span class="gauge-label">Havo Namligi</span>
             </div>
+
+            <!-- Is gazi -->
             <div class="big-gauge-card gas-card" id="full-gas-box">
-              <span class="gauge-icon" id="full-gas-icon">🍃</span>
+              <div class="gauge-icon-box gas-icon-box" id="full-gas-icon-wrap">
+                <svg class="ui-icon-large" id="full-gas-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12h6"/>
+                  <path d="M12 9v6"/>
+                </svg>
+              </div>
               <span class="gauge-big-val" id="full-gas">45 PPM</span>
               <span class="gauge-label">Is Gazi & Tutun</span>
             </div>
+
+            <!-- Bosim -->
             <div class="big-gauge-card press-card">
-              <span class="gauge-icon">🧭</span>
+              <div class="gauge-icon-box press-icon-box">
+                <svg class="ui-icon-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="m14 10-4 4"/>
+                  <path d="M12 6v2"/>
+                  <path d="M6 12h2"/>
+                  <path d="M16 12h2"/>
+                </svg>
+              </div>
               <span class="gauge-big-val" id="full-press">1013 hPa</span>
               <span class="gauge-label">Atmosfera Bosimi</span>
             </div>
           </div>
+
           <div class="modal-footer-hint">Birozdan so'ng odatiy holatga qaytadi...</div>
         </div>
+
       </section>
 
     </main>
 
-    <!-- 7. WIFI TARMOQ SOZLAMALARI MODALI -->
+    <!-- 6. WIFI TARMOQ SOZLAMALARI MODALI -->
     <div id="wifi-modal" class="wifi-modal-backdrop" style="display: none;">
       <div class="wifi-modal-box">
         <div class="wifi-modal-header">
           <div class="wifi-header-title">
-            <span class="wifi-icon-large">📶</span>
+            <svg class="ui-icon-wifi-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
+            </svg>
             <h3>WiFi Tarmoq Sozlamalari</h3>
           </div>
           <button id="btn-close-wifi-modal" class="wifi-close-btn" title="Yopish">✕</button>
@@ -206,19 +356,33 @@
 
         <div class="wifi-scan-header">
           <span>Atrofdagi tarmoqlar:</span>
-          <button id="btn-rescan-wifi" class="wifi-scan-btn">🔄 Qidirish</button>
+          <button id="btn-rescan-wifi" class="wifi-scan-btn">
+            <svg class="ui-icon icon-spin-hover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            Qidirish
+          </button>
         </div>
 
         <div id="wifi-networks-list" class="wifi-networks-list">
-          <div class="wifi-empty-hint">Tarmoqlarni qidirish uchun "🔄 Qidirish" tugmasini bosing</div>
+          <div class="wifi-empty-hint">Tarmoqlarni qidirish uchun "Qidirish" tugmasini bosing</div>
         </div>
 
         <div class="wifi-connect-panel">
           <input type="text" id="wifi-ssid-input" class="wifi-input" placeholder="Tanlangan WiFi nomi..." readonly />
           <input type="password" id="wifi-pass-input" class="wifi-input" placeholder="Parolni kiriting..." />
           <div class="wifi-actions-row">
-            <button id="btn-connect-wifi" class="wifi-connect-btn">⚡ Ulanish</button>
-            <button id="btn-open-os-wifi" class="wifi-os-btn" title="Raspberry Pi Desktop tarmoq sozlamasini ochish">🖥️ Desktop Sozlamalar</button>
+            <button id="btn-connect-wifi" class="wifi-connect-btn">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              Ulanish
+            </button>
+            <button id="btn-open-os-wifi" class="wifi-os-btn" title="Raspberry Pi Desktop tarmoq sozlamasini ochish">
+              Desktop Sozlamalar
+            </button>
           </div>
           <div id="wifi-result-msg" class="wifi-result-msg"></div>
         </div>
@@ -227,6 +391,6 @@
 
   </div>
 
-  <script src="/static/script.js?v=2.3"></script>
+  <script src="/static/script.js?v=3.0"></script>
 </body>
 </html>

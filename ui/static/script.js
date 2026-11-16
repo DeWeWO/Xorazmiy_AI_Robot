@@ -18,16 +18,25 @@ const spokenTextEl = document.getElementById('spoken-text');
 const miniTempEl = document.getElementById('mini-temp');
 const miniHumEl = document.getElementById('mini-hum');
 const miniGasEl = document.getElementById('mini-gas');
-const miniGasIconEl = document.getElementById('mini-gas-icon');
+const miniGasSvg = document.getElementById('mini-gas-svg');
 const gasAlertBanner = document.getElementById('gas-alert-banner');
 
-// Katta datchik modal elementlari
+// Katta datchik modal elementlari (Grid View)
+const sensorGridBox = document.getElementById('sensor-grid-box');
 const fullTempEl = document.getElementById('full-temp');
 const fullHumEl = document.getElementById('full-hum');
 const fullGasEl = document.getElementById('full-gas');
 const fullGasBox = document.getElementById('full-gas-box');
-const fullGasIcon = document.getElementById('full-gas-icon');
+const fullGasSvg = document.getElementById('full-gas-svg');
 const fullPressEl = document.getElementById('full-press');
+
+// Katta datchik SPOTLIGHT elementlari (Aynan so'ralgan bitta datchik uchun)
+const sensorSpotlightBox = document.getElementById('sensor-spotlight-box');
+const spotlightTitle = document.getElementById('spotlight-title');
+const spotlightSvg = document.getElementById('spotlight-svg');
+const spotlightVal = document.getElementById('spotlight-val');
+const spotlightStatusText = document.getElementById('spotlight-status-text');
+const spotlightBarFill = document.getElementById('spotlight-bar-fill');
 
 // Vision elementlari
 const cameraSnapshotEl = document.getElementById('camera-snapshot');
@@ -176,30 +185,36 @@ function handleMessage(data) {
         miniGasEl.textContent = 'XAVFLI GAZ!';
         miniGasEl.style.color = '#ef4444';
       }
-      if (miniGasIconEl) miniGasIconEl.textContent = '🔴';
+      if (miniGasSvg) {
+        miniGasSvg.classList.remove('icon-gas-safe');
+        miniGasSvg.classList.add('icon-gas-danger');
+      }
       if (gasAlertBanner) gasAlertBanner.style.display = 'flex';
 
       if (fullGasEl) {
         fullGasEl.textContent = `${gasPpm} PPM`;
         fullGasEl.style.color = '#ef4444';
       }
-      if (fullGasIcon) fullGasIcon.textContent = '⚠️';
+      if (fullGasSvg) fullGasSvg.style.stroke = '#ef4444';
     } else {
       if (miniGasEl) {
         miniGasEl.textContent = 'Havo toza';
         miniGasEl.style.color = '#10b981';
       }
-      if (miniGasIconEl) miniGasIconEl.textContent = '🟢';
+      if (miniGasSvg) {
+        miniGasSvg.classList.remove('icon-gas-danger');
+        miniGasSvg.classList.add('icon-gas-safe');
+      }
       if (gasAlertBanner) gasAlertBanner.style.display = 'none';
 
       if (fullGasEl) {
         fullGasEl.textContent = `${gasPpm} PPM`;
         fullGasEl.style.color = '#10b981';
       }
-      if (fullGasIcon) fullGasIcon.textContent = '🍃';
+      if (fullGasSvg) fullGasSvg.style.stroke = '#10b981';
     }
 
-    // Katta modal ko'rsatkichlari
+    // Katta modal ko'rsatkichlari (Grid View uchun)
     if (fullTempEl) fullTempEl.textContent = t;
     if (fullHumEl) fullHumEl.textContent = h;
     if (fullPressEl) fullPressEl.textContent = p;
@@ -251,7 +266,7 @@ function handleMessage(data) {
     case 'vision_result':
       switchView('vision', 9000); // Natija 9 soniya ko'rsatilib yana qaytadi
       if (visionStatusTextEl) {
-        visionStatusTextEl.textContent = '🟢 AI VISION: OBYEKTLAR ANIQLANDI';
+        visionStatusTextEl.textContent = 'AI VISION: OBYEKTLAR ANIQLANDI';
       }
       if (data.payload && data.payload.image_base64) {
         cameraSnapshotEl.src = data.payload.image_base64;
@@ -261,7 +276,7 @@ function handleMessage(data) {
         data.payload.detected_objects.forEach((obj) => {
           const span = document.createElement('span');
           span.className = 'tag';
-          span.textContent = `📍 ${obj.toUpperCase()}`;
+          span.textContent = obj.toUpperCase();
           detectedTagsListEl.appendChild(span);
         });
       }
@@ -271,11 +286,85 @@ function handleMessage(data) {
       break;
 
     // FOYDALANUVCHI TALABI:
-    // Faqatgina mikrofon orqali so'ralganida ekranda datchiklar katta qilib ko'rsatiladi
-    // va 7 soniya turib yana avtomatik default (slideshow) holatiga qaytadi!
-    case 'weather_detail':
-      switchView('weather', 7000);
+    // Faqatgina mikrofon orqali so'ralganida ekranda aynan shu datchik katta qilib ko'rsatiladi
+    // va bir necha soniya turib yana avtomatik default (slideshow) holatiga qaytadi!
+    case 'weather_detail': {
+      const payload = data.payload || {};
+      const target = payload.target_sensor || 'all';
+      const revertSec = payload.auto_revert_sec || 7;
+
+      const rawT = (payload.temperature !== undefined) ? payload.temperature : (data.sensors && data.sensors.temp);
+      const rawH = (payload.humidity !== undefined) ? payload.humidity : (data.sensors && data.sensors.hum);
+      const rawG = (payload.gas_ppm !== undefined) ? payload.gas_ppm : (data.sensors && data.sensors.gas_ppm);
+      const isGasDanger = !!(payload.gas_detected || (data.sensors && data.sensors.gas_detected));
+
+      const tText = rawT !== undefined ? `${rawT}°C` : '24.0°C';
+      const hText = rawH !== undefined ? `${rawH}%` : '45%';
+      const gText = rawG !== undefined ? `${rawG} PPM` : '45 PPM';
+
+      if (sensorSpotlightBox && sensorGridBox) {
+        if (target === 'temperature') {
+          sensorSpotlightBox.style.display = 'flex';
+          sensorGridBox.style.display = 'none';
+          sensorSpotlightBox.className = 'sensor-spotlight-card spotlight-temp';
+          if (spotlightTitle) spotlightTitle.textContent = 'Xona Harorati';
+          if (spotlightVal) spotlightVal.textContent = tText;
+          if (spotlightSvg) {
+            spotlightSvg.innerHTML = '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>';
+          }
+          const numT = parseFloat(rawT) || 24;
+          let statusStr = "Mo'tadil (Optimal: 20°C - 26°C)";
+          let barPct = 50;
+          if (numT > 27) { statusStr = "Issiq daraja"; barPct = 85; }
+          else if (numT < 19) { statusStr = "Salqin daraja"; barPct = 25; }
+          if (spotlightStatusText) spotlightStatusText.textContent = statusStr;
+          if (spotlightBarFill) spotlightBarFill.style.width = `${barPct}%`;
+
+        } else if (target === 'humidity') {
+          sensorSpotlightBox.style.display = 'flex';
+          sensorGridBox.style.display = 'none';
+          sensorSpotlightBox.className = 'sensor-spotlight-card spotlight-hum';
+          if (spotlightTitle) spotlightTitle.textContent = 'Havo Namligi';
+          if (spotlightVal) spotlightVal.textContent = hText;
+          if (spotlightSvg) {
+            spotlightSvg.innerHTML = '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>';
+          }
+          const numH = parseFloat(rawH) || 45;
+          const statusStr = (numH >= 35 && numH <= 65) ? "Qulay me'yor (40% - 60%)" : "Me'yordan farqli";
+          if (spotlightStatusText) spotlightStatusText.textContent = statusStr;
+          if (spotlightBarFill) spotlightBarFill.style.width = `${Math.min(100, Math.max(10, numH))}%`;
+
+        } else if (target === 'gas') {
+          sensorSpotlightBox.style.display = 'flex';
+          sensorGridBox.style.display = 'none';
+          if (spotlightSvg) {
+            spotlightSvg.innerHTML = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/><path d="M12 9v6"/>';
+          }
+          if (isGasDanger || (parseFloat(rawG) || 0) > 80) {
+            sensorSpotlightBox.className = 'sensor-spotlight-card spotlight-gas-danger';
+            if (spotlightTitle) spotlightTitle.textContent = 'Is Gazi & Tutun';
+            if (spotlightVal) spotlightVal.textContent = gText;
+            if (spotlightStatusText) spotlightStatusText.textContent = 'DIQQAT! ZARARLI GAZ ANIQLANDI!';
+            if (spotlightBarFill) spotlightBarFill.style.width = '100%';
+          } else {
+            sensorSpotlightBox.className = 'sensor-spotlight-card spotlight-gas-safe';
+            if (spotlightTitle) spotlightTitle.textContent = 'Havo Sifati (Is Gazi)';
+            if (spotlightVal) spotlightVal.textContent = gText;
+            if (spotlightStatusText) spotlightStatusText.textContent = "Havo toza va xavfsiz (Me'yorda)";
+            const numG = parseFloat(rawG) || 45;
+            if (spotlightBarFill) spotlightBarFill.style.width = `${Math.min(100, Math.max(15, (numG / 100) * 100))}%`;
+          }
+
+        } else {
+          // 'all' yoki umumiy datchiklar ko'rinishi
+          sensorSpotlightBox.style.display = 'none';
+          sensorGridBox.style.display = 'flex';
+        }
+      }
+
+      switchView('weather', revertSec * 1000);
       break;
+    }
 
     default:
       break;
@@ -375,7 +464,7 @@ function scanWifiNetworks() {
         const item = document.createElement('div');
         item.className = 'wifi-network-item';
         item.innerHTML = `
-          <span class="wifi-net-name">📶 ${net.ssid}</span>
+          <span class="wifi-net-name">${net.ssid}</span>
           <span class="wifi-net-meta">${net.signal}% · ${net.security}</span>
         `;
         item.addEventListener('click', () => {
@@ -412,7 +501,7 @@ if (btnConnectWifi) {
       return;
     }
     if (wifiResultMsg) {
-      wifiResultMsg.textContent = `'${ssid}' ga ulanmoqda... ⏳`;
+      wifiResultMsg.textContent = `'${ssid}' ga ulanmoqda...`;
       wifiResultMsg.style.color = '#00f0ff';
     }
     fetch('/api/system/wifi/connect', {
@@ -424,7 +513,7 @@ if (btnConnectWifi) {
       .then((res) => {
         if (res.status === 'ok') {
           if (wifiResultMsg) {
-            wifiResultMsg.textContent = `✅ ${res.message}`;
+            wifiResultMsg.textContent = res.message || 'Muvaffaqiyatli ulandi!';
             wifiResultMsg.style.color = '#10b981';
           }
           checkWifiStatus();
@@ -433,14 +522,14 @@ if (btnConnectWifi) {
           }, 2000);
         } else {
           if (wifiResultMsg) {
-            wifiResultMsg.textContent = `❌ Xatolik: ${res.message || "Ulanib bo'lmadi"}`;
+            wifiResultMsg.textContent = `Xatolik: ${res.message || "Ulanib bo'lmadi"}`;
             wifiResultMsg.style.color = '#ef4444';
           }
         }
       })
       .catch((err) => {
         if (wifiResultMsg) {
-          wifiResultMsg.textContent = `❌ Tarmoq xatosi: ${err.message}`;
+          wifiResultMsg.textContent = `Tarmoq xatosi: ${err.message}`;
           wifiResultMsg.style.color = '#ef4444';
         }
       });

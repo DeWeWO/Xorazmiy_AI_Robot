@@ -52,7 +52,7 @@ def sync_background_images():
     if os.path.exists(base_dir):
         for fname in os.listdir(base_dir):
             lower = fname.lower()
-            if (lower.startswith("xorazmiy_ai_") or lower.startswith("bg_")) and lower.endswith((".png", ".jpg", ".jpeg")):
+            if (lower.startswith("xorazmiy_ai_") or lower.startswith("bg_") or lower.startswith("aliustoz")) and lower.endswith((".png", ".jpg", ".jpeg")):
                 src = os.path.join(base_dir, fname)
                 dst = os.path.join(bg_dir, fname)
                 try:
@@ -140,7 +140,9 @@ async def get_backgrounds():
             if fname.lower().endswith((".png", ".jpg", ".jpeg")):
                 images.append(f"/static/backgrounds/{fname}")
     if not images:
-        images = ["/static/backgrounds/bg_blue.png", "/static/backgrounds/bg_white.png"]
+        images = ["/static/backgrounds/bg_aliustoz.jpg", "/static/backgrounds/bg_blue.png"]
+    # AliUstoz rasmini har doim birinchi (standart) qilib qo'yish
+    images.sort(key=lambda x: 0 if "aliustoz" in x.lower() else 1)
     return JSONResponse({"status": "ok", "images": images})
 
 

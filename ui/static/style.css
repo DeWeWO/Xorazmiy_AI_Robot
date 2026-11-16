@@ -39,7 +39,7 @@ body {
   width: 100vw;
   height: 100vh;
   z-index: 0;
-  background-color: #02050e;
+  background-color: #000000;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -703,6 +703,362 @@ body {
   grid-template-columns: repeat(2, 1fr);
   gap: 18px;
   margin-bottom: 20px;
+}
+
+/* ==============================================================================
+   SVG ICOLAR SOZLAMASI (EMOJISIZ - TOZA VEKTOR GRAFIKA)
+   ============================================================================== */
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  vertical-align: middle;
+  stroke: currentColor;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.icon-temp-color {
+  color: #f59e0b;
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon-hum-color {
+  color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon-gas-safe {
+  color: #10b981;
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.6));
+}
+
+.icon-gas-danger {
+  color: #ef4444;
+  filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.9));
+  animation: iconBlink 0.6s infinite alternate;
+}
+
+@keyframes iconBlink {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1.15); opacity: 1; }
+}
+
+.clock-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  color: var(--neon-cyan);
+  font-weight: 700;
+}
+
+.icon-clock-mini {
+  width: 14px;
+  height: 14px;
+  color: var(--neon-cyan);
+}
+
+.icon-alert-svg {
+  width: 22px;
+  height: 22px;
+  color: #ffffff;
+}
+
+.icon-mic-hint {
+  width: 18px;
+  height: 18px;
+  color: var(--neon-cyan);
+}
+
+.icon-mic-large {
+  width: 44px;
+  height: 44px;
+  color: var(--neon-cyan);
+}
+
+.icon-spark-large {
+  width: 42px;
+  height: 42px;
+  color: var(--neon-gold);
+}
+
+.icon-robot-svg {
+  width: 24px;
+  height: 24px;
+  color: var(--neon-cyan);
+}
+
+.ui-icon-wifi-large {
+  width: 28px;
+  height: 28px;
+  color: var(--neon-cyan);
+}
+
+.icon-spin-hover:hover {
+  transform: rotate(180deg);
+}
+
+.rec-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  margin-right: 6px;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.icon-hint-clock {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ==============================================================================
+   SPOTLIGHT VIEW (MIKROFON ORQALI SO'RALGAN ANIQ DATCHIKNI KATTA QILISH)
+   ============================================================================== */
+.sensor-spotlight-card {
+  background: rgba(4, 10, 26, 0.94);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1.5px solid var(--border-neon);
+  border-radius: 32px;
+  padding: 38px 48px;
+  width: 90%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 50px rgba(0, 240, 255, 0.25);
+  animation: spotlightZoomIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.4s ease;
+}
+
+@keyframes spotlightZoomIn {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.spotlight-header {
+  margin-bottom: 22px;
+}
+
+.spotlight-badge {
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  color: var(--neon-cyan);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.spotlight-title {
+  font-family: var(--font-title);
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 6px;
+  letter-spacing: 1px;
+}
+
+.spotlight-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.spotlight-icon-wrapper {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 240, 255, 0.08);
+  border: 2px solid var(--neon-cyan);
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.35);
+  transition: all 0.4s ease;
+}
+
+.ui-icon-spotlight {
+  width: 52px;
+  height: 52px;
+  stroke: var(--neon-cyan);
+  transition: all 0.4s ease;
+}
+
+.spotlight-value-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.spotlight-main-value {
+  font-family: var(--font-title);
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #ffffff;
+  line-height: 1.1;
+  text-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+}
+
+.spotlight-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 16px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 20px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.status-indicator-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.spotlight-bar-container {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.spotlight-bar-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.spotlight-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue));
+  border-radius: 4px;
+  box-shadow: 0 0 12px var(--neon-cyan);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Spotlight Theme Modifiers */
+.spotlight-temp .spotlight-icon-wrapper {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: #f59e0b;
+  box-shadow: 0 0 35px rgba(245, 158, 11, 0.4);
+}
+.spotlight-temp .ui-icon-spotlight { stroke: #f59e0b; }
+.spotlight-temp .spotlight-main-value {
+  color: #f59e0b;
+  text-shadow: 0 0 25px rgba(245, 158, 11, 0.6);
+}
+.spotlight-temp .spotlight-bar-fill {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+  box-shadow: 0 0 12px #f59e0b;
+}
+
+.spotlight-hum .spotlight-icon-wrapper {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: #38bdf8;
+  box-shadow: 0 0 35px rgba(56, 189, 248, 0.4);
+}
+.spotlight-hum .ui-icon-spotlight { stroke: #38bdf8; }
+.spotlight-hum .spotlight-main-value {
+  color: #38bdf8;
+  text-shadow: 0 0 25px rgba(56, 189, 248, 0.6);
+}
+.spotlight-hum .spotlight-bar-fill {
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9);
+  box-shadow: 0 0 12px #38bdf8;
+}
+
+.spotlight-gas-safe .spotlight-icon-wrapper {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #10b981;
+  box-shadow: 0 0 35px rgba(16, 185, 129, 0.4);
+}
+.spotlight-gas-safe .ui-icon-spotlight { stroke: #10b981; }
+.spotlight-gas-safe .spotlight-main-value {
+  color: #10b981;
+  text-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+}
+
+.spotlight-gas-danger .spotlight-icon-wrapper {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  box-shadow: 0 0 45px rgba(239, 68, 68, 0.7);
+  animation: alertPulse 0.8s infinite alternate;
+}
+.spotlight-gas-danger .ui-icon-spotlight { stroke: #ef4444; }
+.spotlight-gas-danger .spotlight-main-value {
+  color: #ef4444;
+  text-shadow: 0 0 30px rgba(239, 68, 68, 0.8);
+}
+.spotlight-gas-danger .spotlight-status-chip {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.spotlight-gas-danger .status-indicator-dot {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+}
+.spotlight-gas-danger .spotlight-bar-fill {
+  background: #ef4444;
+  box-shadow: 0 0 15px #ef4444;
+}
+
+/* Grid View Icon Boxes */
+.gauge-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.temp-icon-box {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.hum-icon-box {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+}
+
+.gas-icon-box {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.press-icon-box {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+}
+
+.ui-icon-large {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
 }
 
 .big-gauge-card {
