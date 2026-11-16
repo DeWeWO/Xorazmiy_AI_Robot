@@ -35,12 +35,44 @@ class IntentRouter:
         esp32: Optional[ESP32Bridge] = None,
         llm: Optional[LLMVisionService] = None,
         ui_callback: Optional[Callable[[str, str, Dict[str, Any]], None]] = None,
+        eyes: Optional[Any] = None,
     ):
         self.tts = tts or TTSService()
         self.camera = camera or CameraService.get_instance()
         self.esp32 = esp32 or ESP32Bridge.get_instance()
         self.llm = llm or LLMVisionService()
         self.ui_callback = ui_callback
+        self.eyes = eyes
+
+    def set_eyes(self, eyes: Any):
+        """ESP32-S3 ko'z kontrollerini bog'lash."""
+        self.eyes = eyes
+
+    def set_eye_emotion(self, emotion: str):
+        """ESP32-S3 ko'z platasiga holat o'zgartirish buyrug'ini uzatish."""
+        if self.eyes:
+            try:
+                self.eyes.set_emotion(emotion)
+            except Exception as e:
+                logger.debug(f"Ko'z holatini o'zgartirishda ogohlantirish: {e}")
+
+    def set_eye_style(self, style: str) -> bool:
+        """ESP32-S3 ko'z platasiga uslub o'zgartirish buyrug'ini uzatish (cyber, pixar, human)."""
+        if self.eyes and hasattr(self.eyes, "set_style"):
+            try:
+                return self.eyes.set_style(style)
+            except Exception as e:
+                logger.debug(f"Ko'z uslubini o'zgartirishda ogohlantirish: {e}")
+        return False
+
+    def cycle_eye_style(self) -> str:
+        """ESP32-S3 ko'z platasini navbatdagi uslubga o'tkazish."""
+        if self.eyes and hasattr(self.eyes, "cycle_style"):
+            try:
+                return self.eyes.cycle_style()
+            except Exception as e:
+                logger.debug(f"Ko'z uslubini almashtirishda ogohlantirish: {e}")
+        return "cyber"
 
     def set_ui_callback(self, cb: Callable[[str, str, Dict[str, Any]], None]):
         self.ui_callback = cb
@@ -51,6 +83,12 @@ class IntentRouter:
                 self.ui_callback(state, screen_mode, payload)
             except Exception as e:
                 logger.debug(f"UI xabarnoma xatosi: {e}")
+
+    def is_eye_style_query(self, query: str) -> bool:
+        q = query.lower()
+        has_eye = any(w in q for w in ["ko'z", "koz", "ko‘z", "ko`z", "eyes", "eye"])
+        has_action = any(w in q for w in ["o'zgartir", "almashtir", "stil", "uslub", "kiber", "cyber", "multfilm", "pixar", "inson", "odam", "human", "qanaqa", "tur", "ko'rinish"])
+        return has_eye and has_action
 
     def is_vision_query(self, query: str) -> bool:
         q = query.lower()
@@ -77,11 +115,45 @@ class IntentRouter:
 
     def route_and_execute(self, user_query: str) -> Dict[str, Any]:
         """Foydalanuvchi buyrug'ini 4 yo'nalish bo'yicha tahlil qilib, to'liq
-
-        bajaradi.
+        bajaradi va ESP32-S3 ko'z platasiga tegishli animatsiya buyruqlarini uzatadi.
         """
         q = user_query.strip()
         logger.info(f"🧭 [ROUTER] Buyruq qabul qilindi: «{q}»")
+
+        # -------------------------------------------------------------
+        # MAXSUS BUYRUQ: Ko'z uslubini o'zgartirish (Cyber / Pixar / Human)
+        # -------------------------------------------------------------
+        if self.is_eye_style_query(q):
+            logger.info("👀 [ROUTER] Ko'z uslubini o'zgartirish buyrug'i tanlandi.")
+            ql = q.lower()
+            if any(w in ql for w in ["kiber", "cyber", "robot"]):
+                self.set_eye_style("cyber")
+                resp_text = "Ko'z uslubim zamonaviy kiber robot rejimiga o'tkazildi."
+            elif any(w in ql for w in ["multfilm", "pixar", "multik", "katta"]):
+                self.set_eye_style("pixar")
+                resp_text = "Ko'z uslubim quvnoq multfilm rejimiga o'tkazildi."
+            elif any(w in ql for w in ["inson", "odam", "human", "tabiiy", "organik"]):
+                self.set_eye_style("human")
+                resp_text = "Ko'z uslubim tabiiy inson ko'zi rejimiga o'tkazildi."
+            else:
+                new_style = self.cycle_eye_style()
+                style_names = {"cyber": "kiber robot", "pixar": "multfilm", "human": "tabiiy inson"}
+                resp_text = f"Ko'z uslubim {style_names.get(new_style, new_style)} ko'rinishiga o'zgartirildi."
+
+            self._notify_ui(
+                state="GAPIRMOQDA",
+                screen_mode="speaking",
+                payload={"text": resp_text},
+            )
+            self.set_eye_emotion("happy")
+            self.esp32.execute_gesture("nod")
+            self.tts.speak(resp_text, wait_complete=True)
+            self.set_eye_emotion("idle")
+
+            return {
+                "category": "EYE_STYLE_QUERY",
+                "response_text": resp_text,
+            }
 
         # -------------------------------------------------------------
         # 1-YO'NALISH: VISION_QUERY (Kamera — "Oldingda nima bor?")
@@ -89,7 +161,8 @@ class IntentRouter:
         if self.is_vision_query(q):
             logger.info("📸 [ROUTER] 1-YO'NALISH: VISION_QUERY tanlandi.")
 
-            # 1. Tezkor "Hozir ko'raman..." (0.01s keshdan yangraydi)
+            # 1. Ob'yektni qidirish va skanerlash rejimida ko'z yonga qaraydi
+            self.set_eye_emotion("look_left")
             self._notify_ui(
                 state="KAMERA SKANERLASH",
                 screen_mode="vision_scanning",
@@ -100,7 +173,8 @@ class IntentRouter:
             # 2. Kamera kadrini olish (Base64 JPEG)
             img_b64 = self.camera.capture_base64_jpeg(quality=75)
 
-            # 3. Groq Vision API tahlili
+            # 3. Groq Vision API tahlili - O'ylash holatiga o'tish (orbital oltin kiber halqalar)
+            self.set_eye_emotion("think")
             analysis = self.llm.analyze_image(img_b64, user_prompt=q)
             resp_text = analysis.get("description", "Oldimda suhbatdosh inson ko'rinmoqda.")
             detected_objs = analysis.get("detected_objects", ["inson"])
@@ -116,9 +190,11 @@ class IntentRouter:
                 },
             )
 
-            # 5. Ovozli o'qib berish
+            # 5. Ovozli o'qib berish paytida quvnoq ko'zlar
+            self.set_eye_emotion("happy")
             self.esp32.execute_gesture("nod")
             self.tts.speak(resp_text, wait_complete=True)
+            self.set_eye_emotion("idle")
 
             return {
                 "category": "VISION_QUERY",
@@ -132,6 +208,8 @@ class IntentRouter:
         # -------------------------------------------------------------
         if self.is_sensor_query(q):
             logger.info("🌡️ [ROUTER] 2-YO'NALISH: SENSOR_QUERY tanlandi.")
+            # Datchiklar tekshirilganda o'ylash / tahlil ko'rinishi
+            self.set_eye_emotion("think")
             sensor_data = self.esp32.get_sensor_data()
 
             temp = sensor_data.get("temp", 24.0)
@@ -187,8 +265,15 @@ class IntentRouter:
                 },
             )
 
+            # Agar xavfli gaz bo'lsa xavotirli / o'ylash, aks holda quvnoq ko'rinish
+            if gas_detected or gas_ppm > 80:
+                self.set_eye_emotion("think")
+            else:
+                self.set_eye_emotion("happy")
+
             self.esp32.execute_gesture("nod")
             self.tts.speak(resp_text, wait_complete=True)
+            self.set_eye_emotion("idle")
 
             return {
                 "category": "SENSOR_QUERY",
@@ -212,12 +297,17 @@ class IntentRouter:
                 payload={"text": resp_text},
             )
 
+            # Quvnoq, samimiy kulgi ko'zlari bilan gapirish
+            self.set_eye_emotion("happy")
+
             # Harakat
             self.esp32.execute_gesture(fixed.get("head", "nod"))
 
             # Keshdan tezkor ijro (0.01s)
             if not self.tts.play_cached(audio_file, wait_complete=True):
                 self.tts.speak(resp_text, wait_complete=True)
+
+            self.set_eye_emotion("idle")
 
             return {
                 "category": "FIXED_DIALOG",
@@ -235,6 +325,8 @@ class IntentRouter:
             payload={"text": "Savolingiz haqida o'ylamoqdaman..."},
         )
 
+        # Groq Llama o'ylayotganda oltin-sariq aylanuvchi orbital HUD kiber ko'zlar
+        self.set_eye_emotion("think")
         resp_text = self.llm.ask_general_chat(q)
 
         self._notify_ui(
@@ -243,8 +335,11 @@ class IntentRouter:
             payload={"text": resp_text},
         )
 
+        # Speaker orqali javob berayotganda quvnoq ko'zlar
+        self.set_eye_emotion("happy")
         self.esp32.execute_gesture("nod")
         self.tts.speak(resp_text, wait_complete=True)
+        self.set_eye_emotion("idle")
 
         return {
             "category": "GENERAL_CHAT",

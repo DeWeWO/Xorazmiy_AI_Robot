@@ -228,6 +228,24 @@ async def ask_question(req: AskRequest):
     return JSONResponse({"status": "error", "message": "Robot not attached"}, status_code=503)
 
 
+class EyeCommandRequest(BaseModel):
+    emotion: Optional[str] = None
+    style: Optional[str] = None
+
+
+@app.post("/api/eyes/set")
+async def set_eyes_state(req: EyeCommandRequest):
+    """ESP32-S3 ko'z platasiga holat (emotion) yoki uslub (style) o'rnatish."""
+    if _robot_orchestrator and hasattr(_robot_orchestrator, "eyes") and _robot_orchestrator.eyes:
+        res = {}
+        if req.emotion:
+            res["emotion"] = _robot_orchestrator.eyes.set_emotion(req.emotion)
+        if req.style:
+            res["style"] = _robot_orchestrator.eyes.set_style(req.style)
+        return {"status": "ok", "result": res}
+    return JSONResponse({"status": "error", "message": "Ko'z platasi ulanmagan"}, status_code=503)
+
+
 class WifiConnectRequest(BaseModel):
     ssid: str
     password: str = ""
@@ -421,6 +439,14 @@ async def websocket_endpoint(websocket: WebSocket):
                             args=(q,),
                             daemon=True,
                         ).start()
+                elif cmd == "eye_emotion":
+                    em = payload.get("emotion", "idle")
+                    if _robot_orchestrator and hasattr(_robot_orchestrator, "eyes") and _robot_orchestrator.eyes:
+                        _robot_orchestrator.eyes.set_emotion(em)
+                elif cmd == "eye_style":
+                    st = payload.get("style", "cyber")
+                    if _robot_orchestrator and hasattr(_robot_orchestrator, "eyes") and _robot_orchestrator.eyes:
+                        _robot_orchestrator.eyes.set_style(st)
             except Exception:
                 pass
     except WebSocketDisconnect:

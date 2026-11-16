@@ -26,6 +26,7 @@ class EyesController:
         self.baudrate = baudrate
         self.serial_conn: Optional[serial.Serial] = None
         self.current_state = "idle"
+        self.current_style = "cyber"
         self._lock = threading.Lock()
         self._last_reconnect_time = 0.0
         self._connect()
@@ -129,6 +130,40 @@ class EyesController:
             else:
                 logger.debug(f"[VIRTUAL KO'Z] Holat o'zgardi -> {emotion}")
                 return True
+
+    def blink(self) -> bool:
+        """Bir martalik ko'z pirpirashi."""
+        return self.set_emotion("blink")
+
+    def set_style(self, style: str) -> bool:
+        """Ko'z uslubini o'zgartirish: cyber, human, pixar."""
+        if style not in ["cyber", "human", "pixar"]:
+            style = "cyber"
+        self.current_style = style
+        cmd = json.dumps({"type": "eye", "style": style}) + "\n"
+        with self._lock:
+            if self.serial_conn and self.serial_conn.is_open:
+                try:
+                    self.serial_conn.write(cmd.encode("utf-8"))
+                    self.serial_conn.flush()
+                    logger.info(f"Ko'z uslubi o'rnatildi: {style}")
+                    return True
+                except Exception as e:
+                    logger.warning(f"Ko'z uslubini o'rnatishda xato: {e}")
+                    return False
+            else:
+                logger.debug(f"[VIRTUAL KO'Z] Uslub o'zgardi -> {style}")
+                return True
+
+    def cycle_style(self) -> str:
+        """Navbatdagi ko'z uslubiga o'tish (cyber -> pixar -> human -> cyber)."""
+        styles = ["cyber", "pixar", "human"]
+        idx = 0
+        if hasattr(self, "current_style") and self.current_style in styles:
+            idx = (styles.index(self.current_style) + 1) % len(styles)
+        new_style = styles[idx]
+        self.set_style(new_style)
+        return new_style
 
     def send_raw_command(self, raw_cmd: str) -> bool:
         """ESP32 ga to'g'ridan-to'g'ri matn yoki maxsus buyruq uzatish (rotate, style, demo)."""

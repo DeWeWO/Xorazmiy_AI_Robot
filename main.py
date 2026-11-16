@@ -103,18 +103,29 @@ class RobotOrchestrator:
         self.esp32 = ESP32Bridge.get_instance()
         self.llm = LLMVisionService()
 
+        # ESP32 #2 (Ko'zlar) drayverini xavfsiz yuklash (Routerdan oldin)
+        self.eyes = None
+        try:
+            from hardware.eyes_controller import EyesController
+            self.eyes = EyesController()
+            self.eyes.set_emotion("idle")
+        except Exception as e:
+            logger.info(f"Ko'z drayverini yuklashda bildirishnoma: {e}")
+            self.eyes = None
+
         # Doimiy ochiq mikrofonda kalit so'z ("Xorazmiy") detektorini ulash
         self._initial_command: Optional[str] = None
         self.bt_audio.set_stt_service(self.stt)
         self.bt_audio.on_wake_detected = self.handle_mic_wake
 
-        # 2. Intent Routerni ulash
+        # 2. Intent Routerni ulash (ESP32 ko'z drayveri bilan birga)
         self.router = IntentRouter(
             tts=self.tts,
             camera=self.camera,
             esp32=self.esp32,
             llm=self.llm,
             ui_callback=self.broadcast_ui,
+            eyes=self.eyes,
         )
 
         # 3. Is gazi avtomatik signalizatsiyasi (Auto-Alert)
@@ -124,15 +135,6 @@ class RobotOrchestrator:
         # 4. Muloqotni boshlash trigger hodisasi
         self._wake_event = threading.Event()
         self._cycle_lock = threading.Lock()
-
-        # ESP32 #2 (Ko'zlar) drayverini xavfsiz yuklash
-        self.eyes = None
-        try:
-            from hardware.eyes_controller import EyesController
-            self.eyes = EyesController()
-            self.eyes.set_emotion("idle")
-        except Exception:
-            self.eyes = None
 
         # Ko'krak ekrani (HDMI Fullscreen Kiosk) jarayoni
         self._kiosk_proc: Optional[subprocess.Popen] = None
@@ -286,10 +288,14 @@ class RobotOrchestrator:
                 self.current_state = "LISTEN"
                 logger.info("=== [2-BOSQICH: LISTEN (Uzluksiz Mikrofon)] ===")
                 self.broadcast_ui(state="TINGLASH (LISTEN)", screen_mode="listening", payload={})
+                if self.eyes:
+                    self.eyes.set_emotion("listen")
 
                 wav_io = self.bt_audio.start_command_recording()
 
                 # 3. Groq Whisper Turbo orqali transkripsiya va Echo Strip
+                if self.eyes:
+                    self.eyes.set_emotion("think")
                 user_text = self.stt.transcribe(wav_io)
 
             if not user_text:
