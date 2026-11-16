@@ -176,18 +176,22 @@ function handleMessage(data) {
     const gasPpm = data.sensors.gas_ppm !== undefined ? data.sensors.gas_ppm : 45;
     const gasDetected = !!data.sensors.gas_detected;
 
-    // Burchakdagi doimiy kichik widget
+    // Chap paneldagi doimiy datchik widgetlari
     if (miniTempEl) miniTempEl.textContent = t;
     if (miniHumEl) miniHumEl.textContent = h;
 
+    const gasCardEl = document.getElementById('mini-gas-chip');
     if (gasDetected) {
       if (miniGasEl) {
-        miniGasEl.textContent = 'XAVFLI GAZ!';
+        miniGasEl.textContent = `XAVF! (${gasPpm} ppm)`;
         miniGasEl.style.color = '#ef4444';
       }
       if (miniGasSvg) {
         miniGasSvg.classList.remove('icon-gas-safe');
         miniGasSvg.classList.add('icon-gas-danger');
+      }
+      if (gasCardEl) {
+        gasCardEl.classList.add('gas-alert-card');
       }
       if (gasAlertBanner) gasAlertBanner.style.display = 'flex';
 
@@ -198,12 +202,15 @@ function handleMessage(data) {
       if (fullGasSvg) fullGasSvg.style.stroke = '#ef4444';
     } else {
       if (miniGasEl) {
-        miniGasEl.textContent = 'Havo toza';
+        miniGasEl.textContent = `Toza (${gasPpm} ppm)`;
         miniGasEl.style.color = '#10b981';
       }
       if (miniGasSvg) {
         miniGasSvg.classList.remove('icon-gas-danger');
         miniGasSvg.classList.add('icon-gas-safe');
+      }
+      if (gasCardEl) {
+        gasCardEl.classList.remove('gas-alert-card');
       }
       if (gasAlertBanner) gasAlertBanner.style.display = 'none';
 

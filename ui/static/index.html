@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ALIUSTOZ ROBOTICS — Xorazmiy AI Ekran</title>
-  <link rel="stylesheet" href="/static/style.css?v=3.0">
+  <link rel="stylesheet" href="/static/style.css?v=3.1">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -25,55 +25,15 @@
         </div>
       </div>
 
-      <!-- 3. O'NG BURCHAK: DATCHIKLAR VA TIZIM TUGMALARI (EMOJISIZ - TOZA SVG ICOLAR) -->
+      <!-- 3. O'NG BURCHAK: SOAT VA TIZIM TUGMALARI -->
       <div class="top-right-group">
-        <div class="mini-sensor-widget" id="corner-sensors">
-          <!-- Harorat -->
-          <div class="sensor-chip" title="Xona harorati">
-            <span class="chip-icon icon-temp-color">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
-              </svg>
-            </span>
-            <span id="mini-temp">24.0°C</span>
-          </div>
-
-          <div class="chip-sep">|</div>
-
-          <!-- Namlik -->
-          <div class="sensor-chip" title="Havo namligi">
-            <span class="chip-icon icon-hum-color">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-              </svg>
-            </span>
-            <span id="mini-hum">45%</span>
-          </div>
-
-          <div class="chip-sep">|</div>
-
-          <!-- Is Gazi / Havo sifati -->
-          <div class="sensor-chip" id="mini-gas-chip" title="Is gazi va havo tozaligi">
-            <span class="chip-icon" id="mini-gas-icon-wrap">
-              <svg class="ui-icon icon-gas-status icon-gas-safe" id="mini-gas-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <path d="M9 12h6"/>
-                <path d="M12 9v6"/>
-              </svg>
-            </span>
-            <span id="mini-gas">Havo toza</span>
-          </div>
-
-          <div class="chip-sep">|</div>
-
-          <!-- Soat -->
-          <div class="clock-chip">
-            <svg class="ui-icon icon-clock-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            <span id="clock-display">12:00:00</span>
-          </div>
+        <!-- Soat -->
+        <div class="clock-widget">
+          <svg class="ui-icon icon-clock-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="clock-display">12:00:00</span>
         </div>
 
         <!-- TIZIM HARAKATLARI: WIFI VA OYNANI KICHRAYTIRISH (MINIMIZE) -->
@@ -95,6 +55,50 @@
         </div>
       </div>
     </header>
+
+    <!-- 3.1. EKRANNING CHAP TOMONIDAGI KATTA VA CHIROYLI DATCHIKLAR HUD PANELI (USTMA-UST) -->
+    <aside class="left-sensor-panel" id="corner-sensors">
+      <!-- Harorat -->
+      <div class="hud-sensor-card card-temp" title="Xona harorati">
+        <div class="hud-icon-box temp-glow">
+          <svg class="hud-sensor-icon icon-temp-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+          </svg>
+        </div>
+        <div class="hud-sensor-info">
+          <span class="hud-sensor-label">HARORAT</span>
+          <span class="hud-sensor-val temp-val" id="mini-temp">24.0°C</span>
+        </div>
+      </div>
+
+      <!-- Namlik -->
+      <div class="hud-sensor-card card-hum" title="Havo namligi">
+        <div class="hud-icon-box hum-glow">
+          <svg class="hud-sensor-icon icon-hum-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div class="hud-sensor-info">
+          <span class="hud-sensor-label">NAMLIK</span>
+          <span class="hud-sensor-val hum-val" id="mini-hum">45%</span>
+        </div>
+      </div>
+
+      <!-- Is Gazi / Havo tozaligi -->
+      <div class="hud-sensor-card card-gas" id="mini-gas-chip" title="Is gazi va havo tozaligi">
+        <div class="hud-icon-box gas-glow" id="mini-gas-icon-wrap">
+          <svg class="hud-sensor-icon icon-gas-status icon-gas-safe" id="mini-gas-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12h6"/>
+            <path d="M12 9v6"/>
+          </svg>
+        </div>
+        <div class="hud-sensor-info">
+          <span class="hud-sensor-label">IS GAZI</span>
+          <span class="hud-sensor-val gas-val" id="mini-gas">Havo toza</span>
+        </div>
+      </div>
+    </aside>
 
     <!-- 4. IS GAZI TREVOGA BANNERI (AVTOMATIK) -->
     <div id="gas-alert-banner" class="gas-alert-banner" style="display: none;">
@@ -389,6 +393,6 @@
 
   </div>
 
-  <script src="/static/script.js?v=3.0"></script>
+  <script src="/static/script.js?v=3.1"></script>
 </body>
 </html>

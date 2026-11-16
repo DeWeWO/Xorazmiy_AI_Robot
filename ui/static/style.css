@@ -200,42 +200,233 @@ body {
   box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
 }
 
-.mini-sensor-widget {
+/* ==============================================================================
+   3. YUQORI SOAT WIDGETI (O'NG TOMON)
+   ============================================================================== */
+.clock-widget {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: rgba(5, 12, 28, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 240, 255, 0.3);
-  border-radius: 30px;
-  padding: 6px 18px;
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.45);
-}
-
-.sensor-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.chip-icon {
-  font-size: 15px;
-}
-
-.chip-sep {
-  color: rgba(148, 163, 184, 0.35);
-  font-weight: 300;
-}
-
-.clock-chip {
+  gap: 8px;
+  background: rgba(5, 12, 28, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 20px;
+  padding: 6px 16px;
   font-family: var(--font-title);
-  font-size: 14px;
-  color: var(--neon-cyan);
+  font-size: 15px;
   font-weight: 700;
+  color: var(--neon-cyan);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.icon-clock-mini {
+  width: 16px;
+  height: 16px;
+  stroke: var(--neon-cyan);
+}
+
+/* ==============================================================================
+   3.1. EKRANNING CHAP TOMONIDAGI KATTA DATCHIKLAR HUD PANELI (USTMA-UST)
+   ============================================================================== */
+.left-sensor-panel {
+  position: fixed;
+  left: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 15;
+  pointer-events: auto;
+}
+
+.hud-sensor-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(5, 12, 28, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 14px 22px 14px 16px;
+  min-width: 220px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.hud-sensor-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+  background: transparent;
+  transition: all 0.3s ease;
+}
+
+.hud-sensor-card:hover {
+  transform: translateX(6px) scale(1.02);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.7);
+}
+
+/* Card variantlari */
+.hud-sensor-card.card-temp {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.hud-sensor-card.card-temp::before {
+  background: #f59e0b;
+  box-shadow: 0 0 12px #f59e0b;
+}
+.hud-sensor-card.card-temp:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 10px 35px rgba(245, 158, 11, 0.25);
+}
+
+.hud-sensor-card.card-hum {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.hud-sensor-card.card-hum::before {
+  background: #38bdf8;
+  box-shadow: 0 0 12px #38bdf8;
+}
+.hud-sensor-card.card-hum:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  box-shadow: 0 10px 35px rgba(56, 189, 248, 0.25);
+}
+
+.hud-sensor-card.card-gas {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.hud-sensor-card.card-gas::before {
+  background: #10b981;
+  box-shadow: 0 0 12px #10b981;
+}
+.hud-sensor-card.card-gas:hover {
+  border-color: rgba(16, 185, 129, 0.7);
+  box-shadow: 0 10px 35px rgba(16, 185, 129, 0.25);
+}
+
+.hud-sensor-card.card-gas.gas-alert-card {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 35px rgba(239, 68, 68, 0.6) !important;
+  animation: bannerPulse 1s infinite alternate;
+}
+.hud-sensor-card.card-gas.gas-alert-card::before {
+  background: #ef4444 !important;
+  box-shadow: 0 0 16px #ef4444 !important;
+}
+.hud-sensor-card.card-gas.gas-alert-card .hud-icon-box {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 25px rgba(239, 68, 68, 0.6) !important;
+}
+
+/* Kattaroq Ico Qutisi (Icon Box) */
+.hud-icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.hud-icon-box.temp-glow {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+}
+
+.hud-icon-box.hum-glow {
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.hud-icon-box.gas-glow {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+}
+
+.hud-sensor-icon {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  display: block;
+}
+
+.hud-sensor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+}
+
+.hud-sensor-label {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.hud-sensor-val {
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.hud-sensor-val.temp-val {
+  color: #fbbf24;
+  text-shadow: 0 0 16px rgba(245, 158, 11, 0.4);
+}
+
+.hud-sensor-val.hum-val {
+  color: #38bdf8;
+  text-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+}
+
+.hud-sensor-val.gas-val {
+  color: #10b981;
+  text-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+}
+
+/* Moslashuvchanlik (Responsive) */
+@media (max-height: 650px) {
+  .left-sensor-panel {
+    gap: 12px;
+    left: 20px;
+  }
+  .hud-sensor-card {
+    padding: 10px 18px 10px 14px;
+    min-width: 190px;
+  }
+  .hud-icon-box {
+    width: 44px;
+    height: 44px;
+  }
+  .hud-sensor-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .hud-sensor-val {
+    font-size: 19px;
+  }
 }
 
 /* 4. IS GAZI TREVOGA BANNERI */
