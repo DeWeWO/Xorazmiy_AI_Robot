@@ -129,3 +129,4 @@ pio device monitor -b 115200
    * `Adafruit BME280 Library`
    * `Adafruit Unified Sensor`
 5. `Upload` tugmasini bosing.
+
