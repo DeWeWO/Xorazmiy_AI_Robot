@@ -232,11 +232,11 @@ body {
 .left-sensor-panel {
   position: fixed;
   left: 30px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 76px;
+  transform: none;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   z-index: 15;
   pointer-events: auto;
 }
@@ -244,15 +244,15 @@ body {
 .hud-sensor-card {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   background: rgba(5, 12, 28, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 14px 22px 14px 16px;
-  min-width: 220px;
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 8px 18px 8px 12px;
+  min-width: 200px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
@@ -329,9 +329,9 @@ body {
 
 /* Kattaroq Ico Qutisi (Icon Box) */
 .hud-icon-box {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -359,8 +359,8 @@ body {
 }
 
 .hud-sensor-icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   stroke: currentColor;
   display: block;
 }
@@ -368,22 +368,22 @@ body {
 .hud-sensor-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   justify-content: center;
 }
 
 .hud-sensor-label {
   font-family: var(--font-title);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   color: var(--text-muted);
   text-transform: uppercase;
 }
 
 .hud-sensor-val {
   font-family: var(--font-title);
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.5px;
