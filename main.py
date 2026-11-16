@@ -517,6 +517,9 @@ async def main():
         await server.serve()
     except (KeyboardInterrupt, asyncio.CancelledError):
         emergency_shutdown()
+    except Exception as e:
+        logger.error(f"❌ [SERVER XATOSI]: Web server ishga tushishida xatolik: {e}")
+        emergency_shutdown()
     finally:
         emergency_shutdown()
 
@@ -525,6 +528,9 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):
+        emergency_shutdown()
+    except Exception as e:
+        logger.exception(f"❌ [KRITIK XATOLIK]: Dastur to'xtadi: {e}")
         emergency_shutdown()
     finally:
         os._exit(0)
