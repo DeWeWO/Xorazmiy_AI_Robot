@@ -5,6 +5,7 @@
 # Sensor bo'lmagan HDMI LCD ekranda Raspberry Pi yoqilishi (boot) bilan
 # robot dasturini (audio, kamera, datchiklar va to'liq ekranli kiosk)
 # hech qanday tugma bosmasdan 100% avtomatik ishga tushirish uchun xizmat qiladi.
+# Raspberry Pi 5 (Wayland - Labwc / Wayfire) va Pi 4 (X11 / LXDE) moslashuvchan.
 # ==============================================================================
 
 set -e
@@ -38,18 +39,35 @@ echo -e " 📂 Loyiha yo'li:  ${GREEN}$PROJECT_DIR${NC}"
 echo -e " 🐍 Python:        ${GREEN}$PYTHON_BIN${NC}"
 
 # ==============================================================================
-# 1. PARAMETRLARNI TEKSHIRISH (--disable, --status, --systemd)
+# 1. PARAMETRLARNI TEKSHIRISH (--disable, --status)
 # ==============================================================================
 
 if [ "$1" == "--disable" ] || [ "$1" == "disable" ] || [ "$1" == "stop" ]; then
     echo -e "\n${YELLOW}🛑 Avtomatik ishga tushirish sozlamalari o'chirilmoqda...${NC}"
     
-    # Desktop autostart fayllarini o'chirish
+    # 1. Desktop autostart fayllarini o'chirish
     rm -f "$USER_HOME/.config/autostart/xorazmiy-robot.desktop" 2>/dev/null || true
     rm -f "$USER_HOME/.config/autostart/xorazmiy-kiosk.desktop" 2>/dev/null || true
-    echo -e " -> Desktop autostart fayli o'chirildi."
+    echo -e " -> Desktop autostart fayllari o'chirildi."
 
-    # Systemd xizmatini to'xtatish va o'chirish (agar mavjud bo'lsa)
+    # 2. Labwc autostart tozalash (Raspberry Pi OS 5 default)
+    if [ -f "$USER_HOME/.config/labwc/autostart" ]; then
+        sed -i '/run_robot.sh/d' "$USER_HOME/.config/labwc/autostart" 2>/dev/null || true
+        echo -e " -> Labwc autostart tozalandi."
+    fi
+
+    # 3. Wayfire autostart tozalash
+    if [ -f "$USER_HOME/.config/wayfire.ini" ]; then
+        sed -i '/xorazmiy_robot/d' "$USER_HOME/.config/wayfire.ini" 2>/dev/null || true
+        echo -e " -> Wayfire autostart tozalandi."
+    fi
+
+    # 4. LXDE autostart tozalash
+    if [ -f "/etc/xdg/lxsession/LXDE-pi/autostart" ]; then
+        sudo sed -i '/run_robot.sh/d' /etc/xdg/lxsession/LXDE-pi/autostart 2>/dev/null || true
+    fi
+
+    # 5. Systemd xizmatini to'xtatish va o'chirish
     if [ -f "/etc/systemd/system/xorazmiy-robot.service" ]; then
         sudo systemctl stop xorazmiy-robot.service 2>/dev/null || true
         sudo systemctl disable xorazmiy-robot.service 2>/dev/null || true
@@ -58,7 +76,7 @@ if [ "$1" == "--disable" ] || [ "$1" == "disable" ] || [ "$1" == "stop" ]; then
         echo -e " -> Systemd xizmati to'xtatildi va o'chirildi."
     fi
 
-    # Ishlayotgan jarayonlarni o'chirish
+    # 6. Ishlayotgan jarayonlarni to'xtatish
     pkill -f "python3 main.py" 2>/dev/null || true
     pkill -f ":8080" 2>/dev/null || true
 
@@ -71,21 +89,30 @@ if [ "$1" == "--status" ] || [ "$1" == "status" ]; then
     
     DESKTOP_AUT="$USER_HOME/.config/autostart/xorazmiy-robot.desktop"
     if [ -f "$DESKTOP_AUT" ]; then
-        echo -e " -> Desktop Autostart: ${GREEN}FAOL (O'rnatilgan)${NC} ($DESKTOP_AUT)"
+        echo -e " -> Desktop Autostart:   ${GREEN}FAOL (O'rnatilgan)${NC} ($DESKTOP_AUT)"
     else
-        echo -e " -> Desktop Autostart: ${YELLOW}O'RNATILMAGAN${NC}"
+        echo -e " -> Desktop Autostart:   ${YELLOW}O'RNATILMAGAN${NC}"
+    fi
+
+    LABWC_AUT="$USER_HOME/.config/labwc/autostart"
+    if [ -f "$LABWC_AUT" ] && grep -q "run_robot.sh" "$LABWC_AUT" 2>/dev/null; then
+        echo -e " -> Labwc Wayland (Pi 5): ${GREEN}FAOL (O'rnatilgan)${NC} ($LABWC_AUT)"
+    else
+        echo -e " -> Labwc Wayland (Pi 5): ${YELLOW}O'rnatilmagan${NC}"
     fi
 
     if systemctl is-active --quiet xorazmiy-robot.service 2>/dev/null; then
-        echo -e " -> Systemd Xizmati:    ${GREEN}ISHAMOQDA (Active)${NC}"
+        echo -e " -> Systemd Xizmati:      ${GREEN}ISHAMOQDA (Active)${NC}"
+    elif systemctl is-enabled --quiet xorazmiy-robot.service 2>/dev/null; then
+        echo -e " -> Systemd Xizmati:      ${CYAN}FAOL (Enabled - Boot da ishga tushadi)${NC}"
     else
-        echo -e " -> Systemd Xizmati:    ${YELLOW}Faol emas / O'rnatilmagan${NC}"
+        echo -e " -> Systemd Xizmati:      ${YELLOW}Faol emas / O'rnatilmagan${NC}"
     fi
 
     if pgrep -f "main.py" >/dev/null 2>&1; then
-        echo -e " -> Robot Jarayoni:     ${GREEN}ISHCHI HOLATDA (PID: $(pgrep -f "main.py" | head -n1))${NC}"
+        echo -e " -> Robot Jarayoni:       ${GREEN}ISHCHI HOLATDA (PID: $(pgrep -f "main.py" | head -n1))${NC}"
     else
-        echo -e " -> Robot Jarayoni:     ${YELLOW}To'xtatilgan${NC}"
+        echo -e " -> Robot Jarayoni:       ${YELLOW}To'xtatilgan${NC}"
     fi
     echo ""
     exit 0
@@ -96,12 +123,12 @@ fi
 # ==============================================================================
 chmod +x "$PROJECT_DIR"/scripts/*.sh 2>/dev/null || true
 chmod +x "$PROJECT_DIR"/*.sh 2>/dev/null || true
+mkdir -p "$PROJECT_DIR/logs"
 echo -e " -> ${GREEN}Skriptlarga ijro huquqi (chmod +x) berildi.${NC}"
 
 # ==============================================================================
 # 3. RASPBERRY PI OS AUTO-LOGIN SOZLASH
 # ==============================================================================
-# Ekran sensori bo'lmagani uchun Pi parol so'ramasdan darhol Desktop ga kirishi shart
 if command -v raspi-config >/dev/null 2>&1; then
     echo -e " -> Raspberry Pi Desktop Auto-login tekshirilmoqda..."
     sudo raspi-config nonint do_boot_behaviour B4 2>/dev/null || true
@@ -111,27 +138,21 @@ fi
 # ==============================================================================
 # 4. KERAKLI PAKETLARNI TEKSHIRISH (Chromium va Xdotool)
 # ==============================================================================
-# unclutter kabi kursor yashiruvchi vositalar o'chiriladi
 killall unclutter 2>/dev/null || true
 
 MISSING_PKGS=""
 if ! command -v chromium-browser >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
     MISSING_PKGS="$MISSING_PKGS chromium-browser"
 fi
-if ! command -v xdotool >/dev/null 2>&1; then
-    MISSING_PKGS="$MISSING_PKGS xdotool"
-fi
 
 if [ -n "$MISSING_PKGS" ]; then
-    echo -e " ${YELLOW}ℹ️  Kerakli yordamchi paketlar o'rnatilmoqda: $MISSING_PKGS${NC}"
+    echo -e " ${YELLOW}ℹ️ Kerakli yordamchi paketlar o'rnatilmoqda: $MISSING_PKGS${NC}"
     sudo apt-get update -y && sudo apt-get install -y $MISSING_PKGS || true
 fi
 
 # ==============================================================================
-# 5. ASOSIY METOD: DESKTOP AUTOSTART (~/.config/autostart/)
+# 5. METOD 1: DESKTOP XDG AUTOSTART (~/.config/autostart/)
 # ==============================================================================
-# Bu usul Raspberry Pi HDMI LCD ekrani, PipeWire audio, Bluetooth va kamera
-# bilan 100% muammosiz integratsiyalashadi (Desktop ochilishi bilan ishga tushadi).
 AUTOSTART_DIR="$USER_HOME/.config/autostart"
 mkdir -p "$AUTOSTART_DIR"
 
@@ -148,16 +169,44 @@ NoDisplay=false
 X-GNOME-Autostart-enabled=true
 EOF
 
-chown -R "$CURRENT_USER:$CURRENT_USER" "$USER_HOME/.config/autostart"
+chown -R "$CURRENT_USER:$CURRENT_USER" "$AUTOSTART_DIR"
 chmod +x "$DESKTOP_ENTRY"
-# Eski kiosk-only faylini o'chirish
 rm -f "$AUTOSTART_DIR/xorazmiy-kiosk.desktop" 2>/dev/null || true
-
-echo -e " -> ${GREEN}Desktop Autostart muvaffaqiyatli o'rnatildi:${NC}"
-echo -e "    ${CYAN}$DESKTOP_ENTRY${NC}"
+echo -e " -> ${GREEN}Desktop XDG Autostart muvaffaqiyatli sozlandi.${NC}"
 
 # ==============================================================================
-# 6. SYSTEMD SERVICE FAYLINI HAM TAYYORLASH (Loyiha ichida)
+# 6. METOD 2: LABWC AUTOSTART (Raspberry Pi OS Bookworm / Pi 5 Asosiy Kompozitori)
+# ==============================================================================
+LABWC_DIR="$USER_HOME/.config/labwc"
+mkdir -p "$LABWC_DIR"
+LABWC_AUT="$LABWC_DIR/autostart"
+touch "$LABWC_AUT"
+
+if ! grep -q "run_robot.sh" "$LABWC_AUT" 2>/dev/null; then
+    echo "" >> "$LABWC_AUT"
+    echo "# 🤖 Xorazmiy AI Robot - Autostart" >> "$LABWC_AUT"
+    echo "/bin/bash $PROJECT_DIR/scripts/run_robot.sh &" >> "$LABWC_AUT"
+fi
+chown -R "$CURRENT_USER:$CURRENT_USER" "$LABWC_DIR"
+chmod +x "$LABWC_AUT"
+echo -e " -> ${GREEN}Labwc (Wayland Pi 5) Autostart muvaffaqiyatli sozlandi.${NC}"
+
+# ==============================================================================
+# 7. METOD 3: WAYFIRE AUTOSTART (Oldingi Wayland kompozitori uchun)
+# ==============================================================================
+WAYFIRE_INI="$USER_HOME/.config/wayfire.ini"
+if [ -f "$WAYFIRE_INI" ]; then
+    if ! grep -q "xorazmiy_robot" "$WAYFIRE_INI" 2>/dev/null; then
+        if ! grep -q "\[autostart\]" "$WAYFIRE_INI" 2>/dev/null; then
+            echo -e "\n[autostart]" >> "$WAYFIRE_INI"
+        fi
+        sed -i '/\[autostart\]/a xorazmiy_robot = /bin/bash '"$PROJECT_DIR"'/scripts/run_robot.sh' "$WAYFIRE_INI" 2>/dev/null || true
+        echo -e " -> ${GREEN}Wayfire Autostart sozlandi.${NC}"
+    fi
+fi
+
+# ==============================================================================
+# 8. METOD 4: SYSTEMD SERVICE (Apparat darajasidagi kafolatlangan xizmat)
 # ==============================================================================
 SERVICE_FILE="$PROJECT_DIR/systemd/xorazmiy-robot.service"
 mkdir -p "$PROJECT_DIR/systemd"
@@ -175,7 +224,6 @@ Group=$CURRENT_USER
 WorkingDirectory=$PROJECT_DIR
 EnvironmentFile=-$PROJECT_DIR/.env
 Environment=PYTHONUNBUFFERED=1
-Environment=DISPLAY=:0
 Environment=XDG_RUNTIME_DIR=/run/user/$CURRENT_UID
 Environment=PULSE_SERVER=unix:/run/user/$CURRENT_UID/pulse/native
 ExecStart=/bin/bash $PROJECT_DIR/scripts/run_robot.sh
@@ -192,35 +240,32 @@ EOF
 
 chown "$CURRENT_USER:$CURRENT_USER" "$SERVICE_FILE" 2>/dev/null || true
 
-# Agar foydalanuvchi --systemd kalitini bergan bo'lsa, systemd ga ham faol ulab qo'yish
-if [ "$1" == "--systemd" ] || [ "$1" == "systemd" ]; then
-    echo -e " -> Systemd xizmatini /etc/systemd/system ga o'rnatish..."
-    sudo cp "$SERVICE_FILE" /etc/systemd/system/xorazmiy-robot.service
-    sudo systemctl daemon-reload
-    sudo systemctl enable xorazmiy-robot.service
-    echo -e " -> ${GREEN}Systemd xizmati faollashtirildi (Auto-restart bilan).${NC}"
-fi
+echo -e " -> Systemd xizmatini /etc/systemd/system ga o'rnatish..."
+sudo cp "$SERVICE_FILE" /etc/systemd/system/xorazmiy-robot.service
+sudo systemctl daemon-reload
+sudo systemctl enable xorazmiy-robot.service
+echo -e " -> ${GREEN}Systemd xizmati faollashtirildi (Auto-restart bilan kafolatlangan).${NC}"
 
 # ==============================================================================
-# 7. XULOSA VA TAYYOR TERMINAL BUYRUQLARI
+# 9. XULOSA VA TAYYOR TERMINAL BUYRUQLARI
 # ==============================================================================
 echo -e "\n${CYAN}==================================================================${NC}"
 echo -e "${GREEN}   🎉 XORAZMIY AI ROBOT AUTOSTART MUVAFFAQISHLI SOZLANDI!       ${NC}"
 echo -e "${CYAN}==================================================================${NC}"
-echo -e "${BOLD}Endi nima bo'ladi?${NC}"
-echo -e " 1. Raspberry Pi elektrga ulanganda parolsiz Desktop ga kiradi."
-echo -e " 2. ${GREEN}run_robot.sh${NC} avtomatik ishga tushadi:"
-echo -e "    - Audio (Bluetooth karnay & USB mikrofon) ulanadi;"
-echo -e "    - LCD monitorida to'liq ekranli (Fullscreen Kiosk) brending ochiladi;"
-echo -e "    - AI savollarga javob berishga tayyor holatga keladi."
+echo -e "${BOLD}Avtostart himoyalari:${NC}"
+echo -e " 1. ${GREEN}Labwc (Wayland Pi 5)${NC}: Ish stoli ochilishi bilan dastur fonida ishga tushadi."
+echo -e " 2. ${GREEN}Systemd Service${NC}: Agar grafik qobiq kechiksa ham tizim darajasida xizmat ishga tushadi va qulab tushsa avtomatik qayta yoqiladi."
+echo -e " 3. Sichqoncha kursori yo'qolmaydi, WiFi va oynalarni boshqarish saqlanadi."
 echo -e ""
 echo -e "${BOLD}Foydali terminal buyruqlari:${NC}"
-echo -e " - Tizimni qayta yuklash (Reboot qilish):"
+echo -e " - Qayta yuklash (Reboot):"
 echo -e "   ${CYAN}sudo reboot${NC}"
 echo -e " - Jonli loglarni kuzatish:"
 echo -e "   ${CYAN}tail -f $PROJECT_DIR/logs/robot.log${NC}"
+echo -e " - Brauzer (Kiosk) loglarini kuzatish:"
+echo -e "   ${CYAN}tail -f $PROJECT_DIR/logs/kiosk.log${NC}"
+echo -e " - Systemd xizmati holatini tekshirish:"
+echo -e "   ${CYAN}sudo systemctl status xorazmiy-robot.service${NC}"
 echo -e " - Avtostart holatini tekshirish:"
 echo -e "   ${CYAN}bash setup_autostart.sh --status${NC}"
-echo -e " - Avtostartni o'chirish (kerak bo'lsa):"
-echo -e "   ${CYAN}bash setup_autostart.sh --disable${NC}"
 echo -e "${CYAN}==================================================================${NC}\n"

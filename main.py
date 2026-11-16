@@ -380,11 +380,22 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
             time.sleep(0.5)
 
     env = os.environ.copy()
-    if "DISPLAY" not in env and "WAYLAND_DISPLAY" not in env:
-        env["DISPLAY"] = ":0"
     if "XDG_RUNTIME_DIR" not in env:
         uid = os.getuid() if hasattr(os, "getuid") else 1000
         env["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
+
+    # Wayland mavjudligini tekshirish
+    if "WAYLAND_DISPLAY" not in env:
+        r_dir = env["XDG_RUNTIME_DIR"]
+        if os.path.exists(f"{r_dir}/wayland-0"):
+            env["WAYLAND_DISPLAY"] = "wayland-0"
+        elif os.path.exists(f"{r_dir}/wayland-1"):
+            env["WAYLAND_DISPLAY"] = "wayland-1"
+
+    if env.get("WAYLAND_DISPLAY"):
+        env.pop("DISPLAY", None)
+    elif "DISPLAY" not in env:
+        env["DISPLAY"] = ":0"
 
     browser = shutil.which("chromium-browser") or shutil.which("chromium")
     if not browser:
@@ -392,7 +403,7 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
         return None
 
     try:
-        pg = subprocess.check_output(["pgrep", "-f", f":{config.SCREEN_PORT}"], text=True)
+        pg = subprocess.check_output(["pgrep", "-f", f"chromium.*:{config.SCREEN_PORT}"], text=True)
         if pg.strip():
             logger.info("🖥️ [KIOSK] Ko'krak ekrani brauzeri allaqachon ishlab turibdi.")
             return None
@@ -423,8 +434,10 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
     ]
 
     try:
-        proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        logger.info(f"🖥️ [KIOSK] Ko'krak ekrani (Chromium Fullscreen) muvaffaqiyatli ochildi (PID: {proc.pid})!")
+        os.makedirs("logs", exist_ok=True)
+        kiosk_log = open("logs/kiosk.log", "a", encoding="utf-8")
+        proc = subprocess.Popen(cmd, env=env, stdout=kiosk_log, stderr=kiosk_log)
+        logger.info(f"🖥️ [KIOSK] Ko'krak ekrani (Chromium) muvaffaqiyatli ochildi (PID: {proc.pid})!")
         return proc
     except Exception as e:
         logger.warning(f"Kiosk brauzerni ochishda ogohlantirish: {e}")
