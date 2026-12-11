@@ -62,7 +62,7 @@ stateDiagram-v2
 | Savol | Javob | Bosh Harakati (2 ta Servo) | Ko'z Emotsiyasi |
 | :--- | :--- | :--- | :--- |
 | **"Isming nima?"** | *"Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!"* | Bosh irg'ash (`nod`) | Quvnoq (`happy`) |
-| **"Seni kim yasagan?"** | *"Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!"* | Bosh irg'ash (`nod`) | Neytral (`idle`) |
+| **"Seni kim yasagan?"** | *"Meni Alibek yasagan. U Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o‘quvchisi."* | Bosh irg'ash (`nod`) | Neytral (`idle`) |
 | **"Qayerda yasalgansan?"** | *"Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman."* | Bosh irg'ash (`nod`) | Diqqat (`wakeup`) |
 | **"Nima qila olasan?"** | *"Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman."* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) |
 | **"Aqllimisan?"** | *"Men o'rganishda davom etyapman!"* | Bosh qiyshaytirish (`tilt_curious`) | Quvnoq (`happy`) |
@@ -127,10 +127,11 @@ sudo ./scripts/install_rpi.sh
    ```bash
    pip install -r requirements.txt
    ```
-2. Dasturni ishga tushirish:
+2. Dasturni ishga tushirish (Raspberry Pi/Linux’da launcher `.env` va audio kutubxona yo‘lini yuklaydi):
    ```bash
-   python main.py
+   ./scripts/run_robot.sh
    ```
+   Windows dasturchi rejimida `python main.py` buyrug'idan foydalaning.
 3. Ko'krak ekrani interfeysi:
    Brauzerda `http://localhost:8080` manzilini oching (Raspberry Pi 5 da avtomatik Kiosk rejimida ishlaydi).
 4. Terminaldan test qilish:

@@ -61,6 +61,7 @@ VAD_ENERGY_THRESHOLD: float = float(os.getenv("MIC_ENERGY_THRESHOLD", "80.0"))
 SPEECH_START_TIMEOUT: float = 5.0   # Odam gap boshlashini kutish (5.0s)
 SILENCE_TIMEOUT: float = 1.0        # Gap tugagach 1.0s jimlik kutish
 MAX_COMMAND_LENGTH: float = 8.0     # Maksimal buyruq uzunligi (8.0s)
+AUDIO_BLUETOOTH_MAC: str = os.getenv("AUDIO_BLUETOOTH_MAC", "")
 
 # 4. TTS Parametrlari (ARCHITECTURE.md Section 4)
 TTS_VOICE: str = os.getenv("TTS_VOICE", "uz-UZ-MadinaNeural")
@@ -102,7 +103,7 @@ STT_PROMPT_UZBEK: str = (
 FIXED_SCENARIOS = {
     "creator": {
         "keywords": ["kim yasagan", "kim yaratgan", "muallifing", "yaratuvching", "kim yasadi"],
-        "response_text": "Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!",
+        "response_text": "Meni Alibek yasagan. U Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o‘quvchisi.",
         "audio_file": "creator.wav",
         "eye": "happy"
     },
@@ -125,6 +126,7 @@ LLM_SYSTEM_PROMPT: str = (
     "Siz Urganch shahridagi Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktabda "
     "yaratilgan intellektual va ilg'or 'XORAZMIY AI' aqlli robotisiz. "
     "Sizni ushbu maktabning iqtidorli o'quvchisi Alibek yaratgan.\n"
+    "Yaratuvchingiz haqida so'rashsa, 'Meni Alibek yasagan' deb birinchi shaxsda javob bering.\n"
     "Siz aniq va tabiiy fanlar — matematika, fizika, kimyo, astronomiya, informatika, algoritmika, "
     "biologiya, robototexnika hamda jahon tarixi sohalarini chuqur biluvchi ilmiy intellektsiz.\n"
     "QOIDALAR:\n"

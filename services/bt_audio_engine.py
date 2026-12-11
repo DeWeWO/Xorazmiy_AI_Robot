@@ -15,7 +15,9 @@ import math
 import os
 import queue
 import re
+import shutil
 import struct
+import subprocess
 import threading
 import time
 from typing import Callable, Optional
@@ -26,10 +28,12 @@ try:
 except ImportError:
     np = None
 
+_sounddevice_import_error = None
 try:
     import sounddevice as sd
-except ImportError:
+except (ImportError, OSError) as exc:
     sd = None
+    _sounddevice_import_error = exc
 
 try:
     import pygame
@@ -45,6 +49,12 @@ except Exception:
     sync_linux_audio_system = None
 
 logger = logging.getLogger("BTAudioEngine")
+if _sounddevice_import_error is not None:
+    logger.error(
+        "sounddevice/PortAudio yuklanmadi; audio engine qolgan qismlarni ishga tushiradi, "
+        "mikrofon esa mavjud bo'lmaydi: %s",
+        _sounddevice_import_error,
+    )
 
 
 def add_bluetooth_padding(wav_bytes: bytes, padding_ms: int = config.BLUETOOTH_PRE_PADDING_MS) -> bytes:
@@ -118,7 +128,7 @@ class BluetoothAudioEngine:
         self.energy_threshold = config.VAD_ENERGY_THRESHOLD
 
         # Doimiy oqim holati
-        self.is_running = False
+        self.is_running = True
         self._input_stream = None
         self._stream_thread = None
 
@@ -155,9 +165,69 @@ class BluetoothAudioEngine:
         # Doimiy mikrofon oqimini ochish
         self._start_persistent_mic_stream()
 
+        self._bt_reconnect_thread = threading.Thread(
+            target=self._bluetooth_reconnect_loop,
+            name="bluetooth-reconnect",
+            daemon=True,
+        )
+        self._bt_reconnect_thread.start()
+
+        # Bluetooth/USB audio devices can appear after the desktop session starts.
+        # Retry until a capture device is available instead of permanently losing wake input.
+        self._mic_retry_thread = threading.Thread(
+            target=self._mic_reconnect_loop,
+            name="microphone-retry",
+            daemon=True,
+        )
+        self._mic_retry_thread.start()
+
         # Fondagi kalit so'z tahlilchi oqimini ishga tushirish
         self._wake_thread = threading.Thread(target=self._wake_worker, daemon=True)
         self._wake_thread.start()
+
+    def _bluetooth_reconnect_loop(self):
+        """Reconnect the configured, already-paired Bluetooth audio device."""
+        mac = getattr(config, "AUDIO_BLUETOOTH_MAC", "").strip()
+        if not mac or os.name == "nt":
+            return
+        bluetoothctl = shutil.which("bluetoothctl")
+        if not bluetoothctl:
+            logger.warning("bluetoothctl topilmadi; Bluetooth audio avtomatik ulanmaydi.")
+            return
+
+        while self.is_running:
+            try:
+                info = subprocess.run(
+                    [bluetoothctl, "info", mac],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                if "Connected: yes" in info.stdout:
+                    time.sleep(30.0)
+                    continue
+            except Exception as e:
+                logger.debug(f"Bluetooth holatini tekshirishda xato: {e}")
+
+            try:
+                result = subprocess.run(
+                    [bluetoothctl, "connect", mac],
+                    capture_output=True,
+                    text=True,
+                    timeout=12,
+                    check=False,
+                )
+                if result.returncode == 0:
+                    logger.info(f"🔊 [BT AUDIO] Konfiguratsiyadagi qurilma ulandi: {mac}")
+                else:
+                    logger.info("🔊 [BT AUDIO] Bluetooth qurilmasi hozircha mavjud emas; keyin qayta uriniladi.")
+            except subprocess.TimeoutExpired:
+                logger.info("🔊 [BT AUDIO] Bluetooth ulanishi vaqt tugadi; keyin qayta uriniladi.")
+            except Exception as e:
+                logger.debug(f"Bluetooth ulanish xatosi: {e}")
+
+            time.sleep(30.0)
 
     def _init_pygame_mixer(self):
         """Pygame mikserini 1 marta ishga tushirish (hech qachon quit qilinmaydi)."""
@@ -215,6 +285,12 @@ class BluetoothAudioEngine:
         if sd is None:
             logger.warning("sounddevice o'rnatilmagan. Mikrofon mock rejimida ishlaydi.")
             return
+        if self._input_stream is not None:
+            try:
+                if self._input_stream.active:
+                    return
+            except Exception:
+                pass
 
         # 1. Linux PipeWire / PulseAudio tizimini sinxronlash
         if sync_linux_audio_system is not None:
@@ -375,6 +451,29 @@ class BluetoothAudioEngine:
 
         if not opened:
             logger.error("❌ [BT AUDIO] Hech bir mikrofon qurilmasi ochilmadi! Qurilmalar ulanishini tekshiring.")
+
+    def _mic_reconnect_loop(self):
+        """PipeWire yoki mikrofon keyinroq paydo bo'lsa, yozuv oqimini qayta ochadi."""
+        while self.is_running:
+            time.sleep(10.0)
+            if not self.is_running or sd is None:
+                return
+
+            stream = self._input_stream
+            if stream is not None:
+                try:
+                    if stream.active:
+                        continue
+                except Exception:
+                    pass
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+                self._input_stream = None
+
+            logger.info("🎤 [BT AUDIO] Mikrofon qurilmasi qayta tekshirilmoqda...")
+            self._start_persistent_mic_stream()
 
     def start_command_recording(self) -> io.BytesIO:
         """'Xorazmiy' aytilgan lahzadanoq buyruq yozishni boshlash (0ms kutish!).

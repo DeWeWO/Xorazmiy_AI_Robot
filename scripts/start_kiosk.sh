@@ -53,10 +53,28 @@ if [ -n "$WAYLAND_DISPLAY" ]; then
     EXTRA_FLAGS="--enable-features=UseOzonePlatform --ozone-platform=wayland"
 fi
 
+# Oynani faol displey o'lchamiga moslab, Raspberry Pi taskbariga joy qoldirish.
+WINDOW_SIZE=""
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wlr-randr >/dev/null 2>&1; then
+    MODE_LINE="$(wlr-randr 2>/dev/null | awk '/current/ && /px/ {print $1; exit}')"
+    SCALE="$(wlr-randr 2>/dev/null | awk '/Scale:/ {print $2; exit}')"
+    if [[ "$MODE_LINE" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+        SCALE="${SCALE:-1}"
+        read -r DISPLAY_WIDTH DISPLAY_HEIGHT < <(awk -v mode="${BASH_REMATCH[1]} ${BASH_REMATCH[2]}" -v scale="$SCALE" 'BEGIN {split(mode,m," "); printf "%d %d\n", m[1]/scale, m[2]/scale}')
+        WINDOW_SIZE="--window-size=${DISPLAY_WIDTH},$((DISPLAY_HEIGHT - 36))"
+    fi
+fi
+
+KIOSK_PROFILE="$HOME/.local/share/xorazmiy-ai-kiosk"
+mkdir -p "$KIOSK_PROFILE"
+
 # 6. Chromium ilovasini App rejimida ochish (Minimize qilish va Desktop ga chiqish imkoniyati bilan)
 exec "$BROWSER_BIN" \
     --app="http://127.0.0.1:8080" \
-    --start-maximized \
+    --user-data-dir="$KIOSK_PROFILE" \
+    --password-store=basic \
+    --disable-translate \
+    ${WINDOW_SIZE:---start-maximized} \
     --noerrdialogs \
     --disable-infobars \
     --no-first-run \

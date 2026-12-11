@@ -61,6 +61,7 @@ PACKAGES=(
     git
     curl
     portaudio19-dev
+    libportaudio2
     libasound2-dev
     libasound2-plugins
     pulseaudio
@@ -182,10 +183,11 @@ SERVICE_FILE="/etc/systemd/system/xorazmiy-robot.service"
 
 cat <<EOF > "$SERVICE_FILE"
 [Unit]
-Description=XORAZMIY AI ROBOT - Asosiy Boshqaruv Markazi va Web Server
-Documentation=https://github.com/dewew/Xorazmiy_AI_Robot
-After=network-online.target sound.target bluetooth.target
-Wants=network-online.target sound.target bluetooth.target
+Description=XORAZMIY AI ROBOT - Asosiy Boshqaruv Markazi
+After=network-online.target bluetooth.target graphical.target
+Wants=network-online.target bluetooth.target graphical.target
+StartLimitIntervalSec=120s
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -194,41 +196,35 @@ Group=$REAL_USER
 WorkingDirectory=$PROJECT_DIR
 EnvironmentFile=-$PROJECT_DIR/.env
 Environment="PYTHONUNBUFFERED=1"
+Environment="HOME=$REAL_HOME"
 Environment="XDG_RUNTIME_DIR=/run/user/$REAL_UID"
 Environment="PULSE_SERVER=unix:/run/user/$REAL_UID/pulse/native"
-ExecStart=$PROJECT_DIR/.venv/bin/python3 main.py
-Restart=always
-RestartSec=4s
+ExecStart=/bin/bash $PROJECT_DIR/scripts/run_robot.sh
+Restart=on-failure
+RestartSec=8s
 KillSignal=SIGINT
-TimeoutStopSec=10
+TimeoutStopSec=15
 StandardOutput=journal
 StandardError=journal
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target
 EOF
 
 chmod 644 "$SERVICE_FILE"
 systemctl daemon-reload
-systemctl enable xorazmiy-robot.service
+systemctl enable --now xorazmiy-robot.service
 echo -e " -> ${GREEN}xorazmiy-robot.service tizim yuklanganda avtomatik yonishga sozlandi!${NC}"
 
-# 9. Ko'krak Ekrani Kiosk Autostart Desktop Faylini O'rnatish
-echo -e "\n${BLUE}[7/7] 🖥️  Ko'krak ekrani (Chromium Kiosk) avto-ochilishi sozlanmoqda...${NC}"
+# 9. Bitta autostart manbasi: systemd xizmati. Kioskni main.py ochadi.
+echo -e "\n${BLUE}[7/7] 🖥️  Takroriy desktop autostart o'chirilmoqda...${NC}"
 AUTOSTART_DIR="$REAL_HOME/.config/autostart"
 mkdir -p "$AUTOSTART_DIR"
-
-cat <<EOF > "$AUTOSTART_DIR/xorazmiy-kiosk.desktop"
-[Desktop Entry]
-Type=Application
-Name=Xorazmiy AI Robot Kiosk Display
-Comment=Raspberry Pi Ko'krak Ekrani Kiosk Rejimi
-Exec=/bin/bash $PROJECT_DIR/scripts/start_kiosk.sh
-Terminal=false
-Hidden=false
-NoDisplay=false
-X-GNOME-Autostart-enabled=true
-EOF
+rm -f "$AUTOSTART_DIR/xorazmiy-kiosk.desktop"
+if [ -f "$AUTOSTART_DIR/xorazmiy-robot.desktop" ]; then
+    sed -i '/^Hidden=/d' "$AUTOSTART_DIR/xorazmiy-robot.desktop"
+    echo 'Hidden=true' >> "$AUTOSTART_DIR/xorazmiy-robot.desktop"
+fi
 
 chown -R "$REAL_USER:$REAL_USER" "$REAL_HOME/.config"
 chmod +x "$PROJECT_DIR"/scripts/*.sh

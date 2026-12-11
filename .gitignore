@@ -25,6 +25,7 @@ ENV/
 !assets/audio_cache/*.wav
 temp/
 tmp/
+logs/
 
 # IDE va muharrir sozlamalari
 .idea/

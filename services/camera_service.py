@@ -76,6 +76,10 @@ class CameraService:
         self.picam2 = None
         self.cap = None
         self._lock = threading.Lock()
+        self._frame_lock = threading.Lock()
+        self._latest_frame = None
+        self._capture_running = False
+        self._capture_thread = None
 
         self._init_camera()
 
@@ -111,16 +115,23 @@ class CameraService:
             picam2.configure(config)
             picam2.start()
 
-            time.sleep(0.1)
-            test_frame = picam2.capture_array()
-            if test_frame is not None and test_frame.size > 0:
-                self.picam2 = picam2
-                self.backend = "picamera2"
-                self.sensor_name = "Raspberry Pi CSI (Sony IMX500 / Picamera2)"
-                logger.info(f"✅ [KAMERA] Picamera2 CSI kamera ulandi ({self.resolution[0]}x{self.resolution[1]}).")
-                return True
-            else:
-                picam2.close()
+            # Camera frames can stop arriving when the sensor or ribbon cable is
+            # faulty. Never wait for the first frame in the main startup thread.
+            self.picam2 = picam2
+            self.backend = "picamera2"
+            self.sensor_name = "Raspberry Pi CSI (Picamera2)"
+            self._capture_running = True
+            self._capture_thread = threading.Thread(
+                target=self._picamera_capture_loop,
+                name="picamera-capture",
+                daemon=True,
+            )
+            self._capture_thread.start()
+            logger.info(
+                f"✅ [KAMERA] Picamera2 ishga tushdi ({self.resolution[0]}x{self.resolution[1]}). "
+                "Kadrlar fon oqimida olinadi; kamera javob bermasa UI ishga tushishda davom etadi."
+            )
+            return True
         except Exception as e:
             logger.debug(f"Picamera2 ochilmadi: {e}")
             if "picam2" in locals():
@@ -129,6 +140,20 @@ class CameraService:
                 except Exception:
                     pass
         return False
+
+    def _picamera_capture_loop(self):
+        """Kadrlarni fon oqimida oladi; bloklangan kamera UI serverini to'xtatmaydi."""
+        while self._capture_running and self.picam2 is not None:
+            try:
+                frame = self.picam2.capture_array()
+                if frame is not None and frame.size > 0:
+                    with self._frame_lock:
+                        self._latest_frame = frame.copy()
+                else:
+                    time.sleep(0.02)
+            except Exception as e:
+                logger.warning(f"Picamera2 kadr olishda xato: {e}")
+                time.sleep(1.0)
 
     def _init_linux_usb(self) -> bool:
         if os.name == "nt" or cv2 is None:
@@ -184,16 +209,14 @@ class CameraService:
 
     def capture_frame(self) -> Optional[np.ndarray]:
         """Eng yangi kamera kadrini BGR numpy array sifatida olish."""
-        with self._lock:
-            # 1. Picamera2
-            if self.picam2 is not None:
-                try:
-                    return self.picam2.capture_array()
-                except Exception as e:
-                    logger.debug(f"Picamera2 capture xatosi: {e}")
-                    return None
+        if self.picam2 is not None:
+            with self._frame_lock:
+                if self._latest_frame is not None:
+                    return self._latest_frame.copy()
+            return None
 
-            # 2. OpenCV VideoCapture
+        with self._lock:
+            # OpenCV VideoCapture
             if self.cap is not None and self.cap.isOpened():
                 ret, frame = self.cap.read()
                 if ret and frame is not None and frame.size > 0:
@@ -272,19 +295,40 @@ class CameraService:
         return sim
 
     def release(self):
-        with self._lock:
-            if self.picam2:
+        self._capture_running = False
+        picam2 = self.picam2
+        self.picam2 = None
+        cleanup_thread = None
+        if picam2 is not None:
+            def _close_picamera():
                 try:
-                    self.picam2.stop()
-                    self.picam2.close()
+                    picam2.stop()
                 except Exception:
                     pass
-                self.picam2 = None
+                try:
+                    picam2.close()
+                except Exception:
+                    pass
+
+            cleanup_thread = threading.Thread(
+                target=_close_picamera,
+                name="picamera-cleanup",
+                daemon=True,
+            )
+            cleanup_thread.start()
+            cleanup_thread.join(timeout=1.5)
+            if cleanup_thread.is_alive():
+                logger.warning("Picamera2 tozalash cho'zildi; shutdown cheklangan vaqt ichida davom etadi.")
+
+        with self._lock:
             if self.cap:
                 try:
                     self.cap.release()
                 except Exception:
                     pass
                 self.cap = None
+        if self._capture_thread and self._capture_thread.is_alive():
+            self._capture_thread.join(timeout=1.0)
+        self._capture_thread = None
         logger.info("Kamera servisi resurslari tozalandi.")
 

@@ -12,8 +12,10 @@ ARCHITECTURE.md talablariga 100% muvofiq:
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +44,30 @@ logger = logging.getLogger("MAIN")
 
 _is_shutting_down = False
 _orchestrator: Optional[RobotOrchestrator] = None
+_instance_lock_file = None
+
+
+def acquire_single_instance_lock():
+    """Prevent systemd, labwc, and manual launches from opening hardware twice."""
+    global _instance_lock_file
+    if os.name == "nt":
+        return
+
+    import fcntl
+
+    uid = os.getuid()
+    runtime_dir = f"/run/user/{uid}"
+    if not os.path.isdir(runtime_dir):
+        runtime_dir = "/tmp"
+    lock_path = os.path.join(runtime_dir, f"xorazmiy-ai-robot-{uid}.lock")
+    lock_file = open(lock_path, "w", encoding="utf-8")
+    try:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        logger.error("Xorazmiy AI Robot boshqa jarayonda ishlab turibdi; ikkinchi nusxa ochilmadi.")
+        lock_file.close()
+        raise SystemExit(0)
+    _instance_lock_file = lock_file
 
 
 def emergency_shutdown(sig=None, frame=None):
@@ -366,8 +392,82 @@ class RobotOrchestrator:
         logger.info("🛑 Barcha resurslar xavfsiz tozalandi.")
 
 
+def _active_display_size(env: dict) -> Optional[tuple[int, int]]:
+    """Return the active display size in logical pixels when it can be detected."""
+    wlr_randr = shutil.which("wlr-randr") if env.get("WAYLAND_DISPLAY") else None
+    if wlr_randr:
+        try:
+            output = subprocess.check_output(
+                [wlr_randr], env=env, text=True, stderr=subprocess.DEVNULL, timeout=3
+            )
+            blocks = []
+            block = []
+            for line in output.splitlines():
+                if line and not line[0].isspace():
+                    if block:
+                        blocks.append("\n".join(block))
+                    block = [line]
+                elif block:
+                    block.append(line)
+            if block:
+                blocks.append("\n".join(block))
+
+            for block in blocks:
+                mode = re.search(
+                    r"^\s*(\d+)x(\d+)\s+px,[^\n]*\bcurrent\b", block, re.MULTILINE
+                )
+                if not mode:
+                    continue
+                scale_match = re.search(r"^\s*Scale:\s*([0-9.]+)", block, re.MULTILINE)
+                scale = float(scale_match.group(1)) if scale_match else 1.0
+                if scale <= 0:
+                    scale = 1.0
+                return round(int(mode.group(1)) / scale), round(int(mode.group(2)) / scale)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+
+    xrandr = shutil.which("xrandr") if env.get("DISPLAY") else None
+    if xrandr:
+        try:
+            output = subprocess.check_output(
+                [xrandr, "--current"], env=env, text=True, stderr=subprocess.DEVNULL, timeout=3
+            )
+            mode = re.search(
+                r"^\S+\s+connected(?:\s+primary)?\s+(\d+)x(\d+)\+\d+\+\d+",
+                output,
+                re.MULTILINE,
+            )
+            if mode:
+                return int(mode.group(1)), int(mode.group(2))
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+    return None
+
+
+def _panel_height() -> int:
+    """Raspberry Pi wf-panel-pi uses icon_size + 4 logical pixels for its taskbar."""
+    icon_size = 32
+    panel_config = os.path.expanduser("~/.config/wf-panel-pi/wf-panel-pi.ini")
+    try:
+        in_panel_section = False
+        with open(panel_config, encoding="utf-8") as config_file:
+            for line in config_file:
+                section = re.match(r"\s*\[([^]]+)\]", line)
+                if section:
+                    in_panel_section = section.group(1).strip().lower() == "panel"
+                    continue
+                if in_panel_section:
+                    size = re.match(r"\s*icon_size\s*=\s*(\d+)", line)
+                    if size:
+                        icon_size = int(size.group(1))
+                        break
+    except OSError:
+        pass
+    return icon_size + 4
+
+
 def launch_kiosk_browser() -> Optional[subprocess.Popen]:
-    """Ko'krak ekrani interfeysini HDMI monitorida avtomatik Fullscreen Kiosk rejimida ochish."""
+    """Open the dashboard across the display work area while keeping the panel visible."""
     if not getattr(config, "AUTO_LAUNCH_KIOSK", True):
         return None
 
@@ -420,14 +520,34 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
         "--disable-cache",
         "--disk-cache-size=1",
         "--media-cache-size=1",
+        "--password-store=basic",
+        "--disable-translate",
+        "--user-data-dir=" + os.path.join(
+            os.path.expanduser("~"), ".local", "share", "xorazmiy-ai-kiosk"
+        ),
     ]
     if env.get("WAYLAND_DISPLAY"):
         extra_flags.extend(["--enable-features=UseOzonePlatform", "--ozone-platform=wayland"])
 
+    display_size = _active_display_size(env)
+    if display_size:
+        display_width, display_height = display_size
+        panel_height = _panel_height()
+        window_height = max(1, display_height - panel_height)
+        extra_flags.append(f"--window-size={display_width},{window_height}")
+        logger.info(
+            "🖥️ [KIOSK] Display o'lchami aniqlandi: %sx%s (panel uchun %s px joy qoldirildi).",
+            display_width,
+            display_height,
+            panel_height,
+        )
+    else:
+        extra_flags.append("--start-maximized")
+        logger.warning("[KIOSK] Display o'lchami olinmadi; Chromium maximize rejimida ochiladi.")
+
     cmd = [
         browser,
         f"--app=http://127.0.0.1:{config.SCREEN_PORT}",
-        "--start-maximized",
         "--noerrdialogs",
         "--disable-infobars",
         "--no-first-run",
@@ -448,6 +568,14 @@ def launch_kiosk_browser() -> Optional[subprocess.Popen]:
     except Exception as e:
         logger.warning(f"Kiosk brauzerni ochishda ogohlantirish: {e}")
         return None
+
+
+class RobotUvicornServer(uvicorn.Server):
+    """Leave SIGINT/SIGTERM handling to emergency_shutdown()."""
+
+    @contextmanager
+    def capture_signals(self):
+        yield
 
 
 def run_interactive_cli(robot: RobotOrchestrator):
@@ -500,15 +628,14 @@ async def main():
     _orchestrator = robot
     set_robot_orchestrator(robot)
 
-    # Web UI serverini sozlash (install_signal_handlers=False orqali Uvicorn signalni yutib yubormaydi)
+    # Web UI serverini sozlash
     server_config = uvicorn.Config(
         app=app,
         host=config.SCREEN_HOST,
         port=config.SCREEN_PORT,
         log_level="warning",
-        install_signal_handlers=False,
     )
-    server = uvicorn.Server(server_config)
+    server = RobotUvicornServer(server_config)
 
     # Robotni ishga tushirish
     loop = asyncio.get_running_loop()
@@ -531,6 +658,7 @@ async def main():
 
 
 if __name__ == "__main__":
+    acquire_single_instance_lock()
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):

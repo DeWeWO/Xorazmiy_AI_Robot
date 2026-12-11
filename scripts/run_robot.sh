@@ -9,6 +9,16 @@
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
+# Load runtime settings for both systemd and direct/manual launches. In
+# particular, this makes any configured native audio library path available
+# before Python imports sounddevice/PortAudio.
+if [ -f "$DIR/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . "$DIR/.env"
+    set +a
+fi
+
 # 1. Log papkasini yaratish
 mkdir -p "$DIR/logs"
 LOG_FILE="$DIR/logs/robot.log"
@@ -17,14 +27,7 @@ echo "==========================================================" >> "$LOG_FILE"
 echo "🤖 [AUTOSTART] $(date '+%Y-%m-%d %H:%M:%S') - Xorazmiy AI Robot ishga tushirilmoqda..." >> "$LOG_FILE"
 echo "📂 Loyiha katalogi: $DIR" >> "$LOG_FILE"
 
-# 2. Agar robot allaqachon ishlab turgan bo'lsa, ikkinchi nusxasini ochmaslik
-EXISTING_PID=$(pgrep -f "python3 main.py" | head -n1)
-if [ -n "$EXISTING_PID" ]; then
-    echo "⚠️ [AUTOSTART] Xorazmiy AI Robot allaqachon ishlab turibdi (PID: $EXISTING_PID). Qayta ishga tushirilmaydi." >> "$LOG_FILE"
-    exit 0
-fi
-
-# 3. Grafik Displey va Audio muhitini sozlash (Wayland / X11 va PipeWire)
+# 2. Grafik Displey va Audio muhitini sozlash (Wayland / X11 va PipeWire)
 CURRENT_UID="$(id -u)"
 export XDG_RUNTIME_DIR="/run/user/$CURRENT_UID"
 export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
@@ -55,10 +58,15 @@ elif [ -z "$DISPLAY" ]; then
     export DISPLAY=":0"
 fi
 
-# 4. Raspberry Pi yoqilganda audio drayverlar (PipeWire / Bluetooth) va ekran barqarorlashishi uchun 3s kutish
-sleep 3
+# 3. PipeWire Pulse socket va grafik sessiya tayyor bo'lishini kutish.
+for i in {1..30}; do
+    if [ -S "$XDG_RUNTIME_DIR/pulse/native" ]; then
+        break
+    fi
+    sleep 1
+done
 
-# 5. Virtual muhitni aniqlash
+# 4. Virtual muhitni aniqlash
 PYTHON_BIN="python3"
 if [ -f "$DIR/.venv/bin/python3" ]; then
     PYTHON_BIN="$DIR/.venv/bin/python3"
@@ -67,16 +75,16 @@ elif [ -f "$DIR/venv/bin/python3" ]; then
 fi
 echo "🐍 Python interpretatori: $PYTHON_BIN" >> "$LOG_FILE"
 
-# 6. LCD ekranning o'chib qolishini (screensaver/sleep/blanking) o'chirish
+# 5. LCD ekranning o'chib qolishini (screensaver/sleep/blanking) o'chirish
 if command -v xset >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
     xset s off 2>/dev/null || true
     xset -dpms 2>/dev/null || true
     xset s noblank 2>/dev/null || true
 fi
 
-# 7. Sichqoncha kursori yo'qolmasligini ta'minlash (unclutter to'xtatiladi)
+# 6. Sichqoncha kursori yo'qolmasligini ta'minlash (unclutter to'xtatiladi)
 killall unclutter 2>/dev/null || true
 
-# 8. Asosiy orkestratorni ishga tushirish (logs/robot.log ga yoziladi)
+# 7. Asosiy orkestratorni ishga tushirish (logs/robot.log ga yoziladi)
 echo "🚀 [AUTOSTART] Asosiy orkestrator (main.py) ishga tushmoqda..." >> "$LOG_FILE"
 exec "$PYTHON_BIN" main.py >> "$LOG_FILE" 2>&1

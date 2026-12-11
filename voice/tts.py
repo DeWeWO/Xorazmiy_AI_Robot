@@ -86,7 +86,7 @@ class TTSManager:
             "Labbay, eshitaman!",
             "Assalomu alaykum! Xush kelibsiz! Sizga qanday yordam bera olaman?",
             "Yana ko'rishguncha!",
-            "Meni Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o'quvchisi Alibek yasagan!",
+            "Meni Alibek yasagan. U Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab o‘quvchisi.",
             "Mening ismim XORAZMIY AI ROBOT. Siz bilan tanishganimdan xursandman!",
             "Men Muhammad al-Xorazmiy nomidagi ixtisoslashtirilgan maktab bilan bog'liq loyiha sifatida yaratilganman.",
             "Men suhbatlashaman, savollarga javob beraman va ayrim harakatlarni bajara olaman.",
